@@ -1385,6 +1385,35 @@ async function EmpirePair(number, requestCode = false) {
   try { return await operation; } finally { inFlight.delete(number); }
 }
 
+async function shutdownAllSessions() {
+  const sessions = new Map();
+  for (const [number, socket] of activeSockets) sessions.set(number, socket);
+  for (const [number, entry] of connectingSockets) {
+    if (entry?.socket) sessions.set(number, entry.socket);
+  }
+
+  for (const number of reconnectTimers.keys()) clearReconnect(number);
+  for (const number of sessions.keys()) stoppedSessions.add(number);
+
+  await Promise.allSettled([...sessions.entries()].map(async ([number, socket]) => {
+    const authStore = authStores.get(socket);
+    try { await authStore?.waitOpen?.(); } catch (_) {}
+    try { await authStore?.flush?.(); } catch (error) {
+      console.error(`Could not flush WhatsApp credentials for +${number} during shutdown:`, error.message);
+    }
+    try { socket.end?.(new Error('Bot process is shutting down')); } catch (_) {}
+    try { await authStore?.stop?.(); } catch (error) {
+      console.error(`Could not stop auth store for +${number}:`, error.message);
+    }
+  }));
+
+  activeSockets.clear();
+  connectingSockets.clear();
+  inFlight.clear();
+  closingSessions.clear();
+  reconnectTimers.clear();
+}
+
 function getActiveSessions() {
   return Array.from(activeSockets.keys());
 }
