@@ -1502,6 +1502,7 @@ module.exports = router;
 module.exports.getActiveSessions = getActiveSessions;
 module.exports.checkDatabase = checkDatabase;
 module.exports.startSavedSessions = startSavedSessions;
+module.exports.shutdownAllSessions = shutdownAllSessions;
 module.exports.isTransientConnectionError = isTransientConnectionError;
 module.exports.getMessageIdentityNumbers = getMessageIdentityNumbers;
 module.exports.isOwnerMessage = isOwnerMessage;
