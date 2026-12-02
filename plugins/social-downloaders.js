@@ -167,8 +167,35 @@ const providers = {
     type: 'video',
     label: 'Facebook'
   },
-  instagram: { aliases: ['instagram', 'ig'], endpoint: 'https://api.siputzx.my.id/api/download/instagram', field: data => firstUrl(data?.result, data?.data, data), type: 'video', label: 'Instagram' },
-  tiktok: { aliases: ['tiktok', 'tt'], endpoint: 'https://api.siputzx.my.id/api/download/tiktok', field: data => firstUrl(data?.result, data?.data, data), type: 'video', label: 'TikTok' },
+  instagram: {
+    aliases: ['instagram', 'ig'],
+    endpoints: [
+      { url: 'https://api.siputzx.my.id/api/download/instagram', params: input => ({ url: input }), field: data => firstUrl(data?.result, data?.data, data) },
+      { url: 'https://api.neastooid.xyz/api/downloader/igdl', params: input => ({ url: input }), field: data => firstUrl(data?.data?.[0]?.url, data?.result, data?.data, data) },
+      { url: 'https://bk9.fun/download/instagram2', params: input => ({ url: input }), field: data => firstUrl(data?.BK9, data?.result, data?.data, data) }
+    ],
+    type: 'video',
+    label: 'Instagram'
+  },
+  tiktok: {
+    aliases: ['tiktok', 'tt'],
+    endpoints: [
+      { url: 'https://api.siputzx.my.id/api/download/tiktok', params: input => ({ url: input }), field: data => firstUrl(data?.result, data?.data, data) },
+      {
+        url: 'https://www.tikwm.com/api/',
+        method: 'post',
+        params: input => ({ url: input, count: 12, cursor: 0, web: 1, hd: 1 }),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', Origin: 'https://www.tikwm.com', Referer: 'https://www.tikwm.com/', 'User-Agent': 'Mozilla/5.0' },
+        field: data => {
+          const raw = data?.data?.hdplay || data?.data?.play || data?.data?.wmplay;
+          if (typeof raw !== 'string') return firstUrl(data?.data, data?.result, data);
+          return /^https?:\\/\\//i.test(raw) ? raw : raw.startsWith('/') ? 'https://www.tikwm.com' + raw : null;
+        }
+      }
+    ],
+    type: 'video',
+    label: 'TikTok'
+  },
   twitter: { aliases: ['twitter', 'tw'], endpoint: 'https://api.siputzx.my.id/api/download/twitter', field: data => firstUrl(data?.result, data?.data, data), type: 'video', label: 'Twitter' }
 };
 const aliases = Object.values(providers).flatMap(provider => provider.aliases);
@@ -233,8 +260,15 @@ module.exports = {
       let lastError = null;
       for (const target of targets) {
         try {
-          const { data } = await axios.get(target.url, { timeout: 15000, params: target.params(url) });
-          mediaUrl = provider.field(data);
+          const request = {
+            timeout: 20000,
+            params: target.params(url),
+            headers: target.headers || { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
+          };
+          const response = target.method === 'post'
+            ? await axios.post(target.url, {}, request)
+            : await axios.get(target.url, request);
+          mediaUrl = target.field ? target.field(response.data) : provider.field(response.data);
           if (mediaUrl && /^https:\/\//i.test(mediaUrl)) break;
           lastError = new Error('Provider returned no downloadable media.');
         } catch (error) {
@@ -254,15 +288,20 @@ module.exports = {
       const { buffer, mime: responseMime } = validateMediaResponse(response);
       const mime = responseMime || 'video/mp4';
 
-      await socket.sendMessage(from, {
-        document: buffer,
-        mimetype: mime,
-        fileName: `${provider.label.toLowerCase()}-download.${mime.includes('video') ? 'mp4' : 'bin'}`,
-        caption: redDragon(`${provider.label.toUpperCase()} DOWNLOAD`, [
-          'Download complete.',
-          'File attached.'
-        ], footer)
-      }, { quoted: msg });
+      const caption = redDragon(`${provider.label.toUpperCase()} DOWNLOAD`, [
+        'Download complete.',
+        'File attached.'
+      ], footer);
+      if (mime.startsWith('video/')) {
+        try {
+          await socket.sendMessage(from, { video: buffer, mimetype: mime, caption }, { quoted: msg });
+        } catch (videoError) {
+          console.warn(`${provider.label} video upload failed; sending as document:`, videoError.message);
+          await socket.sendMessage(from, { document: buffer, mimetype: mime, fileName: `${provider.label.toLowerCase()}-download.mp4`, caption }, { quoted: msg });
+        }
+      } else {
+        await socket.sendMessage(from, { document: buffer, mimetype: mime || 'application/octet-stream', fileName: `${provider.label.toLowerCase()}-download.bin`, caption }, { quoted: msg });
+      }
     } catch (error) {
       console.error(`${command} downloader error:`, error.message);
       await socket.sendMessage(from, { text: redDragon(`${provider.label} DOWNLOAD FAILED`, [error.message], footer) }, { quoted: msg });
