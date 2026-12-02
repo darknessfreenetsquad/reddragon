@@ -130,6 +130,24 @@ async function getFacebookVideo(url) {
     } catch (error) {
       console.warn('[FB] NexRay:', error.message);
     }
+
+    // Explore Mini's BK9 resolver is a final fallback; prefer HD, then SD.
+    try {
+      const response = await axios.get('https://bk9.fun/download/videodownloader', {
+        params: { input: candidate },
+        timeout: FACEBOOK_TIMEOUT,
+        headers: { 'User-Agent': 'Mozilla/5.0' }
+      });
+      const choices = response.data?.video?.videoInfo;
+      const selected = Array.isArray(choices)
+        ? choices.find(item => /hd/i.test(item?.quality || '')) || choices.find(item => /sd/i.test(item?.quality || ''))
+        : null;
+      if (typeof selected?.url === 'string' && /^https?:\\/\\//i.test(selected.url)) {
+        return { videoUrl: selected.url, source: 'BK9' };
+      }
+    } catch (error) {
+      console.warn('[FB] BK9:', error.message);
+    }
   }
 
   throw new Error('Unable to download this Facebook video. It may be private, login-protected, or unsupported.');
