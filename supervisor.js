@@ -18,7 +18,7 @@ function start() {
   const current = fork(ENTRY, [], {
     cwd: __dirname,
     env: process.env,
-    stdio: 'inherit'
+    stdio: ['inherit', 'inherit', 'inherit', 'ipc']
   });
   child = current;
 
