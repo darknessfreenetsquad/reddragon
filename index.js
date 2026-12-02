@@ -139,9 +139,22 @@ app.get('/api/catalog', (req, res) => {
 app.get('/', (req, res) => res.redirect('/status'));
 
 if (require.main === module) {
-    app.listen(PORT, '0.0.0.0', () => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
         console.log(`Red Mini listening on port ${PORT}`);
         if (process.send) process.send({ type: 'bot-ready' });
+
+        // The parent supervisor uses this heartbeat to detect a wedged event loop,
+        // not merely a process that is still alive.
+        if (process.send) {
+            process.send({ type: 'bot-heartbeat', at: Date.now() });
+            const heartbeat = setInterval(() => {
+                try { process.send({ type: 'bot-heartbeat', at: Date.now() }); } catch (_) {}
+            }, 20000);
+            heartbeat.unref?.();
+            process.once('SIGTERM', () => clearInterval(heartbeat));
+            process.once('SIGINT', () => clearInterval(heartbeat));
+        }
+
         if (process.env.RED_DASHBOARD_ONLY !== '1') {
             const restoreSessions = async (attempt = 1) => {
                 try {
@@ -157,6 +170,38 @@ if (require.main === module) {
         } else {
             console.log('Dashboard-only mode: WhatsApp session restoration disabled.');
         }
+    });
+
+    let shuttingDown = false;
+    const shutdown = async signal => {
+        if (shuttingDown) return;
+        shuttingDown = true;
+        console.log(`Received ${signal}; closing HTTP and WhatsApp sessions cleanly...`);
+        const forceExit = setTimeout(() => {
+            console.error('Graceful shutdown timed out; exiting for supervisor restart.');
+            process.exit(1);
+        }, 15000);
+        try {
+            const closed = new Promise(resolve => server.close(resolve));
+            await code.shutdownAllSessions();
+            await closed;
+            clearTimeout(forceExit);
+            process.exit(0);
+        } catch (error) {
+            console.error('Shutdown error:', error.message);
+            process.exit(1);
+        }
+    };
+
+    process.once('SIGTERM', () => shutdown('SIGTERM'));
+    process.once('SIGINT', () => shutdown('SIGINT'));
+    process.on('uncaughtException', error => {
+        console.error('Uncaught exception; supervisor will restart the bot:', error);
+        process.exit(1);
+    });
+    process.on('unhandledRejection', reason => {
+        console.error('Unhandled promise rejection; supervisor will restart the bot:', reason);
+        process.exit(1);
     });
 }
 
