@@ -15,7 +15,10 @@ export async function GET() {
     const group = entry as Record<string, unknown>
     const name = typeof group.name === "string" ? group.name.slice(0, 60) : "Commands"
     const commands = Array.isArray(group.commands)
-      ? group.commands.filter((command): command is string => typeof command === "string" && /^\.[a-z0-9_-]{1,40}$/i.test(command)).slice(0, 100)
+      ? group.commands
+          .filter((command): command is string => typeof command === "string" && /^\\.?[a-z0-9_-]{1,40}$/i.test(command))
+          .slice(0, 100)
+          .map((command) => command.startsWith(".") ? command : `.${command}`)
       : []
     return [{ name, commands }]
   })
