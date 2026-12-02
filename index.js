@@ -26,7 +26,7 @@ const tempCleanupTimer = setInterval(() => {
 tempCleanupTimer.unref();
 
 const app = express();
-const PORT = process.env.PORT || process.env.SERVER_PORT || 8002;
+const PORT = process.env.SERVER_PORT || process.env.PORT || 8002;
 const DASHBOARD_ONLY = process.env.RED_DASHBOARD_ONLY === '1';
 const code = require('./pair');
 const { loadPlugins } = require('./plugin-loader');
