@@ -71,9 +71,13 @@ app.use((req, res, next) => {
 
 // Lightweight process health check for hosting-panel monitors.
 app.get('/healthz', (req, res) => {
+    const activeSessions = code.getActiveSessions().length;
     res.set('Cache-Control', 'no-store').json({
         status: 'ok',
         service: 'red-mini-bot',
+        process: 'running',
+        whatsapp: activeSessions > 0 ? 'connected' : 'not-connected',
+        activeSessions,
         uptime: process.uptime(),
         timestamp: new Date().toISOString()
     });
