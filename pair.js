@@ -40,6 +40,7 @@ const OWNER_NUMBER = /^\d{10,15}$/.test(configuredOwner) ? configuredOwner : nul
 const OWNER_NAME = process.env.OWNER_NAME || 'Red Dragon';
 const NEWSLETTER_JID = process.env.NEWSLETTER_JID || '120363427119111004@newsletter';
 const FOOTER = '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
+const PAIRING_LINK = 'https://panel.reddragonrsa.com/pair';
 const BOT_IMAGE = 'https://files.catbox.moe/eumprt.jpg';
 
 const config = {
@@ -165,8 +166,18 @@ function guardSocketSender(socket, number) {
     try {
       const [jid, rawMessage, options] = args;
       const message = rawMessage && typeof rawMessage === 'object' ? { ...rawMessage } : rawMessage;
-      if (message && typeof message.text === 'string' && !isThemedText(message.text)) message.text = fmt(message.text);
-      if (message && typeof message.caption === 'string' && !isThemedText(message.caption)) message.caption = fmt(message.caption);
+      const addPairingLink = value => {
+        if (typeof value !== 'string' || value.includes(PAIRING_LINK)) return value;
+        return `${value.trimEnd()}\\n\\n🔗 Pair WhatsApp: ${PAIRING_LINK}`;
+      };
+      if (message && typeof message.text === 'string') {
+        message.text = addPairingLink(message.text);
+        if (!isThemedText(message.text)) message.text = fmt(message.text);
+      }
+      if (message && typeof message.caption === 'string') {
+        message.caption = addPairingLink(message.caption);
+        if (!isThemedText(message.caption)) message.caption = fmt(message.caption);
+      }
       return await sendMessage(jid, message, options);
     } catch (error) {
       if (isTransientConnectionError(error)) {
@@ -1106,25 +1117,32 @@ function setupProtectionHandlers(socket) {
 // ========== STATUS HANDLERS ==========
 async function setupStatusHandlers(socket, sessionNumber) {
   socket.ev.on('messages.upsert', async ({ messages }) => {
-    const msg = messages[0];
-    if (!msg?.key || msg.key.remoteJid !== 'status@broadcast') return;
+    for (const msg of messages || []) {
+      if (!msg?.key || msg.key.remoteJid !== 'status@broadcast') continue;
 
-    try {
-      const userConfig = await loadUserConfigFromSupabase(sessionNumber) || {};
-      const autoView = userConfig.AUTO_VIEW_STATUS ?? config.AUTO_VIEW_STATUS;
-      const autoLike = userConfig.AUTO_LIKE_STATUS ?? config.AUTO_LIKE_STATUS;
-      if (autoView === 'true') {
-        await socket.readMessages([msg.key]);
+      try {
+        const userConfig = await loadUserConfigFromSupabase(sessionNumber) || {};
+        const isEnabled = value => value === true || String(value).toLowerCase() === 'true';
+        const autoView = userConfig.AUTO_VIEW_STATUS ?? config.AUTO_VIEW_STATUS;
+        const autoLike = userConfig.AUTO_LIKE_STATUS ?? config.AUTO_LIKE_STATUS;
+
+        if (isEnabled(autoView)) {
+          await socket.readMessages([msg.key]);
+        }
+
+        if (isEnabled(autoLike) && msg.key.participant) {
+          const configuredEmojis = userConfig.AUTO_LIKE_EMOJI;
+          const emojis = Array.isArray(configuredEmojis) && configuredEmojis.length
+            ? configuredEmojis
+            : config.AUTO_LIKE_EMOJI;
+          const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)];
+          await socket.sendMessage('status@broadcast', {
+            react: { text: randomEmoji, key: msg.key }
+          }, { statusJidList: [msg.key.participant] });
+        }
+      } catch (err) {
+        console.error('Status handler error:', err);
       }
-      if (autoLike === 'true') {
-        const emojis = userConfig.AUTO_LIKE_EMOJI || config.AUTO_LIKE_EMOJI;
-        const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)];
-        await socket.sendMessage(msg.key.remoteJid, {
-          react: { text: randomEmoji, key: msg.key }
-        }, { statusJidList: [msg.key.participant] });
-      }
-    } catch (err) {
-      console.error('Status handler error:', err);
     }
   });
 }
