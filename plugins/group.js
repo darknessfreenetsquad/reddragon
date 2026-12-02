@@ -29,18 +29,66 @@ function unique(values) {
   return [...new Set(values)];
 }
 
+function jidIdentitySet(values) {
+  const keys = new Set();
+  for (const value of values.flat().filter(Boolean)) {
+    const raw = String(value).trim();
+    if (!raw) continue;
+    keys.add(raw.split(':')[0].toLowerCase());
+    const digits = raw.split('@')[0].split(':')[0].replace(/\\D/g, '');
+    if (digits.length >= 8) keys.add(digits);
+  }
+  return keys;
+}
+
+function participantHasIdentity(participant, identities) {
+  const aliases = jidIdentitySet([
+    participant?.id, participant?.jid, participant?.lid,
+    participant?.phoneNumber, participant?.phone_number,
+    participant?.pn, participant?.jidAlt
+  ]);
+  return [...aliases].some(value => identities.has(value));
+}
+
 async function requireGroupAdmin(ctx, botAction = true) {
-  const { socket, from, msg, isGroup, isGroupAdmin, isBotAdmin, footer } = ctx;
+  const { socket, from, msg, isGroup, footer } = ctx;
   if (!isGroup) {
     await socket.sendMessage(from, { text: redDragon('GROUP COMMAND', ['This command only works inside a WhatsApp group.'], footer) }, { quoted: msg });
     return false;
   }
-  if (!isGroupAdmin && !ctx.isOwner) {
-    await socket.sendMessage(from, { text: redDragon('GROUP COMMAND', ['Only a group admin or bot owner can use this command.'], footer) }, { quoted: msg });
+
+  // Resolve both phone JIDs and WhatsApp LIDs. Comparing only participant.id
+  // can incorrectly reject an admin when WhatsApp supplies the alternate JID.
+  let metadata = ctx.groupMetadata;
+  if (!metadata?.participants) {
+    try { metadata = await socket.groupMetadata(from); }
+    catch (error) {
+      console.error('Group admin verification failed:', error.message);
+    }
+  }
+
+  const participants = metadata?.participants || [];
+  const senderIdentities = jidIdentitySet([
+    ctx.sender, ctx.msg?.key?.participant, ctx.msg?.key?.participantAlt,
+    ctx.msg?.key?.senderPn, ctx.msg?.key?.participantPn, ctx.msg?.key?.senderAlt
+  ]);
+  const botIdentities = jidIdentitySet([
+    socket.user?.id, socket.user?.lid, socket.user?.phoneNumber
+  ]);
+
+  const senderParticipant = participants.find(participant => participantHasIdentity(participant, senderIdentities));
+  const botParticipant = participants.find(participant => participantHasIdentity(participant, botIdentities));
+  const senderIsAdmin = Boolean(ctx.isOwner) || Boolean(ctx.isGroupAdmin) ||
+    ['admin', 'superadmin'].includes(senderParticipant?.admin);
+  const botIsAdmin = Boolean(ctx.isBotAdmin) ||
+    ['admin', 'superadmin'].includes(botParticipant?.admin);
+
+  if (!senderIsAdmin) {
+    await socket.sendMessage(from, { text: redDragon('GROUP COMMAND', ['Only a group admin or bot owner can use this command. WhatsApp could not verify your admin identity; try again after the group member list refreshes.'], footer) }, { quoted: msg });
     return false;
   }
-  if (botAction && !isBotAdmin) {
-    await socket.sendMessage(from, { text: redDragon('GROUP COMMAND', ['The bot must be a group admin before performing this action.'], footer) }, { quoted: msg });
+  if (botAction && !botIsAdmin) {
+    await socket.sendMessage(from, { text: redDragon('GROUP COMMAND', ['The bot account must be a group admin to change group settings. Promote the bot, then try again.'], footer) }, { quoted: msg });
     return false;
   }
   return true;
