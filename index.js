@@ -141,8 +141,19 @@ app.get('/', (req, res) => res.redirect('/status'));
 if (require.main === module) {
     app.listen(PORT, '0.0.0.0', () => {
         console.log(`Red Mini listening on port ${PORT}`);
+        if (process.send) process.send({ type: 'bot-ready' });
         if (process.env.RED_DASHBOARD_ONLY !== '1') {
-            code.startSavedSessions().catch(err => console.error('Could not restore sessions:', err.message));
+            const restoreSessions = async (attempt = 1) => {
+                try {
+                    await code.startSavedSessions();
+                } catch (err) {
+                    const waitMs = Math.min(300000, 5000 * (2 ** Math.min(attempt - 1, 6)));
+                    console.error(`Could not restore saved sessions (attempt ${attempt}); retrying in ${Math.round(waitMs / 1000)}s:`, err.message);
+                    const timer = setTimeout(() => restoreSessions(attempt + 1), waitMs);
+                    timer.unref?.();
+                }
+            };
+            restoreSessions().catch(err => console.error('Session restoration failed:', err.message));
         } else {
             console.log('Dashboard-only mode: WhatsApp session restoration disabled.');
         }
