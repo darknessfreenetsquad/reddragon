@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react"
+import { ArrowUpRight, Smartphone } from "lucide-react"
 
 const links = [
   { href: "#features", label: "What it does" },
@@ -18,8 +18,8 @@ export function SiteHeader() {
           <a key={link.href} href={link.href}>{link.label}</a>
         ))}
       </nav>
-      <a className="header-cta" href="#contact">
-        View live status <ArrowUpRight aria-hidden="true" />
+      <a className="header-cta" href="http://93.177.64.145:6988/pair" target="_blank" rel="noreferrer">
+        Pair WhatsApp <Smartphone aria-hidden="true" />
       </a>
     </header>
   )
