@@ -26,7 +26,11 @@ const tempCleanupTimer = setInterval(() => {
 tempCleanupTimer.unref();
 
 const app = express();
-const PORT = 6988; // OptikLink primary allocation
+// Render, Railway, Heroku and most panels inject PORT at runtime.
+const PORT = Number(process.env.PORT) || 6988;
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+    throw new Error(`Invalid PORT value: ${process.env.PORT}`);
+}
 const DASHBOARD_ONLY = process.env.RED_DASHBOARD_ONLY === '1';
 const code = require('./pair');
 const { loadPlugins } = require('./plugin-loader');
@@ -135,7 +139,7 @@ app.get('/api/catalog', (req, res) => {
 app.get('/', (req, res) => res.redirect('/status'));
 
 if (require.main === module) {
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
         console.log(`Red Mini listening on port ${PORT}`);
         if (process.env.RED_DASHBOARD_ONLY !== '1') {
             code.startSavedSessions().catch(err => console.error('Could not restore sessions:', err.message));
