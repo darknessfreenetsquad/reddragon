@@ -303,7 +303,7 @@ function clearReconnect(number) {
 
 function scheduleReconnect(number, reason = 'connection closed', statusCode = null) {
   if (stoppedSessions.has(number) || revokingSessions.has(number) ||
-      activeSockets.has(number) || connectingSockets.has(number) || inFlight.has(number) ||
+      activeSockets.has(number) || connectingSockets.has(number) ||
       reconnectTimers.has(number)) return;
 
   const attempt = (reconnectAttempts.get(number) || 0) + 1;
@@ -315,7 +315,13 @@ function scheduleReconnect(number, reason = 'connection closed', statusCode = nu
   const timer = setTimeout(() => {
     reconnectTimers.delete(number);
     if (stoppedSessions.has(number) || activeSockets.has(number) ||
-        connectingSockets.has(number) || inFlight.has(number)) return;
+        connectingSockets.has(number)) return;
+    // A close event can arrive just before the previous startup promise clears
+    // its inFlight entry. Never drop the reconnect in that small race window.
+    if (inFlight.has(number)) {
+      scheduleReconnect(number, 'previous connection attempt is still settling', statusCode);
+      return;
+    }
     EmpirePair(number).catch(error => {
       console.error(`Reconnect attempt ${attempt} failed for +${number}:`, error.message);
       scheduleReconnect(number, error.message, error?.output?.statusCode || null);
@@ -1251,7 +1257,7 @@ async function EmpirePair(number, requestCode = false) {
       : await useFileAuthState(localStore.DATA_DIR, number);
     const { state, saveCreds } = authStore;
     if (!requestCode && !state.creds.registered) return { status: 'pairing_required' };
-    const logger = pino({ level: 'fatal' });
+    const logger = pino({ level: process.env.BAILEYS_LOG_LEVEL || 'warn' });
     // WhatsApp rejected the bundled WA Web revision with HTTP 405 on 1 Dec 2026.
     // Resolve the live revision from WhatsApp itself before opening the socket.
     if (typeof fetchLatestWaWebVersion !== 'function') {
@@ -1274,7 +1280,7 @@ async function EmpirePair(number, requestCode = false) {
       markOnlineOnConnect: true,
       connectTimeoutMs: 60000,
       defaultQueryTimeoutMs: 60000,
-      keepAliveIntervalMs: 30000
+      keepAliveIntervalMs: Number(process.env.WA_KEEPALIVE_MS) || 25000
     });
     // Attach immediately: Baileys can emit the initial QR/readiness event
     // before the remaining handlers below have finished registering.
@@ -1333,6 +1339,8 @@ async function EmpirePair(number, requestCode = false) {
         if (connectingSockets.get(number) === entry) connectingSockets.delete(number);
         if (activeSockets.get(number) === socket) activeSockets.delete(number);
         const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const closeMessage = lastDisconnect?.error?.message || 'unknown reason';
+        console.error(`[WhatsApp] Session +${number} disconnected (code ${statusCode || 'unknown'}): ${closeMessage}`);
         if (stoppedSessions.has(number)) return;
         if (statusCode === DisconnectReason.loggedOut) {
           stoppedSessions.add(number);
