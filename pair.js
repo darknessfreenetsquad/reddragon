@@ -35,7 +35,7 @@ const {
 
 // ========== CONFIGURATION ==========
 const BOT_NAME = process.env.BOT_NAME || 'Red Mini';
-const configuredOwner = process.env.OWNER_NUMBER || '';
+const configuredOwner = process.env.OWNER_NUMBER || '27634988678';
 const OWNER_NUMBER = /^\d{10,15}$/.test(configuredOwner) ? configuredOwner : null;
 const OWNER_NAME = process.env.OWNER_NAME || 'Red Dragon';
 const NEWSLETTER_JID = process.env.NEWSLETTER_JID || '120363427119111004@newsletter';
@@ -320,9 +320,10 @@ function setupCommandHandlers(socket, sessionNumber) {
 
     try {
       const userConfig = await loadUserConfigFromSupabase(sessionNumber) || {};
-      const mode = userConfig.WORK_TYPE || 'public';
+      const mode = String(userConfig.WORK_TYPE || 'public').toLowerCase();
       const isOwner = isOwnerMessage(msg.key, socket, sessionNumber);
-      if (!isOwner && (mode === 'private' || (mode === 'groups' && !isGroup) || (mode === 'inbox' && isGroup))) return;
+      const modeBlocked = !isOwner && (mode === 'private' || ((mode === 'group' || mode === 'groups') && !isGroup));
+      if (modeBlocked) continue;
       commandStarted = true;
       safeCommandReaction(socket, from, msg.key, '⏳').catch(() => {});
       let groupMetadata = null;
@@ -893,9 +894,10 @@ ${FOOTER}`;
           await socket.sendMessage(from, { text: '❌ Permission denied' }, { quoted: msg });
           return;
         }
-        const type = args[0];
-        if (!type || !['public', 'groups', 'inbox', 'private'].includes(type)) {
-          await socket.sendMessage(from, { text: '⚙️ *Usage:* .wtype public/groups/inbox/private' }, { quoted: msg });
+        const requestedType = String(args[0] || '').toLowerCase();
+        const type = requestedType === 'groups' ? 'group' : requestedType;
+        if (!['public', 'group', 'private'].includes(type)) {
+          await socket.sendMessage(from, { text: '⚙️ *Usage:* .wtype public/group/private' }, { quoted: msg });
           return;
         }
 
@@ -1208,10 +1210,12 @@ async function EmpirePair(number, requestCode = false) {
       // Safari is a supported WhatsApp Web identity and avoids the stale
       // Ubuntu/Chrome fingerprint that was being rejected during pairing.
       browser: Browsers.macOS('Safari'),
+      // Advertise the linked device as online after the VPS socket connects.
+      markOnlineOnConnect: true,
       connectTimeoutMs: 60000,
       defaultQueryTimeoutMs: 60000,
       keepAliveIntervalMs: 30000,
-      markOnlineOnConnect: false
+      markOnlineOnConnect: true
     });
     // Attach immediately: Baileys can emit the initial QR/readiness event
     // before the remaining handlers below have finished registering.
