@@ -196,7 +196,7 @@ async function searchYouTube(query) {
 async function downloadPlayAudio(url) {
   // The .play song command uses Knightbot API only. No provider fallbacks.
   const result = await knightSongDownload(url);
-  if (!/^https?:\\/\\//i.test(result?.download || '')) {
+  if (!/^https?:\/\//i.test(result?.download || '')) {
     throw new Error('Knightbot API returned no audio URL.');
   }
   return {
