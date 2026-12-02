@@ -3,7 +3,7 @@
 const axios = require('axios');
 const { redDragon, cleanFileName } = require('../lib/response-style');
 const { searchYouTube: searchYouTubeWeb } = require('../lib/youtube-search');
-const { mp3: knightCompatibleMp3 } = require('../lib/ytdl');
+const { knightSongDownload } = require('../lib/api');
 
 const OMEGA_BASE = process.env.OMEGATECH_API_BASE || 'https://api.omegatech.app/api';
 const REQUEST_TIMEOUT = 15000;
@@ -194,46 +194,17 @@ async function searchYouTube(query) {
 }
 
 async function downloadPlayAudio(url) {
-  let lastError;
-  try {
-    const { data, status } = await axios.get('https://apis-keith.vercel.app/download/dlmp3', {
-      timeout: 8000,
-      validateStatus: () => true,
-      params: { url }
-    });
-    const result = data?.result || data?.data || data;
-    const downloadUrl = result?.downloadUrl || result?.download_url || result?.url || result?.audio;
-    if (status < 400 && data?.status !== false && /^https?:\/\//i.test(downloadUrl || '')) {
-      return { ...result, downloadUrl };
-    }
-    lastError = new Error('Keith API returned no audio URL.');
-  } catch (error) {
-    lastError = error;
+  // The .play song command uses Knightbot API only. No provider fallbacks.
+  const result = await knightSongDownload(url);
+  if (!/^https?:\\/\\//i.test(result?.download || '')) {
+    throw new Error('Knightbot API returned no audio URL.');
   }
-  try {
-    const data = await get('/download/YouTube', { action: 'download', url, type: 'audio', bitrate: 128 });
-    const downloadUrl = data?.audio?.mp3?.downloadUrl || data?.audio?.m4a?.downloadUrl || data?.downloadUrl || data?.download_url || data?.url;
-    if (!/^https?:\/\//i.test(downloadUrl || '')) throw new Error('Omegatech returned no audio URL.');
-    return { ...data, downloadUrl, title: data.title || 'YouTube audio', provider: 'youtube-fallback' };
-  } catch (omegaError) {
-    lastError = omegaError;
-  }
-  // Final fallback: use Red Dragon's existing Knight-compatible provider
-  // chain (Knight, Hector, Prince and secondary providers).
-  try {
-    const fallback = await knightCompatibleMp3(url);
-    if (!(fallback?.url?.startsWith('https://') || fallback?.url?.startsWith('http://'))) {
-      throw new Error('Knight-compatible providers returned no audio URL.');
-    }
-    return {
-      downloadUrl: fallback.url,
-      title: fallback.meta?.title || 'YouTube audio',
-      thumbnail: fallback.meta?.image || null,
-      provider: 'knight-compatible-fallback'
-    };
-  } catch (knightError) {
-    throw new Error(`Audio download failed: ${knightError.message || lastError?.message || 'all providers unavailable'}`);
-  }
+  return {
+    downloadUrl: result.download,
+    title: result.title || 'YouTube audio',
+    thumbnail: result.thumbnail || null,
+    provider: 'knightbot'
+  };
 }
 
 async function downloadAudioBuffer(url) {
@@ -326,15 +297,11 @@ module.exports = {
         const title = clean(result.title || video.title, 'red-dragon-play');
         const fileName = cleanFileName(`${title}.mp3`, 'red-dragon-play.mp3');
         const audioBuffer = await module.exports.downloadAudioBuffer(result.downloadUrl);
-        const caption = result.provider === 'youtube-fallback'
-          ? redDragon('MUSIC DOWNLOAD', [
-            'Provider: YouTube fallback',
-            `Title: ${result.title || video.title || 'Unknown'}`
-          ], footer)
-          : redDragon('PLAY DOWNLOAD', [
-            `Title: ${title}`,
-            'Format: MP3'
-          ], footer);
+        const caption = redDragon('PLAY DOWNLOAD', [
+          'Provider: Knightbot API',
+          `Title: ${title}`,
+          'Format: MP3'
+        ], footer);
         await socket.sendMessage(from, {
           document: audioBuffer,
           mimetype: 'audio/mpeg',
