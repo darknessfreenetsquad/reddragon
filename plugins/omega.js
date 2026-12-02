@@ -222,7 +222,7 @@ async function downloadPlayAudio(url) {
   // chain (Knight, Hector, Prince and secondary providers).
   try {
     const fallback = await knightCompatibleMp3(url);
-    if (!/^https?:\\/\\//i.test(fallback?.url || '')) {
+    if (!(fallback?.url?.startsWith('https://') || fallback?.url?.startsWith('http://'))) {
       throw new Error('Knight-compatible providers returned no audio URL.');
     }
     return {
