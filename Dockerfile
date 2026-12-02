@@ -6,9 +6,9 @@ RUN npm ci --omit=dev
 COPY . .
 
 ENV NODE_ENV=production
-ENV PORT=8002
+ENV PORT=1312
 ENV DATA_DIR=/data
 VOLUME ["/data"]
-EXPOSE 8002
+EXPOSE 1312
 
 CMD ["npm", "start"]
