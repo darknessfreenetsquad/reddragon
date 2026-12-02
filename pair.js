@@ -1248,8 +1248,7 @@ async function EmpirePair(number, requestCode = false) {
       markOnlineOnConnect: true,
       connectTimeoutMs: 60000,
       defaultQueryTimeoutMs: 60000,
-      keepAliveIntervalMs: 30000,
-      markOnlineOnConnect: true
+      keepAliveIntervalMs: 30000
     });
     // Attach immediately: Baileys can emit the initial QR/readiness event
     // before the remaining handlers below have finished registering.
