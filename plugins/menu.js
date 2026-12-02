@@ -11,8 +11,8 @@ const CATEGORIES = [
   { icon: '🔧', name: 'Tools', commands: ['weather', 'google', 'translate', 'calc', 'short', 'jid', 'sticker', 'pair', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'tgstickers', 'update'] },
   { icon: '😄', name: 'Fun & Games', commands: ['truth', 'dare', 'rps'] },
   { icon: '👥', name: 'Group', commands: ['kick', 'kickall', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
-  { icon: '📊', name: 'Bot Info', commands: ['alive', 'ping', 'profile', 'stats', 'setting', 'imagetheme', 'setimage', 'statusview'] },
-  { icon: '👑', name: 'Owner', commands: ['broadcast', 'admin', 'newsletter', 'deleteme', 'sudo'] }
+  { icon: '📊', name: 'Bot Info', commands: ['alive', 'ping', 'profile', 'stats', 'setting', 'mode', 'wtype', 'imagetheme', 'setimage', 'statusview'] },
+  { icon: '👑', name: 'Owner', commands: ['owner', 'broadcast', 'admin', 'newsletter', 'deleteme', 'sudo'] }
 ];
 const BAR = '┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄';
 const HIDDEN_COMMANDS = new Set(['musicaudio', 'musicdoc']);
