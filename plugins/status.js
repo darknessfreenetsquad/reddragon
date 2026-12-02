@@ -2,7 +2,8 @@
 
 const { redDragon } = require('../lib/response-style');
 
-const DEFAULT_EMOJIS = ['❤️', '💗', '🔥', '🥰'];
+const DEFAULT_EMOJIS = ['💗', '🤍', '🌍', '🤏', '🔥'];
+const ALLOWED_EMOJIS = new Set(DEFAULT_EMOJIS);
 
 module.exports = {
   commands: ['statusview'],
@@ -28,10 +29,18 @@ module.exports = {
     } else if (action === 'emojis') {
       const emojis = args.slice(1).filter(Boolean);
       if (!emojis.length) {
-        await socket.sendMessage(from, { text: redDragon('STATUS EMOJIS', [`Current: ${(current.AUTO_LIKE_EMOJI || DEFAULT_EMOJIS).join(' ')}`, 'Usage: .statusview emojis ❤️ 💗 🔥 🥰'], footer) }, { quoted: msg });
+        await socket.sendMessage(from, { text: redDragon('STATUS EMOJIS', [`Current: ${(current.AUTO_LIKE_EMOJI || DEFAULT_EMOJIS).join(' ')}`, 'Usage: .statusview emojis 💗 🤍 🌍 🤏 🔥'], footer) }, { quoted: msg });
         return;
       }
-      next.AUTO_LIKE_EMOJI = emojis.slice(0, 8);
+      const invalid = emojis.filter(emoji => !ALLOWED_EMOJIS.has(emoji));
+      if (invalid.length) {
+        await socket.sendMessage(from, { text: redDragon('STATUS EMOJIS', [
+          `Choose only: ${DEFAULT_EMOJIS.join(' ')}`,
+          'Example: .statusview emojis 💗 🤍 🔥'
+        ], footer) }, { quoted: msg });
+        return;
+      }
+      next.AUTO_LIKE_EMOJI = [...new Set(emojis)];
     } else if (action && action !== 'show') {
       await socket.sendMessage(from, { text: redDragon('STATUS VIEW', ['Usage: .statusview', '.statusview on|off', '.statusview like on|off', '.statusview emojis ❤️ 💗 🔥 🥰'], footer) }, { quoted: msg });
       return;
