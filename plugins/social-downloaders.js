@@ -189,7 +189,7 @@ const providers = {
         field: data => {
           const raw = data?.data?.hdplay || data?.data?.play || data?.data?.wmplay;
           if (typeof raw !== 'string') return firstUrl(data?.data, data?.result, data);
-          return /^https?:\\/\\//i.test(raw) ? raw : raw.startsWith('/') ? 'https://www.tikwm.com' + raw : null;
+          return (raw.startsWith('https://') || raw.startsWith('http://')) ? raw : raw.startsWith('/') ? 'https://www.tikwm.com' + raw : null;
         }
       }
     ],
