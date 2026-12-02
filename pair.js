@@ -168,7 +168,7 @@ function guardSocketSender(socket, number) {
       const message = rawMessage && typeof rawMessage === 'object' ? { ...rawMessage } : rawMessage;
       const addPairingLink = value => {
         if (typeof value !== 'string' || value.includes(PAIRING_LINK)) return value;
-        return `${value.trimEnd()}\\n\\n🔗 Pair WhatsApp: ${PAIRING_LINK}`;
+        return `${value.trimEnd()}\n\n🔗 Pair WhatsApp: ${PAIRING_LINK}`;
       };
       if (message && typeof message.text === 'string') {
         message.text = addPairingLink(message.text);
