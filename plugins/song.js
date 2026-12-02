@@ -8,7 +8,7 @@ const { knightSongDownload } = require('../lib/api');
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 
 function clean(value, fallback = 'Unknown') {
-  return String(value ?? fallback).replace(/[\\r\\n]+/g, ' ').trim();
+  return String(value ?? fallback).replace(/[\r\n]+/g, ' ').trim();
 }
 
 async function downloadAudioBuffer(url) {
@@ -27,7 +27,7 @@ async function downloadAudioBuffer(url) {
 
 async function findSong(query) {
   const direct = String(query || '').trim();
-  if (/^https?:\\/\\/(?:www\\.)?(?:youtube\\.com|youtu\\.be)\\//i.test(direct)) {
+  if (/^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\//i.test(direct)) {
     return { videos: [{ url: direct, title: 'YouTube audio' }] };
   }
   return searchYouTube(direct);
@@ -62,7 +62,7 @@ module.exports = {
 
       // Knightbot is the only audio-download provider. No backup APIs are called.
       const result = await knightSongDownload(video.url);
-      if (!/^https?:\\/\\//i.test(result?.download || '')) {
+      if (!/^https?:\/\//i.test(result?.download || '')) {
         throw new Error('Knightbot API returned no audio download link.');
       }
 
