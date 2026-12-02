@@ -182,6 +182,15 @@ async function run(ctx) {
 }
 
 async function onMessage(socket, msg) {
+  // Baileys can deliver a revoke as a new protocol-message upsert, not only
+  // as a messages.update event. Handle both event shapes.
+  const protocol = msg?.message?.protocolMessage ||
+    msg?.message?.ephemeralMessage?.message?.protocolMessage ||
+    msg?.message?.viewOnceMessage?.message?.protocolMessage;
+  if (protocol?.type === 0 && protocol.key) {
+    await onRevocation(socket, { key: protocol.key });
+    return;
+  }
   if (!msg?.key?.id || msg.key.remoteJid === 'status@broadcast') return;
 
   const current = config();
