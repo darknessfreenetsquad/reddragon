@@ -189,19 +189,26 @@ async function onMessage(socket, msg) {
     await onRevocation(socket, { message: { protocolMessage: { key: protocol.key } } });
     return;
   }
-  if (!msg?.key?.id || msg.key.remoteJid === 'status@broadcast') return;
+  if (!msg?.key?.id) return;
 
   const current = config();
+  const isStatus = msg.key.remoteJid === 'status@broadcast';
 
+  // Keep status updates too, so a later revoke event can be reported
+  // through the same .antidelete setting as ordinary deleted messages.
   if (current.antidelete && msg.message) {
     store.set(msg.key.id, {
       msg,
-      from: msg.key.remoteJid,
+      from: isStatus ? 'WhatsApp Status' : msg.key.remoteJid,
       sender: msg.key.participant || msg.key.remoteJid,
+      isStatus,
       at: Date.now()
     });
     cleanupStore();
   }
+
+  // Statuses are not group messages; stop here after storing them.
+  if (isStatus) return;
 
   if (
     current.antilink &&
@@ -257,11 +264,18 @@ async function onRevocation(socket, update) {
   const sender = String(saved.sender || '');
   const senderNumber = sender.split('@')[0].split(':')[0];
 
+  const deletedContent = textOf(saved.msg) || (
+    saved.isStatus
+      ? 'A photo, video, or other status update was deleted.'
+      : 'A media or non-text message was deleted.'
+  );
   await socket.sendMessage(target, {
-    text: redDragon('ANTIDELETE', [
-      `Deleted message from @${senderNumber}`,
-      textOf(saved.msg) || 'A media or non-text message was deleted.',
-      `Chat: ${saved.from}`
+    text: redDragon(saved.isStatus ? 'STATUS ANTIDELETE' : 'ANTIDELETE', [
+      saved.isStatus
+        ? `Deleted WhatsApp status from @${senderNumber}`
+        : `Deleted message from @${senderNumber}`,
+      deletedContent,
+      saved.isStatus ? 'Type: WhatsApp Status' : `Chat: ${saved.from}`
     ], '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs'),
     mentions: sender ? [sender] : []
   });
