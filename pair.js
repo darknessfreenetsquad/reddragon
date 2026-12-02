@@ -25,6 +25,7 @@ const { toSticker: convertToSticker } = require('./lib/sticker');
 const {
   default: makeWASocket,
   Browsers,
+  fetchLatestWaWebVersion,
   delay,
   getContentType,
   makeCacheableSignalKeyStore,
@@ -1189,7 +1190,18 @@ async function EmpirePair(number, requestCode = false) {
     const { state, saveCreds } = authStore;
     if (!requestCode && !state.creds.registered) return { status: 'pairing_required' };
     const logger = pino({ level: 'fatal' });
+    // WhatsApp rejected the bundled WA Web revision with HTTP 405 on 1 Dec 2026.
+    // Resolve the live revision from WhatsApp itself before opening the socket.
+    if (typeof fetchLatestWaWebVersion !== 'function') {
+      throw new Error('Installed Baileys package lacks fetchLatestWaWebVersion; update the bot dependencies first');
+    }
+    const waVersionResult = await fetchLatestWaWebVersion();
+    if (!waVersionResult?.isLatest || !Array.isArray(waVersionResult.version)) {
+      throw new Error('Could not retrieve the current WhatsApp Web version; try pairing again shortly');
+    }
+    console.log('Using live WhatsApp Web version:', waVersionResult.version.join('.'));
     const socket = makeWASocket({
+      version: waVersionResult.version,
       auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
       printQRInTerminal: false,
       logger,
