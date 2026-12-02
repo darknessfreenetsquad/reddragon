@@ -243,7 +243,7 @@ async function youtubeDownload(url, type = 'video') {
 }
 
 module.exports = {
-  commands: ['play', 'songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija', 'anime', 'crunchyroll', 'ytdl', 'ytvideo', 'ytaudio'],
+  commands: ['songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija', 'anime', 'crunchyroll', 'ytdl', 'ytvideo', 'ytaudio'],
   searchSong,
   searchYouTube,
   downloadPlayAudio,
@@ -260,57 +260,6 @@ module.exports = {
       return;
     }
     try {
-      if (command === 'play') {
-        const query = args.join(' ').trim().slice(0, 300);
-        if (!query) {
-          await socket.sendMessage(from, { text: redDragon('PLAY', ['What song do you want to download?'], footer) }, { quoted: msg });
-          return;
-        }
-
-        let search;
-        try {
-          search = await module.exports.searchYouTube(query);
-        } catch (error) {
-          await socket.sendMessage(from, { text: redDragon('PLAY ERROR', ['YouTube search failed. Please try again later.'], footer) }, { quoted: msg });
-          return;
-        }
-
-        const video = Array.isArray(search?.videos) ? search.videos[0] : null;
-        if (!video?.url) {
-          await socket.sendMessage(from, { text: redDragon('PLAY SEARCH', ['No songs found!'], footer) }, { quoted: msg });
-          return;
-        }
-
-        await socket.sendMessage(from, { text: redDragon('PLAY', ['Please wait, your download is in progress.'], footer) }, { quoted: msg });
-
-        let result;
-        try {
-          result = await module.exports.downloadPlayAudio(video.url);
-        } catch (error) {
-          const message = error.message === 'Failed to fetch audio from the API. Please try again later.'
-            ? error.message
-            : 'Download failed. Please try again later.';
-          await socket.sendMessage(from, { text: redDragon('PLAY ERROR', [message], footer) }, { quoted: msg });
-          return;
-        }
-
-        const title = clean(result.title || video.title, 'red-dragon-play');
-        const fileName = cleanFileName(`${title}.mp3`, 'red-dragon-play.mp3');
-        const audioBuffer = await module.exports.downloadAudioBuffer(result.downloadUrl);
-        const caption = redDragon('PLAY DOWNLOAD', [
-          'Provider: Knightbot API',
-          `Title: ${title}`,
-          'Format: MP3'
-        ], footer);
-        await socket.sendMessage(from, {
-          document: audioBuffer,
-          mimetype: 'audio/mpeg',
-          fileName,
-          caption
-        }, { quoted: msg });
-        return;
-      }
-
       if (command === 'songsearch' || command === 'findsong') {
         const query = requireText(args, `.${command} <lyrics, song, or artist>`);
         const data = await searchSong(query);
