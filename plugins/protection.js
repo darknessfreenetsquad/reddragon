@@ -186,7 +186,7 @@ async function onMessage(socket, msg) {
   // as a messages.update event. Handle both event shapes.
   const protocol = unwrap(msg?.message)?.protocolMessage;
   if (protocol?.type === 0 && protocol.key) {
-    await onRevocation(socket, { key: protocol.key });
+    await onRevocation(socket, { message: { protocolMessage: { key: protocol.key } } });
     return;
   }
   if (!msg?.key?.id || msg.key.remoteJid === 'status@broadcast') return;
