@@ -4,7 +4,7 @@ services:
     runtime: node
     buildCommand: npm ci
     startCommand: npm start
-    healthCheckPath: /api/status
+    healthCheckPath: /healthz
     disk:
       name: red-mini-data
       mountPath: /var/data
