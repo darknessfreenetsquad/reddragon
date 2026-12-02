@@ -10,9 +10,9 @@ module.exports = {
     const vcard = [
       'BEGIN:VCARD',
       'VERSION:3.0',
-      \`FN:\${OWNER_CARD_NAME}\`,
+      `FN:${OWNER_CARD_NAME}`,
       'ORG:RED DRAGON DFS;',
-      \`TEL;type=CELL;type=VOICE;waid=\${OWNER_NUMBER}:+\${OWNER_NUMBER}\`,
+      `TEL;type=CELL;type=VOICE;waid=${OWNER_NUMBER}:+${OWNER_NUMBER}`,
       'END:VCARD'
     ].join('\n');
 
