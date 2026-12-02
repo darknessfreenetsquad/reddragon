@@ -18,7 +18,21 @@ export async function readBotApi(resource: BotResource): Promise<BotApiResult> {
   }
 
   const isLocalDevelopment = process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1"].includes(baseUrl.hostname)
-  if (!(["https:", "http:"].includes(baseUrl.protocol)) || (baseUrl.protocol !== "https:" && !isLocalDevelopment) || baseUrl.username || baseUrl.password) {
+  // Temporary exception for the user's known OptikLink host. Only public,
+  // read-only status/catalog requests use this HTTP connection; no credentials
+  // or WhatsApp session data are sent. Replace with HTTPS when TLS is available.
+  const isApprovedOptikLinkHttp =
+    process.env.BOT_API_ALLOW_INSECURE_HTTP === "true" &&
+    baseUrl.protocol === "http:" &&
+    baseUrl.hostname === "93.177.64.145" &&
+    baseUrl.port === "6988"
+
+  if (
+    !(["https:", "http:"].includes(baseUrl.protocol)) ||
+    (baseUrl.protocol !== "https:" && !isLocalDevelopment && !isApprovedOptikLinkHttp) ||
+    baseUrl.username ||
+    baseUrl.password
+  ) {
     return { ok: false, status: 503, message: "Bot API URL is invalid" }
   }
 
