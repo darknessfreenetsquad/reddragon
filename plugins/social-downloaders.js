@@ -142,7 +142,7 @@ async function getFacebookVideo(url) {
       const selected = Array.isArray(choices)
         ? choices.find(item => /hd/i.test(item?.quality || '')) || choices.find(item => /sd/i.test(item?.quality || ''))
         : null;
-      if (typeof selected?.url === 'string' && /^https?:\\/\\//i.test(selected.url)) {
+      if (typeof selected?.url === 'string' && (selected.url.startsWith('https://') || selected.url.startsWith('http://'))) {
         return { videoUrl: selected.url, source: 'BK9' };
       }
     } catch (error) {
