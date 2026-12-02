@@ -55,12 +55,15 @@ function shutdown(signal) {
   stopping = true;
   console.log(`[supervisor] Received ${signal}; stopping bot cleanly.`);
   if (restartTimer) clearTimeout(restartTimer);
-  if (child && !child.killed) {
-    child.once('exit', () => process.exit(0));
-    child.kill(signal);
+  if (child) {
+    const childToStop = child;
+    childToStop.once('exit', () => process.exit(0));
+    childToStop.kill(signal);
     setTimeout(() => {
-      if (child && !child.killed) child.kill('SIGKILL');
-      process.exit(1);
+      if (childToStop.exitCode === null && childToStop.signalCode === null) {
+        childToStop.kill('SIGKILL');
+        process.exit(1);
+      }
     }, 10000).unref();
   } else {
     process.exit(0);
