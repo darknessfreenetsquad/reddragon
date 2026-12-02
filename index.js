@@ -44,6 +44,36 @@ const COMMAND_GROUPS = [
 ];
 
 app.disable('x-powered-by');
+
+// Allow the separate Vercel website to call this bot API.
+// Set WEB_ORIGIN to a comma-separated list of exact website origins.
+const allowedWebOrigins = new Set(
+    (process.env.WEB_ORIGIN || 'https://reddragonrsa.com,https://www.reddragonrsa.com')
+        .split(',')
+        .map(origin => origin.trim().replace(/\/$/, ''))
+        .filter(Boolean)
+);
+app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && allowedWebOrigins.has(origin.replace(/\/$/, ''))) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    }
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+});
+
+// Lightweight process health check for hosting-panel monitors.
+app.get('/healthz', (req, res) => {
+    res.set('Cache-Control', 'no-store').json({
+        status: 'ok',
+        service: 'red-mini-bot',
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString()
+    });
+});
 app.use(express.json({ limit: '16kb' }));
 app.use(express.urlencoded({ extended: false, limit: '16kb' }));
 if (DASHBOARD_ONLY) {
