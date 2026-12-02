@@ -18,7 +18,7 @@ export function SiteHeader() {
           <a key={link.href} href={link.href}>{link.label}</a>
         ))}
       </nav>
-      <a className="header-cta" href="https://panel.reddragonrsa.com/pair" target="_blank" rel="noreferrer">
+      <a className="header-cta" href="https://panel.reddragonrsa.com" target="_blank" rel="noreferrer">
         Pair WhatsApp <Smartphone aria-hidden="true" />
       </a>
     </header>
