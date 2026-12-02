@@ -340,12 +340,39 @@
         }
 
         copyBtn.addEventListener('click', async () => {
+            const code = codeDisplay.textContent.trim();
+            if (!code || code === '------') {
+                alert('Generate a pairing code first.');
+                return;
+            }
+
+            let copied = false;
             try {
-                await navigator.clipboard.writeText(codeDisplay.textContent);
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(code);
+                    copied = true;
+                }
+            } catch (_) {}
+
+            if (!copied) {
+                const helper = document.createElement('textarea');
+                helper.value = code;
+                helper.setAttribute('readonly', '');
+                helper.style.position = 'fixed';
+                helper.style.opacity = '0';
+                helper.style.left = '-9999px';
+                document.body.appendChild(helper);
+                helper.select();
+                helper.setSelectionRange(0, helper.value.length);
+                try { copied = document.execCommand('copy'); } catch (_) {}
+                helper.remove();
+            }
+
+            if (copied) {
                 copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
                 setTimeout(() => { copyBtn.innerHTML = '<i class="far fa-copy"></i> Copy Code'; }, 2000);
-            } catch (_) {
-                alert('Could not copy the code. Please copy it manually.');
+            } else {
+                alert('Copy was blocked by your browser. Press and hold the pairing code, then choose Copy.');
             }
         });
 
