@@ -1201,6 +1201,9 @@ async function EmpirePair(number, requestCode = false) {
       keepAliveIntervalMs: 30000,
       markOnlineOnConnect: false
     });
+    // Attach immediately: Baileys can emit the initial QR/readiness event
+    // before the remaining handlers below have finished registering.
+    const pairingReady = state.creds.registered ? null : waitForPairingReady(socket);
     guardSocketSender(socket, number);
     const entry = { socket, code: null, timer: null, opening: Promise.resolve() };
     authStores.set(socket, { ...authStore, waitOpen: () => entry.opening });
@@ -1283,7 +1286,7 @@ async function EmpirePair(number, requestCode = false) {
 
     if (state.creds.registered) return { status: 'connecting' };
     try {
-      await waitForPairingReady(socket);
+      await pairingReady;
       let lastError;
       for (let i = 0; i < config.MAX_RETRIES; i++) {
         try {
