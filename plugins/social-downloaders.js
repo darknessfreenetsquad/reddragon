@@ -283,9 +283,22 @@ module.exports = {
             params: target.params(url),
             headers: target.headers || { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
           };
-          const response = target.method === 'post'
-            ? await axios.post(target.url, {}, request)
-            : await axios.get(target.url, request);
+          let response;
+          if (target.method === 'post') {
+            const { params, ...postConfig } = request;
+            const body = new URLSearchParams(
+              Object.entries(params || {}).map(([key, value]) => [key, String(value)])
+            ).toString();
+            response = await axios.post(target.url, body, {
+              ...postConfig,
+              headers: {
+                ...(postConfig.headers || {}),
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+              }
+            });
+          } else {
+            response = await axios.get(target.url, request);
+          }
           mediaUrl = target.field ? target.field(response.data) : provider.field(response.data);
           if (mediaUrl && /^https:\/\//i.test(mediaUrl)) break;
           lastError = new Error('Provider returned no downloadable media.');
