@@ -236,6 +236,8 @@ const inFlight = new Map();
 const closingSessions = new Map();
 const stoppedSessions = new Set();
 const revokingSessions = new Set();
+const reconnectTimers = new Map();
+const reconnectAttempts = new Map();
 const authStores = new WeakMap();
 const socketCreationTime = new Map();
 const otpStore = new Map();
@@ -279,6 +281,37 @@ function isOwnerMessage(key, socket, sessionNumber) {
   if (key?.fromMe) return true;
   const identities = getMessageIdentityNumbers(key, socket);
   return identities.includes(sessionNumber) || Boolean(OWNER_NUMBER && identities.includes(OWNER_NUMBER));
+}
+
+function clearReconnect(number) {
+  const timer = reconnectTimers.get(number);
+  if (timer) clearTimeout(timer);
+  reconnectTimers.delete(number);
+  reconnectAttempts.delete(number);
+}
+
+function scheduleReconnect(number, reason = 'connection closed', statusCode = null) {
+  if (stoppedSessions.has(number) || revokingSessions.has(number) ||
+      activeSockets.has(number) || connectingSockets.has(number) || inFlight.has(number) ||
+      reconnectTimers.has(number)) return;
+
+  const attempt = (reconnectAttempts.get(number) || 0) + 1;
+  reconnectAttempts.set(number, attempt);
+  const exponential = Math.min(300000, 3000 * (2 ** Math.min(attempt - 1, 7)));
+  const waitMs = statusCode === 440 ? Math.max(60000, exponential) : exponential;
+  console.warn(`Scheduling WhatsApp reconnect for +${number} in ${Math.round(waitMs / 1000)}s (attempt ${attempt}, code ${statusCode || 'unknown'}: ${reason})`);
+
+  const timer = setTimeout(() => {
+    reconnectTimers.delete(number);
+    if (stoppedSessions.has(number) || activeSockets.has(number) ||
+        connectingSockets.has(number) || inFlight.has(number)) return;
+    EmpirePair(number).catch(error => {
+      console.error(`Reconnect attempt ${attempt} failed for +${number}:`, error.message);
+      scheduleReconnect(number, error.message, error?.output?.statusCode || null);
+    });
+  }, waitMs);
+  timer.unref?.();
+  reconnectTimers.set(number, timer);
 }
 
 function setupCommandHandlers(socket, sessionNumber) {
@@ -371,7 +404,7 @@ function setupCommandHandlers(socket, sessionNumber) {
           getUserConfig: () => loadUserConfigFromSupabase(sessionNumber),
           setUserConfig: value => setUserConfigInSupabase(sessionNumber, value)
         });
-        return;
+        continue;
       }
       // ==================== MENU COMMAND WITH BUTTONS ====================
       if (command === 'menu') {
@@ -1178,6 +1211,7 @@ async function EmpirePair(number, requestCode = false) {
   if (closingSessions.has(number)) await closingSessions.get(number);
   if (revokingSessions.has(number)) throw new Error('Session is being removed');
   if (!requestCode && stoppedSessions.has(number)) return { status: 'pairing_required' };
+  if (requestCode) clearReconnect(number);
   if (activeSockets.has(number)) return { status: 'already_connected' };
   if (inFlight.has(number)) return inFlight.get(number);
   const existing = connectingSockets.get(number);
@@ -1242,6 +1276,7 @@ async function EmpirePair(number, requestCode = false) {
     socket.ev.on('connection.update', async ({ connection, lastDisconnect }) => {
       if (connection === 'open') {
         if (connectingSockets.get(number) !== entry) return;
+        clearReconnect(number);
         clearTimeout(entry.timer);
         connectingSockets.delete(number);
         activeSockets.set(number, socket);
@@ -1284,12 +1319,9 @@ async function EmpirePair(number, requestCode = false) {
           const closing = authStore.flush();
           closingSessions.set(number, closing);
           try { await closing; }
-          catch (err) { console.error('Cannot reconnect without saved credentials:', err.message); return; }
+          catch (err) { console.error('Credential flush failed before reconnect; will retry with backoff:', err.message); }
           finally { if (closingSessions.get(number) === closing) closingSessions.delete(number); }
-          const timer = setTimeout(() => {
-            if (!stoppedSessions.has(number)) EmpirePair(number).catch(err => console.error('Reconnect failed:', err.message));
-          }, 3000);
-          timer.unref?.();
+          scheduleReconnect(number, lastDisconnect?.error?.message || 'connection closed', statusCode || null);
         }
       }
     });
@@ -1357,7 +1389,11 @@ async function startSavedSessions() {
   const results = [];
   for (const number of numbers) {
     try { results.push({ number, ...(await EmpirePair(number)) }); }
-    catch (err) { console.error(`Could not start saved session: ${err.message}`); results.push({ number, status: 'error' }); }
+    catch (err) {
+      console.error(`Could not start saved session +${number}: ${err.message}`);
+      scheduleReconnect(number, err.message, err?.output?.statusCode || null);
+      results.push({ number, status: 'retry_scheduled' });
+    }
   }
   return results;
 }
