@@ -27,7 +27,7 @@ tempCleanupTimer.unref();
 
 const app = express();
 // Render, Railway, Heroku and most panels inject PORT at runtime.
-const PORT = Number(process.env.PORT) || 6988;
+const PORT = Number(process.env.PORT) || 1312;
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
     throw new Error(`Invalid PORT value: ${process.env.PORT}`);
 }
@@ -43,8 +43,8 @@ const COMMAND_GROUPS = [
     { name: 'Tools', icon: '🔧', commands: ['weather', 'google', 'translate', 'calc', 'short', 'jid', 'sticker', 'pair', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'tgstickers', 'update'] },
     { name: 'Fun & Games', icon: '😄', commands: ['truth', 'dare', 'rps'] },
     { name: 'Group', icon: '👥', commands: ['kick', 'kickall', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
-    { name: 'Bot Info', icon: '📊', commands: ['alive', 'ping', 'profile', 'stats', 'setting', 'imagetheme', 'setimage', 'statusview'] },
-    { name: 'Owner', icon: '👑', commands: ['broadcast', 'admin', 'newsletter', 'deleteme'] }
+    { name: 'Bot Info', icon: '📊', commands: ['alive', 'ping', 'profile', 'stats', 'setting', 'mode', 'wtype', 'imagetheme', 'setimage', 'statusview'] },
+    { name: 'Owner', icon: '👑', commands: ['owner', 'broadcast', 'admin', 'newsletter', 'deleteme'] }
 ];
 
 app.disable('x-powered-by');
