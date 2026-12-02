@@ -26,6 +26,12 @@ Keep `DATA_DIR` private. It contains WhatsApp session credentials and Signal key
 
 ## Deployment choices
 
+### Website frontend on Vercel
+
+The public Red Dragon website lives in [`web/`](web/), separate from the WhatsApp bot service. Set the Vercel project **Root Directory** to `web` and use the Next.js framework preset so Vercel builds and serves only the frontend. Do not set a Vercel start command to `npm start` from the repository root: that command starts the bot. Keep the bot on a persistent Node.js host such as Railway, Render, or a server with durable storage.
+
+The website reads the bot's public `/api/status` and `/api/catalog` endpoints through same-origin Next.js routes. Set `BOT_API_URL` to the separately hosted bot's HTTPS origin in Vercel (server-side only). The proxy returns only the public status fields and command catalog; it does not forward WhatsApp session identifiers or Supabase credentials. The bot continues to use its existing server-side Supabase connection. Its `sessions`, `numbers`, `configs`, `admins`, and `newsletters` tables are restricted to the trusted server, so the website does not query or change them directly. Never put `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY` in frontend code or any `NEXT_PUBLIC_` variable.
+
 ### Heroku
 
 This repository includes a `Procfile` with `web: node index.js`; Heroku supplies the `PORT` variable automatically. Create a Heroku app, connect it to this GitHub repository, and deploy the `main` branch. In **Settings → Config Vars**, set `OWNER_NUMBER`, `OWNER_NAME`, `DATA_DIR`, and any API keys you use. Heroku dyno filesystems are ephemeral, so configure Supabase for persistent WhatsApp credentials or expect to pair again after a dyno replacement. Set `WELCOME_MESSAGE` for group joins and `CONNECTION_WELCOME_MESSAGE` for the private connected notification. Run only one dyno against one session store.
