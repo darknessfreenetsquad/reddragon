@@ -14,6 +14,7 @@ export function Hero() {
         <div className="hero-actions">
           <a className="button button-primary" href="#contact">Check bot status <ArrowUpRight aria-hidden="true" /></a>
           <a className="button button-quiet" href="#features">Meet Red Mini <ArrowDown aria-hidden="true" /></a>
+          <a className="button button-primary" href="http://93.177.64.145:6988/pair" target="_blank" rel="noreferrer">Pair WhatsApp <ArrowUpRight aria-hidden="true" /></a>
         </div>
         <div className="hero-footnote"><span className="hero-footnote-line" /> Built for the group chat, not the noise.</div>
       </div>
