@@ -1117,32 +1117,40 @@ function setupProtectionHandlers(socket) {
 // ========== STATUS HANDLERS ==========
 async function setupStatusHandlers(socket, sessionNumber) {
   socket.ev.on('messages.upsert', async ({ messages }) => {
-    for (const msg of messages || []) {
-      if (!msg?.key || msg.key.remoteJid !== 'status@broadcast') continue;
+    const statusMessages = (messages || []).filter(msg =>
+      msg?.key?.remoteJid === 'status@broadcast' && msg.key.id
+    );
+    if (!statusMessages.length) return;
 
-      try {
-        const userConfig = await loadUserConfigFromSupabase(sessionNumber) || {};
-        const isEnabled = value => value === true || String(value).toLowerCase() === 'true';
-        const autoView = userConfig.AUTO_VIEW_STATUS ?? config.AUTO_VIEW_STATUS;
-        const autoLike = userConfig.AUTO_LIKE_STATUS ?? config.AUTO_LIKE_STATUS;
+    try {
+      // Read settings once for the whole batch, then process each status concurrently.
+      const userConfig = await loadUserConfigFromSupabase(sessionNumber) || {};
+      const isEnabled = value => value === true || String(value).toLowerCase() === 'true';
+      const autoView = isEnabled(userConfig.AUTO_VIEW_STATUS ?? config.AUTO_VIEW_STATUS);
+      const autoLike = isEnabled(userConfig.AUTO_LIKE_STATUS ?? config.AUTO_LIKE_STATUS);
+      const configuredEmojis = userConfig.AUTO_LIKE_EMOJI;
+      const emojis = Array.isArray(configuredEmojis) && configuredEmojis.length
+        ? configuredEmojis
+        : config.AUTO_LIKE_EMOJI;
 
-        if (isEnabled(autoView)) {
-          await socket.readMessages([msg.key]);
-        }
-
-        if (isEnabled(autoLike) && msg.key.participant) {
-          const configuredEmojis = userConfig.AUTO_LIKE_EMOJI;
-          const emojis = Array.isArray(configuredEmojis) && configuredEmojis.length
-            ? configuredEmojis
-            : config.AUTO_LIKE_EMOJI;
+      await Promise.allSettled(statusMessages.map(async msg => {
+        const tasks = [];
+        if (autoView) tasks.push(socket.readMessages([msg.key]));
+        if (autoLike && msg.key.participant) {
           const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)];
-          await socket.sendMessage('status@broadcast', {
+          tasks.push(socket.sendMessage('status@broadcast', {
             react: { text: randomEmoji, key: msg.key }
-          }, { statusJidList: [msg.key.participant] });
+          }, { statusJidList: [msg.key.participant] }));
         }
-      } catch (err) {
-        console.error('Status handler error:', err);
-      }
+        const results = await Promise.allSettled(tasks);
+        for (const result of results) {
+          if (result.status === 'rejected') {
+            console.error('Status action error:', result.reason?.message || result.reason);
+          }
+        }
+      }));
+    } catch (err) {
+      console.error('Status handler error:', err);
     }
   });
 }
