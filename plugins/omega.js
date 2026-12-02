@@ -3,6 +3,7 @@
 const axios = require('axios');
 const { redDragon, cleanFileName } = require('../lib/response-style');
 const { searchYouTube: searchYouTubeWeb } = require('../lib/youtube-search');
+const { mp3: knightCompatibleMp3 } = require('../lib/ytdl');
 
 const OMEGA_BASE = process.env.OMEGATECH_API_BASE || 'https://api.omegatech.app/api';
 const REQUEST_TIMEOUT = 15000;
@@ -214,8 +215,24 @@ async function downloadPlayAudio(url) {
     const downloadUrl = data?.audio?.mp3?.downloadUrl || data?.audio?.m4a?.downloadUrl || data?.downloadUrl || data?.download_url || data?.url;
     if (!/^https?:\/\//i.test(downloadUrl || '')) throw new Error('Omegatech returned no audio URL.');
     return { ...data, downloadUrl, title: data.title || 'YouTube audio', provider: 'youtube-fallback' };
-  } catch (error) {
-    throw new Error(`Audio download failed: ${error.message || lastError?.message || 'provider unavailable'}`);
+  } catch (omegaError) {
+    lastError = omegaError;
+  }
+  // Final fallback: use Red Dragon's existing Knight-compatible provider
+  // chain (Knight, Hector, Prince and secondary providers).
+  try {
+    const fallback = await knightCompatibleMp3(url);
+    if (!/^https?:\\/\\//i.test(fallback?.url || '')) {
+      throw new Error('Knight-compatible providers returned no audio URL.');
+    }
+    return {
+      downloadUrl: fallback.url,
+      title: fallback.meta?.title || 'YouTube audio',
+      thumbnail: fallback.meta?.image || null,
+      provider: 'knight-compatible-fallback'
+    };
+  } catch (knightError) {
+    throw new Error(`Audio download failed: ${knightError.message || lastError?.message || 'all providers unavailable'}`);
   }
 }
 
