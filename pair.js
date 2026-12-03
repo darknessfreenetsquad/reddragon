@@ -8,6 +8,7 @@ const runFile = promisify(execFile);
 const { loadPlugins } = require('./plugin-loader');
 const commandPlugins = loadPlugins();
 const protectionPlugin = require('./plugins/protection');
+const { askClaude } = require('./plugins/ai');
 const { fmt, isThemedText } = require('./lib/theme');
 const router = express.Router();
 const pino = require('pino');
@@ -242,6 +243,7 @@ async function downloadQuotedMedia(quoted) {
 
 // ========== ACTIVE SESSIONS ==========
 const activeSockets = new Map();
+const autoReplyCooldowns = new Map();
 const connectingSockets = new Map();
 const inFlight = new Map();
 const closingSessions = new Map();
@@ -327,8 +329,18 @@ function scheduleReconnect(number, reason = 'connection closed', statusCode = nu
       scheduleReconnect(number, error.message, error?.output?.statusCode || null);
     });
   }, waitMs);
-  timer.unref?.();
-  reconnectTimers.set(number, timer);
+  timer.unref?.();  reconnectTimers.set(number, timer);
+}
+
+function extractPlainMessageText(message) {
+  const content = unwrapMessageContent(message || {});
+  if (!content) return '';
+  const type = getContentType(content);
+  if (type === 'conversation') return content.conversation || '';
+  if (type === 'extendedTextMessage') return content.extendedTextMessage?.text || '';
+  if (type === 'imageMessage') return content.imageMessage?.caption || '';
+  if (type === 'videoMessage') return content.videoMessage?.caption || '';
+  return '';
 }
 
 function setupCommandHandlers(socket, sessionNumber) {
@@ -363,7 +375,46 @@ function setupCommandHandlers(socket, sessionNumber) {
     const command = isCmd ? body.slice(prefix.length).trim().split(' ').shift().toLowerCase() : null;
     const args = body.trim().split(/ +/).slice(1);
 
-    if (!command) continue;
+    if (!command) {
+      // Claude auto-replies to normal private-chat text. In groups, a lone "?"
+      // is the explicit trigger so the bot does not flood busy group chats.
+      if (msg.key.fromMe) continue;
+      const questionMarkTrigger = body.trim() === '?';
+      if (isGroup && !questionMarkTrigger) continue;
+
+      let prompt = body.trim();
+      if (questionMarkTrigger) {
+        const contextInfo = content?.extendedTextMessage?.contextInfo ||
+          content?.imageMessage?.contextInfo ||
+          content?.videoMessage?.contextInfo;
+        const quotedText = extractPlainMessageText(contextInfo?.quotedMessage);
+        prompt = quotedText || 'Someone sent only a question mark. Ask them what they need help with.';
+      }
+
+      try {
+        const userConfig = await loadUserConfigFromSupabase(sessionNumber) || {};
+        const mode = String(userConfig.WORK_TYPE || 'public').toLowerCase();
+        const isOwner = isOwnerMessage(msg.key, socket, sessionNumber);
+        const modeBlocked = !isOwner && (mode === 'private' || ((mode === 'group' || mode === 'groups') && !isGroup));
+        if (modeBlocked) continue;
+
+        const cooldownKey = from + ':' + senderNumber;
+        const lastReplyAt = autoReplyCooldowns.get(cooldownKey) || 0;
+        if (Date.now() - lastReplyAt < 5000) continue;
+        autoReplyCooldowns.set(cooldownKey, Date.now());
+        if (autoReplyCooldowns.size > 2000) autoReplyCooldowns.clear();
+
+        await socket.sendMessage(from, { react: { text: '🧠', key: msg.key } }).catch(() => {});
+        const answer = await askClaude(prompt);
+        await socket.sendMessage(from, { text: answer }, { quoted: msg });
+      } catch (error) {
+        console.error('[CLAUDE] Automatic reply failed:', error.message);
+        await socket.sendMessage(from, {
+          text: '❌ Claude is unavailable right now. Please try again in a moment.'
+        }, { quoted: msg }).catch(() => {});
+      }
+      continue;
+    }
     console.log(`Command received: ${prefix}${command} from ${senderNumber} (${type})`);
     let commandError = null;
     let commandStarted = false;
@@ -647,8 +698,7 @@ ${FOOTER}`;
         } catch (err) {
           await socket.sendMessage(from, { text: `❌ Error: ${err.message}` }, { quoted: msg });
         }
-        return;
-      }
+        return;      }
 
       // ==================== TWITTER DOWNLOADER ====================
       if (command === 'twitter' || command === 'tw') {
@@ -967,8 +1017,7 @@ ${FOOTER}`;
           return;
         }
 
-        try {
-          const response = await axios.get(`https://www.google.com/search?q=${encodeURIComponent(query)}`, { timeout: EXTERNAL_REQUEST_TIMEOUT });
+        try {          const response = await axios.get(`https://www.google.com/search?q=${encodeURIComponent(query)}`, { timeout: EXTERNAL_REQUEST_TIMEOUT });
           const $ = cheerio.load(response.data);
           const results = [];
 
@@ -1297,8 +1346,7 @@ async function EmpirePair(number, requestCode = false) {
       }, config.OTP_EXPIRY);
       entry.timer.unref?.();
     }
-    connectingSockets.set(number, entry);
-    socketCreationTime.set(number, Date.now());
+    connectingSockets.set(number, entry);    socketCreationTime.set(number, Date.now());
 
     // Register every handler before requesting a code or returning to the caller.
     socket.ev.on('creds.update', () => {
