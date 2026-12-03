@@ -329,7 +329,8 @@ function scheduleReconnect(number, reason = 'connection closed', statusCode = nu
       scheduleReconnect(number, error.message, error?.output?.statusCode || null);
     });
   }, waitMs);
-  timer.unref?.();  reconnectTimers.set(number, timer);
+  timer.unref?.();
+  reconnectTimers.set(number, timer);
 }
 
 function extractPlainMessageText(message) {
@@ -698,7 +699,8 @@ ${FOOTER}`;
         } catch (err) {
           await socket.sendMessage(from, { text: `❌ Error: ${err.message}` }, { quoted: msg });
         }
-        return;      }
+        return;
+      }
 
       // ==================== TWITTER DOWNLOADER ====================
       if (command === 'twitter' || command === 'tw') {
@@ -1017,7 +1019,8 @@ ${FOOTER}`;
           return;
         }
 
-        try {          const response = await axios.get(`https://www.google.com/search?q=${encodeURIComponent(query)}`, { timeout: EXTERNAL_REQUEST_TIMEOUT });
+        try {
+          const response = await axios.get(`https://www.google.com/search?q=${encodeURIComponent(query)}`, { timeout: EXTERNAL_REQUEST_TIMEOUT });
           const $ = cheerio.load(response.data);
           const results = [];
 
@@ -1346,7 +1349,8 @@ async function EmpirePair(number, requestCode = false) {
       }, config.OTP_EXPIRY);
       entry.timer.unref?.();
     }
-    connectingSockets.set(number, entry);    socketCreationTime.set(number, Date.now());
+    connectingSockets.set(number, entry);
+    socketCreationTime.set(number, Date.now());
 
     // Register every handler before requesting a code or returning to the caller.
     socket.ev.on('creds.update', () => {
