@@ -21,10 +21,13 @@ after(() => {
 });
 
 function ctx(command, args = []) {
+  let userConfig = {};
   return {
     socket: { sent: [], async sendMessage(to, message) { this.sent.push(message); } },
     from: '12345678901@s.whatsapp.net', msg: { key: { remoteJid: '12345678901@s.whatsapp.net' } },
-    command, args, prefix: '.', footer: '© Red Dragon DFS', botName: 'Red Mini', ownerNumber: 'Not configured', getUptime: () => 12
+    command, args, prefix: '.', footer: '© Red Dragon DFS', botName: 'Red Mini', ownerNumber: 'Not configured', getUptime: () => 12,
+    async getUserConfig() { return userConfig; },
+    async setUserConfig(next) { userConfig = next; }
   };
 }
 
@@ -172,6 +175,16 @@ test('Omegatech commands map search, trending, anime, and YouTube metadata safel
   assert.match(trend.socket.sent.at(-1).text, /Somebody/);
   const anime = ctx('anime', ['Naruto']); await omega.run(anime);
   assert.match(anime.socket.sent.at(-1).text, /GY9PJ5KWR/);
+  await omega.handleAnimeReply({
+    socket: anime.socket,
+    from: anime.from,
+    msg: anime.msg,
+    senderNumber: anime.senderNumber,
+    footer: anime.footer,
+    number: '1'
+  });
+  assert.match(anime.socket.sent.at(-1).text, /ANIME SELECTION/);
+  assert.match(anime.socket.sent.at(-1).text, /Naruto/);
   const youtube = ctx('ytdl', ['https://youtu.be/test']); await omega.run(youtube);
   assert.match(youtube.socket.sent.at(-1).text, /Test video/);
 });

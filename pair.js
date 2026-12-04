@@ -48,7 +48,7 @@ const config = {
   AUTO_VIEW_STATUS: 'true',
   AUTO_LIKE_STATUS: 'true',
   AUTO_RECORDING: 'false',
-  AUTO_LIKE_EMOJI: ['💗', '🤍', '🌍', '🤏', '🔥'],
+  AUTO_LIKE_EMOJI: ['❤️', '💗', '🔥', '🥰'],
   PREFIX: '.',
   MAX_RETRIES: 3,
   OTP_EXPIRY: 300000,
@@ -377,6 +377,22 @@ function setupCommandHandlers(socket, sessionNumber) {
     const args = body.trim().split(/ +/).slice(1);
 
     if (!command) {
+      const numericReply = body.trim().match(/^([1-9]|10)$/);
+      const animePlugin = commandPlugins.get('anime');
+      if (numericReply && typeof animePlugin?.handleAnimeReply === 'function') {
+        const handled = await animePlugin.handleAnimeReply({
+          socket,
+          from,
+          msg,
+          senderNumber,
+          footer: FOOTER,
+          number: numericReply[1]
+        }).catch(error => {
+          console.error('Anime reply selection failed:', error.message);
+          return false;
+        });
+        if (handled) continue;
+      }
       // Claude auto-replies to normal private-chat text. In groups, a lone "?"
       // is the explicit trigger so the bot does not flood busy group chats.
       if (msg.key.fromMe) continue;

@@ -16,6 +16,8 @@ const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 const YOUTUBE_SEARCH_FALLBACK_URL = process.env.YOUTUBE_SEARCH_FALLBACK_URL || '';
 const youtubeSearchCache = new Map();
+const animeReplySelections = new Map();
+const ANIME_REPLY_TTL = 10 * 60 * 1000;
 
 function clean(value, fallback = 'Unknown') {
   return String(value ?? fallback).replace(/[\r\n]+/g, ' ').trim();
@@ -84,7 +86,30 @@ function formatAnime(data) {
   if (!items.length) return ['No anime results were returned.'];
   return [
     `Results for: ${clean(data.query)}`,
-    ...items.map((item, index) => `${index + 1}. ${clean(item.title)} (${clean(item.type)})\n   Crunchyroll ID: ${clean(item.crId)}\n   ${clean(item.description, 'No description available.').slice(0, 180)}`)
+    ...items.map((item, index) => `${index + 1}. ${clean(item.title)} (${clean(item.type)})\n   Crunchyroll ID: ${clean(item.crId)}\n   ${clean(item.description, 'No description available.').slice(0, 180)}`),
+    '',
+    'Reply with the number of an anime to share its details.'
+  ];
+}
+
+function animeSelectionKey(from, senderNumber) {
+  return `${from}:${senderNumber || ''}`;
+}
+
+function rememberAnimeResults(from, senderNumber, results) {
+  animeReplySelections.set(animeSelectionKey(from, senderNumber), {
+    results: results.slice(0, 10),
+    expiresAt: Date.now() + ANIME_REPLY_TTL
+  });
+}
+
+function selectedAnimeLines(item) {
+  return [
+    `Title: ${clean(item.title)}`,
+    `Type: ${clean(item.type)}`,
+    `Crunchyroll ID: ${clean(item.crId)}`,
+    `Description: ${clean(item.description, 'No description available.').slice(0, 500)}`,
+    item.url || item.link ? `Source: ${item.url || item.link}` : 'Source: Crunchyroll search result'
   ];
 }
 
@@ -253,6 +278,19 @@ module.exports = {
   searchAnime,
   youtubeDownload,
   chooseVideo,
+  async handleAnimeReply({ socket, from, msg, senderNumber, footer, number }) {
+    const key = animeSelectionKey(from, senderNumber);
+    const entry = animeReplySelections.get(key);
+    if (!entry || entry.expiresAt <= Date.now()) {
+      animeReplySelections.delete(key);
+      return false;
+    }
+    const selected = entry.results[Number(number) - 1];
+    if (!selected) return false;
+    animeReplySelections.delete(key);
+    await socket.sendMessage(from, { text: redDragon('ANIME SELECTION', selectedAnimeLines(selected), footer) }, { quoted: msg });
+    return true;
+  },
   async run(ctx) {
     const { socket, from, msg, command, args, footer } = ctx;
     if (ctx.skipNetwork) {
@@ -283,6 +321,7 @@ module.exports = {
       if (command === 'anime' || command === 'crunchyroll') {
         const query = requireText(args, `.${command} <anime title>`);
         const data = await searchAnime(query);
+        if (Array.isArray(data.results) && data.results.length) rememberAnimeResults(from, ctx.senderNumber, data.results);
         await socket.sendMessage(from, { text: redDragon('CRUNCHYROLL SEARCH', formatAnime(data), footer) }, { quoted: msg });
         return;
       }
