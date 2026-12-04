@@ -23,28 +23,62 @@ async function askClaude(prompt) {
     throw new Error(data?.message || data?.error || `Claude API returned HTTP ${response.status}.`);
   }
 
-  const answer = [
-    data?.answer,
-    data?.response,
-    data?.result?.answer,
-    data?.data?.answer,
-    data?.result,
-    data?.data
-  ].find(value => typeof value === 'string' && value.trim());
-
+  const candidates = [
+    data?.answer, data?.response, data?.result?.answer,
+    data?.data?.answer, data?.result, data?.data
+  ];
+  const answer = candidates.find(value => typeof value === 'string' && value.trim());
   if (!answer) throw new Error('Claude API returned no answer. Expected an answer field.');
   return answer.trim().slice(0, MAX_ANSWER_LENGTH);
 }
 
+async function saveToggle(ctx, key, enabled, title) {
+  if (!ctx.isOwner) {
+    await ctx.socket.sendMessage(ctx.from, { text: `❌ Only the bot owner can change ${title}.` }, { quoted: ctx.msg });
+    return;
+  }
+  const saved = await ctx.getUserConfig() || {};
+  saved[key] = enabled;
+  await ctx.setUserConfig(saved);
+  await ctx.socket.sendMessage(ctx.from, {
+    text: `🤖 *${title.toUpperCase()}*\nStatus: *${enabled ? 'ON ✅' : 'OFF ❌'}*`
+  }, { quoted: ctx.msg });
+}
+
 module.exports = {
-  commands: ['ai', 'claude'],
+  commands: ['ai', 'claude', 'autoreply'],
   askClaude,
   async run(ctx) {
-    const { socket, from, msg, args, footer } = ctx;
+    const { socket, from, msg, args, footer, isOwner, getUserConfig, setUserConfig, command } = ctx;
+    const action = String(args?.[0] || '').toLowerCase();
+
+    if (command === 'autoreply') {
+      if (action === 'on' || action === 'off') {
+        await saveToggle(ctx, 'AUTO_REPLY_ENABLED', action === 'on', 'Automatic replies');
+        return;
+      }
+      const saved = await getUserConfig() || {};
+      await socket.sendMessage(from, {
+        text: `💬 *AUTO REPLY*\nStatus: *${saved.AUTO_REPLY_ENABLED === false ? 'OFF ❌' : 'ON ✅'}*\nUsage: .autoreply on / .autoreply off`
+      }, { quoted: msg });
+      return;
+    }
+
+    if (action === 'on' || action === 'off') {
+      await saveToggle(ctx, 'AI_ENABLED', action === 'on', 'Claude AI');
+      return;
+    }
+
+    const saved = await getUserConfig() || {};
+    if (saved.AI_ENABLED === false) {
+      await socket.sendMessage(from, { text: '❌ Claude AI is OFF. The owner can enable it with .ai on.' }, { quoted: msg });
+      return;
+    }
+
     const prompt = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
     if (!prompt) {
       await socket.sendMessage(from, {
-        text: '🤖 *CLAUDE AI*\nUsage: .ai <question>\nExample: .ai Explain quantum computing simply\n\nYou can also message the bot normally for an automatic reply.'
+        text: '🤖 *CLAUDE AI*\nUsage: .ai <question>\nOwner controls: .ai on / .ai off\nAuto replies: .autoreply on / .autoreply off'
       }, { quoted: msg });
       return;
     }
@@ -52,14 +86,10 @@ module.exports = {
     await socket.sendMessage(from, { react: { text: '🧠', key: msg.key } });
     try {
       const answer = await askClaude(prompt);
-      await socket.sendMessage(from, {
-        text: answer + (footer ? '\n\n' + footer : '')
-      }, { quoted: msg });
+      await socket.sendMessage(from, { text: answer + (footer ? '\n\n' + footer : '') }, { quoted: msg });
     } catch (error) {
       console.error('[CLAUDE] Request failed:', error.message);
-      await socket.sendMessage(from, {
-        text: '❌ Claude could not answer right now. ' + error.message
-      }, { quoted: msg });
+      await socket.sendMessage(from, { text: '❌ Claude could not answer right now. ' + error.message }, { quoted: msg });
     }
   }
 };
