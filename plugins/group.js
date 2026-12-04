@@ -109,7 +109,7 @@ async function sendGroupStatus(ctx, title, target, text) {
 }
 
 module.exports = {
-  commands: ['kick', 'kickall', 'tgstickers', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'],
+  commands: ['add', 'kick', 'kickall', 'groupstatus', 'tgstickers', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'],
   async run(ctx) {
     const { socket, from, msg, args, command, footer, groupMetadata } = ctx;
 
@@ -150,6 +150,35 @@ module.exports = {
       return;
     }
 
+    if (command === 'groupstatus') {
+      if (!ctx.isGroup) {
+        await socket.sendMessage(from, { text: redDragon('GROUP STATUS', ['This command only works inside a WhatsApp group.'], footer) }, { quoted: msg });
+        return;
+      }
+      let metadata = groupMetadata;
+      if (!metadata?.participants) {
+        try { metadata = await socket.groupMetadata(from); }
+        catch (error) {
+          console.error('Group status lookup failed:', error.message);
+          await socket.sendMessage(from, { text: redDragon('GROUP STATUS', ['Unable to read this group right now. Try again shortly.'], footer) }, { quoted: msg });
+          return;
+        }
+      }
+      const participants = metadata.participants || [];
+      const admins = participants.filter(participant => ['admin', 'superadmin'].includes(participant.admin)).length;
+      const created = metadata.creation ? new Date(Number(metadata.creation) * 1000).toISOString() : 'Unknown';
+      const description = String(metadata.desc || '').replace(/[\r\n]+/g, ' ').trim();
+      await socket.sendMessage(from, { text: redDragon('GROUP STATUS', [
+        `Name: ${metadata.subject || 'Unknown group'}`,
+        `Members: ${participants.length}`,
+        `Admins: ${admins}`,
+        `Owner: ${metadata.owner || 'Unknown'}`,
+        `Created: ${created}`,
+        `Description: ${description || 'No description'}`
+      ], footer) }, { quoted: msg });
+      return;
+    }
+
     if (!await requireGroupAdmin(ctx, command !== 'addstgroup')) return;
 
     if (command === 'addstgroup') {
@@ -170,6 +199,35 @@ module.exports = {
       }
       await socket.groupUpdateDescription(from, description);
       await socket.sendMessage(from, { text: redDragon('GROUP DESCRIPTION', ['Description updated.'], footer) }, { quoted: msg });
+      return;
+    }
+
+    if (command === 'add') {
+      const candidates = unique([
+        ...mentionedOrQuoted(ctx),
+        ...args.map(jidFromValue).filter(Boolean)
+      ]);
+      let metadata = groupMetadata;
+      if (!metadata?.participants) {
+        try { metadata = await socket.groupMetadata(from); }
+        catch (error) {
+          console.error('Add-member metadata lookup failed:', error.message);
+          await socket.sendMessage(from, { text: redDragon('ADD MEMBER', ['Unable to read group members right now. Try again shortly.'], footer) }, { quoted: msg });
+          return;
+        }
+      }
+      const participants = metadata.participants || [];
+      const existing = new Set(participants.map(participant => jidIdentity(participantJid(participant))));
+      const botIdentities = new Set([socket.user?.id, socket.user?.lid]
+        .map(jidIdentity).filter(Boolean));
+      const targets = candidates.filter(jid => /@(s\.whatsapp\.net|lid)$/i.test(jid))
+        .filter(jid => !existing.has(jidIdentity(jid)) && !botIdentities.has(jidIdentity(jid)));
+      if (!targets.length) {
+        await socket.sendMessage(from, { text: redDragon('ADD MEMBER', ['Mention, reply to, or provide the number of a participant who is not already in the group.'], footer) }, { quoted: msg });
+        return;
+      }
+      await socket.groupParticipantsUpdate(from, targets, 'add');
+      await socket.sendMessage(from, { text: redDragon('ADD MEMBER', [`Added ${targets.length} participant(s).`], footer) }, { quoted: msg });
       return;
     }
 
