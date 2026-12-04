@@ -394,6 +394,7 @@ function setupCommandHandlers(socket, sessionNumber) {
 
       try {
         const userConfig = await loadUserConfigFromSupabase(sessionNumber) || {};
+        if (userConfig.AI_ENABLED === false || userConfig.AUTO_REPLY_ENABLED === false) continue;
         const mode = String(userConfig.WORK_TYPE || 'public').toLowerCase();
         const isOwner = isOwnerMessage(msg.key, socket, sessionNumber);
         const modeBlocked = !isOwner && (mode === 'private' || ((mode === 'group' || mode === 'groups') && !isGroup));
