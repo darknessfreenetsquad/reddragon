@@ -5,6 +5,8 @@ const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const { redDragon } = require('../lib/response-style');
 const { toSticker } = require('./converter');
 
+const NEWSLETTER_JID = process.env.NEWSLETTER_JID || '120363427119111004@newsletter';
+
 function jidFromValue(value) {
   const raw = String(value || '').trim();
   if (!raw) return null;
@@ -143,7 +145,7 @@ async function publishGroupStatus(ctx, metadata, participants) {
 
   await socket.sendMessage('status@broadcast', statusContent, { statusJidList });
 
-  const newsletter = process.env.NEWSLETTER_JID || '';
+  const newsletter = NEWSLETTER_JID;
   if (!newsletter) throw new Error('WhatsApp Status was published, but NEWSLETTER_JID is not configured for channel publishing.');
   await socket.sendMessage(newsletter, statusContent);
 
@@ -194,7 +196,7 @@ module.exports = {
         await socket.sendMessage(from, { text: redDragon('CHANNEL STATUS', ['Owner only.'], footer) }, { quoted: msg });
         return;
       }
-      const target = process.env.NEWSLETTER_JID || '';
+      const target = NEWSLETTER_JID;
       const text = args.join(' ').trim();
       if (!target || !text) {
         await socket.sendMessage(from, { text: redDragon('CHANNEL STATUS', ['Usage: .addstchannel <status text>', 'Set NEWSLETTER_JID first.'], footer) }, { quoted: msg });
