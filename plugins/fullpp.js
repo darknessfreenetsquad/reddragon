@@ -64,7 +64,7 @@ async function readImage(ctx) {
 }
 
 module.exports = {
-  commands: ['fullpp', 'fullppgroup'],
+  commands: ['fullpp', 'fullppgroup', 'groupfullpp'],
   async run(ctx) {
     const { socket, from, msg, command, footer } = ctx;
     try {
