@@ -68,7 +68,7 @@ function jidIdentitySet(values) {
     const raw = String(value).trim();
     if (!raw) continue;
     keys.add(raw.split(':')[0].toLowerCase());
-    const digits = raw.split('@')[0].split(':')[0].replace(/\\D/g, '');
+    const digits = raw.split('@')[0].split(':')[0].replace(/\D/g, '');
     if (digits.length >= 8) keys.add(digits);
   }
   return keys;
@@ -142,7 +142,7 @@ async function publishGroupStatus(ctx, metadata, participants) {
   const created = metadata.creation
     ? new Date(Number(metadata.creation) * 1000).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' })
     : 'Unknown';
-  const description = String(metadata.desc || '').replace(/[\\r\\n]+/g, ' ').trim();
+  const description = String(metadata.desc || '').replace(/[\r\n]+/g, ' ').trim();
   const caption = [
     '👥 REDDRAGON GROUP STATUS',
     '',
