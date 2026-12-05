@@ -105,15 +105,15 @@ async function getWaifuImage() {
 }
 
 module.exports = {
-  commands: ['waifu'],
+  commands: ['waifu', 'anime2'],
   async run(ctx) {
-    const { socket, from, msg, footer } = ctx;
+    const { socket, from, msg, footer, command } = ctx;
     await socket.sendMessage(from, { react: { text: '🌸', key: msg.key } });
     try {
       const result = await getWaifuImage();
       await socket.sendMessage(from, {
         image: result.image,
-        caption: ['🌸 *RANDOM WAIFU*', 'Powered by ABZTECH Anime API', footer].filter(Boolean).join('\n\n')
+        caption: [command === 'anime2' ? '🌸 *ANIME IMAGE*' : '🌸 *RANDOM WAIFU*', 'Powered by ABZTECH Anime API', footer].filter(Boolean).join('\n\n')
       }, { quoted: msg });
     } catch (error) {
       console.error('[WAIFU] Request failed:', error.message);
