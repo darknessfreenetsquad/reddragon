@@ -76,10 +76,14 @@ async function downloadSource(socket, source) {
   // Ask WhatsApp to refresh the original message before calling the downloader,
   // because some Baileys builds reject the missing path before invoking reuploadRequest.
   if (!media.payload.url && !media.payload.directPath && media.payload.mediaKey && typeof socket.updateMediaMessage === 'function') {
-    const refreshed = await socket.updateMediaMessage({ key: source.key, message: source.message });
-    if (refreshed?.message) {
-      source = { key: refreshed.key || source.key, message: refreshed.message };
-      media = mediaFromSource(source) || media;
+    try {
+      const refreshed = await socket.updateMediaMessage({ key: source.key, message: source.message });
+      if (refreshed?.message) {
+        source = { key: refreshed.key || source.key, message: refreshed.message };
+        media = mediaFromSource(source) || media;
+      }
+    } catch (error) {
+      console.warn('[VV] Explicit media refresh failed; trying Baileys download recovery:', error.message);
     }
   }
 
