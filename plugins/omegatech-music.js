@@ -2,7 +2,7 @@
 
 const axios = require('axios');
 const { redDragon, cleanFileName } = require('../lib/response-style');
-const { downloadPlayAudio } = require('./omega');
+const { xliconSongDownload } = require('./play');
 
 const API_URL = process.env.OMEGATECH_MUSIC_API_URL || 'https://api.omegatech.app/api/download/play';
 const TIMEOUT = 20000;
@@ -158,9 +158,9 @@ module.exports = {
         ], footer)
       }, { quoted: msg });
 
-      const audio = await downloadPlayAudio(selected.url);
-      if (!audio?.downloadUrl) throw new Error('No audio download link was returned.');
-      const buffer = await downloadBuffer(audio.downloadUrl);
+      const audio = await xliconSongDownload(selected.url);
+      if (!audio?.download) throw new Error('XLICON returned no audio download link.');
+      const buffer = await downloadBuffer(audio.download);
 
       await socket.sendMessage(from, {
         document: buffer,
@@ -169,7 +169,7 @@ module.exports = {
         caption: redDragon('SONG DOCUMENT', [
           `Title: ${clean(selected.title)}`,
           `Artist: ${clean(selected.artist)}`,
-          'Downloaded via Omegatech'
+          'Downloaded via XLICON'
         ], footer)
       }, { quoted: msg });
     } catch (error) {
