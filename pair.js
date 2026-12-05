@@ -1237,19 +1237,23 @@ async function setupWelcomeHandlers(socket) {
       const names = update.participants.map(participant => `@${String(participant).split('@')[0].split(':')[0]}`);
       const welcomeMessage = process.env.WELCOME_MESSAGE || 'Enjoy the group.';
       const welcomeText = `╭─❍ WELCOME TO RED XMD ❍─╮\n┃  ⌬ ${names.join(', ')}\n┃  ⌬ ${welcomeMessage}\n╰────────────────────────╯\n\n${FOOTER}`;
-      try {
-        await socket.sendMessage(update.id, {
-          image: { url: getImageUrl('welcome') },
-          caption: welcomeText,
-          mentions: update.participants
-        });
-      } catch (mediaError) {
-        console.warn('Welcome artwork failed; sending text welcome:', mediaError.message);
-        await socket.sendMessage(update.id, {
-          text: welcomeText,
-          mentions: update.participants
-        });
+      const welcomeImageUrl = getImageUrl('welcome');
+      if (typeof welcomeImageUrl === 'string' && /^https?:\/\//i.test(welcomeImageUrl)) {
+        try {
+          await socket.sendMessage(update.id, {
+            image: { url: welcomeImageUrl },
+            caption: welcomeText,
+            mentions: update.participants
+          });
+          return;
+        } catch (mediaError) {
+          console.warn('Welcome artwork failed; falling back to text:', mediaError.message);
+        }
       }
+      await socket.sendMessage(update.id, {
+        text: welcomeText,
+        mentions: update.participants
+      });
     } catch (err) {
       console.error('Welcome handler error:', err.message);
     }
