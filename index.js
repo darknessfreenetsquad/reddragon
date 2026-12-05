@@ -40,7 +40,7 @@ const COMMAND_GROUPS = [
     { name: 'Downloaders', icon: '⬇️', commands: ['download', 'movie', 'movies', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'ytdl', 'ytvideo', 'ytaudio', 'ytv1', 'ytv2'] },
     { name: 'Music & Audio', icon: '🎵', commands: ['play', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija'] },
     { name: 'Anime', icon: '🎬', commands: ['anime', 'waifu', 'crunchyroll'] },
-    { name: 'Tools', icon: '🔧', commands: ['img', 'weather', 'google', 'translate', 'calc', 'short', 'jid', 'sticker', 'pair', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'tgstickers', 'update'] },
+    { name: 'Tools', icon: '🔧', commands: ['img', 'fullpp', 'fullppgroup', 'weather', 'google', 'translate', 'calc', 'short', 'jid', 'sticker', 'pair', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'tgstickers', 'update'] },
     { name: 'Fun & Games', icon: '😄', commands: ['truth', 'dare', 'rps'] },
     { name: 'Group', icon: '👥', commands: ['add', 'kick', 'kickall', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
     { name: 'Bot Info', icon: '📊', commands: ['alive', 'ping', 'profile', 'stats', 'setting', 'mode', 'wtype', 'imagetheme', 'setimage', 'statusview'] },
