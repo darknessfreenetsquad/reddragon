@@ -8,7 +8,7 @@ const runFile = promisify(execFile);
 const { loadPlugins } = require('./plugin-loader');
 const commandPlugins = loadPlugins();
 const protectionPlugin = require('./plugins/protection');
-const { askClaude } = require('./plugins/ai');
+const { askXliconAI } = require('./plugins/ai');
 const { fmt, isThemedText } = require('./lib/theme');
 const router = express.Router();
 const pino = require('pino');
@@ -443,12 +443,12 @@ function setupCommandHandlers(socket, sessionNumber) {
         if (autoReplyCooldowns.size > 2000) autoReplyCooldowns.clear();
 
         await socket.sendMessage(from, { react: { text: '🧠', key: msg.key } }).catch(() => {});
-        const answer = await askClaude(prompt);
+        const answer = await askXliconAI(prompt);
         await socket.sendMessage(from, { text: answer }, { quoted: msg });
       } catch (error) {
-        console.error('[CLAUDE] Automatic reply failed:', error.message);
+        console.error('[XLICON AI] Automatic reply failed:', error.message);
         await socket.sendMessage(from, {
-          text: '❌ Claude is unavailable right now. Please try again in a moment.'
+          text: '❌ XLICON AI is unavailable right now. Please try again in a moment.'
         }, { quoted: msg }).catch(() => {});
       }
       continue;
