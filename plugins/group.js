@@ -90,14 +90,15 @@ async function requireGroupAdmin(ctx, botAction = true) {
     return false;
   }
 
-  // Resolve both phone JIDs and WhatsApp LIDs. Comparing only participant.id
-  // can incorrectly reject an admin when WhatsApp supplies the alternate JID.
-  let metadata = ctx.groupMetadata;
-  if (!metadata?.participants) {
-    try { metadata = await socket.groupMetadata(from); }
-    catch (error) {
-      console.error('Group admin verification failed:', error.message);
-    }
+  // Always verify permissions against fresh WhatsApp metadata. Cached flags can
+  // remain stale after an admin is demoted or the bot loses admin privileges.
+  let metadata;
+  try {
+    metadata = await socket.groupMetadata(from);
+  } catch (error) {
+    console.error('Group admin verification failed:', error.message);
+    await socket.sendMessage(from, { text: redDragon('GROUP COMMAND', ['Unable to verify current group permissions. Try again shortly.'], footer) }, { quoted: msg });
+    return false;
   }
 
   const participants = metadata?.participants || [];
@@ -111,10 +112,9 @@ async function requireGroupAdmin(ctx, botAction = true) {
 
   const senderParticipant = participants.find(participant => participantHasIdentity(participant, senderIdentities));
   const botParticipant = participants.find(participant => participantHasIdentity(participant, botIdentities));
-  const senderIsAdmin = Boolean(ctx.isOwner) || Boolean(ctx.isGroupAdmin) ||
+  const senderIsAdmin = Boolean(ctx.isOwner) ||
     ['admin', 'superadmin'].includes(senderParticipant?.admin);
-  const botIsAdmin = Boolean(ctx.isBotAdmin) ||
-    ['admin', 'superadmin'].includes(botParticipant?.admin);
+  const botIsAdmin = ['admin', 'superadmin'].includes(botParticipant?.admin);
 
   if (!senderIsAdmin) {
     await socket.sendMessage(from, { text: redDragon('GROUP COMMAND', ['Only a group admin or bot owner can use this command. WhatsApp could not verify your admin identity; try again after the group member list refreshes.'], footer) }, { quoted: msg });
