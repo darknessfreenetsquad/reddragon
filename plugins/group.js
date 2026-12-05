@@ -166,7 +166,7 @@ async function sendGroupStatus(ctx, title, target, text) {
 }
 
 module.exports = {
-  commands: ['add', 'kick', 'kickall', 'groupstatus', 'tgstickers', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'],
+  commands: ['add', 'kick', 'kickall', 'promote', 'demote', 'groupstatus', 'tgstickers', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'],
   async run(ctx) {
     const { socket, from, msg, args, command, footer, groupMetadata } = ctx;
 
@@ -303,6 +303,68 @@ module.exports = {
     const protectedJids = new Set(participants.filter(participant =>
       ['admin', 'superadmin'].includes(participant.admin) || botIdentities.has(jidIdentity(participantJid(participant)))
     ).map(participantJid));
+
+    if (command === 'promote' || command === 'demote') {
+      let metadata = groupMetadata;
+      try {
+        // Always refresh participants before changing roles.
+        metadata = await socket.groupMetadata(from);
+      } catch (error) {
+        console.error('Role-change metadata lookup failed:', error.message);
+        await socket.sendMessage(from, { text: redDragon('GROUP ROLE', ['Unable to refresh the group member list. Try again shortly.'], footer) }, { quoted: msg });
+        return;
+      }
+
+      const participantsNow = metadata?.participants || [];
+      const candidatesNow = unique([
+        ...mentionedOrQuoted(ctx),
+        ...args.map(jidFromValue).filter(Boolean)
+      ]);
+      const targetParticipants = participantsNow.filter(participant =>
+        participantHasIdentity(participant, jidIdentitySet(candidatesNow))
+      );
+      const targets = unique(targetParticipants.map(participantJid).filter(Boolean));
+      const groupOwner = metadata?.owner || metadata?.subjectOwner || null;
+      const botJids = [socket.user?.id, socket.user?.lid, socket.user?.phoneNumber].filter(Boolean);
+      const protectedTargets = jidIdentitySet([groupOwner, ...botJids]);
+
+      if (!targets.length) {
+        await socket.sendMessage(from, { text: redDragon(command.toUpperCase(), [
+          'Mention, reply to, or provide the number of an existing group participant.',
+          'Example: .'+command+' @member'
+        ], footer) }, { quoted: msg });
+        return;
+      }
+
+      const safeTargets = targets.filter(jid => !protectedTargets.has(jid.split('@')[0].split(':')[0]) &&
+        !protectedTargets.has(jidIdentity(jid)));
+      if (!safeTargets.length) {
+        await socket.sendMessage(from, { text: redDragon('GROUP ROLE', ['The group owner and bot account are protected from role changes.'], footer) }, { quoted: msg });
+        return;
+      }
+
+      const action = command === 'promote' ? 'promote' : 'demote';
+      const alreadyInRole = safeTargets.filter(jid => {
+        const participant = targetParticipants.find(item => participantHasIdentity(item, jidIdentitySet([jid])));
+        return action === 'promote'
+          ? ['admin', 'superadmin'].includes(participant?.admin)
+          : !['admin', 'superadmin'].includes(participant?.admin);
+      });
+      if (!alreadyInRole.length) {
+        await socket.sendMessage(from, { text: redDragon('GROUP ROLE', [
+          action === 'promote' ? 'All selected participants are already admins.' : 'All selected participants are already regular members.'
+        ], footer) }, { quoted: msg });
+        return;
+      }
+
+      const result = await socket.groupParticipantsUpdate(from, alreadyInRole, action);
+      const failed = Array.isArray(result) ? result.filter(item => item.status && Number(item.status) >= 400) : [];
+      await socket.sendMessage(from, { text: redDragon(action === 'promote' ? 'PROMOTE' : 'DEMOTE', [
+        `${action === 'promote' ? 'Promoted' : 'Demoted'} ${alreadyInRole.length - failed.length} participant(s).`,
+        ...(failed.length ? [`${failed.length} participant(s) could not be updated by WhatsApp.`] : [])
+      ], footer) }, { quoted: msg });
+      return;
+    }
 
     if (command === 'kick') {
       const targets = candidates.filter(jid => !protectedJids.has(jid) && !botIdentities.has(jidIdentity(jid)));
