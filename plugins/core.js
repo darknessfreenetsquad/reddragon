@@ -16,7 +16,7 @@ async function sendWithTimeout(socket, jid, message, options, timeoutMs = 5000) 
 }
 
 module.exports = {
-  commands: ['alive', 'ping'],
+  commands: ['alive', 'ping', 'uptime'],
   async run(ctx) {
     const { socket, msg, from, command, footer, ownerName, botName, getUptime } = ctx;
     if (command === 'ping') {
