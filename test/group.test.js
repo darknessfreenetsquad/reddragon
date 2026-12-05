@@ -6,8 +6,14 @@ const group = require('../plugins/group');
 
 function context(command, args = []) {
   const calls = [];
+  const groupMetadata = { participants: [
+    { id: '99999999999@s.whatsapp.net', admin: 'admin' },
+    { id: '11111111111@s.whatsapp.net' },
+    { id: '22222222222@s.whatsapp.net', admin: 'admin' }
+  ] };
   const socket = {
     user: { id: '99999999999@s.whatsapp.net' },
+    async groupMetadata() { return groupMetadata; },
     async sendMessage(to, message) { calls.push(['sendMessage', to, message]); },
     async groupParticipantsUpdate(...values) { calls.push(['participants', ...values]); },
     async groupSettingUpdate(...values) { calls.push(['setting', ...values]); },
@@ -26,11 +32,8 @@ function context(command, args = []) {
     isOwner: false,
     isGroupAdmin: true,
     isBotAdmin: true,
-    groupMetadata: { participants: [
-      { id: '99999999999@s.whatsapp.net', admin: 'admin' },
-      { id: '11111111111@s.whatsapp.net' },
-      { id: '22222222222@s.whatsapp.net', admin: 'admin' }
-    ] }
+    sender: '22222222222@s.whatsapp.net',
+    groupMetadata
   };
 }
 
@@ -82,6 +85,7 @@ test('groupstatus reports metadata without changing group settings', async () =>
 test('non-admins cannot run moderation commands', async () => {
   const ctx = context('kick', ['11111111111']);
   ctx.isGroupAdmin = false;
+  ctx.sender = '11111111111@s.whatsapp.net';
   await group.run(ctx);
   assert.equal(ctx.calls.some(item => item[0] === 'participants'), false);
   assert.match(ctx.calls[0][2].text, /Only a group admin/);
@@ -91,6 +95,7 @@ test('owners can run moderation commands without group-admin status', async () =
   const ctx = context('kick', ['11111111111']);
   ctx.isGroupAdmin = false;
   ctx.isOwner = true;
+  ctx.sender = '11111111111@s.whatsapp.net';
   await group.run(ctx);
   assert.deepEqual(ctx.calls.find(item => item[0] === 'participants').slice(1), [
     '123@g.us',
@@ -104,6 +109,7 @@ test('owners are blocked when the bot is not a group admin', async () => {
   ctx.isGroupAdmin = false;
   ctx.isOwner = true;
   ctx.isBotAdmin = false;
+  ctx.sender = '11111111111@s.whatsapp.net';
   ctx.groupMetadata.participants[0].admin = undefined;
   await group.run(ctx);
   assert.equal(ctx.calls.some(item => item[0] === 'participants'), false);
