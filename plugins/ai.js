@@ -60,7 +60,7 @@ async function saveToggle(ctx, key, enabled, title) {
   saved[key] = enabled;
   await ctx.setUserConfig(saved);
   await ctx.socket.sendMessage(ctx.from, {
-    text: `🤖 *${title.toUpperCase()}*\\nStatus: *${enabled ? 'ON ✅' : 'OFF ❌'}*`
+    text: `🤖 *${title.toUpperCase()}*\nStatus: *${enabled ? 'ON ✅' : 'OFF ❌'}*`
   }, { quoted: ctx.msg });
 }
 
@@ -78,7 +78,7 @@ module.exports = {
       }
       const saved = await getUserConfig() || {};
       await socket.sendMessage(from, {
-        text: `💬 *AUTO REPLY*\\nStatus: *${saved.AUTO_REPLY_ENABLED === false ? 'OFF ❌' : 'ON ✅'}*\\nUsage: .autoreply on / .autoreply off`
+        text: `💬 *AUTO REPLY*\nStatus: *${saved.AUTO_REPLY_ENABLED === false ? 'OFF ❌' : 'ON ✅'}*\nUsage: .autoreply on / .autoreply off`
       }, { quoted: msg });
       return;
     }
@@ -99,7 +99,7 @@ module.exports = {
     const prompt = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
     if (!prompt) {
       await socket.sendMessage(from, {
-        text: '🤖 *RED DRAGON AI*\\nUsage: .ai <question>\\nOwner controls: .ai on / .ai off\\nAuto replies: .autoreply on / .autoreply off'
+        text: '🤖 *RED DRAGON AI*\nUsage: .ai <question>\nOwner controls: .ai on / .ai off\nAuto replies: .autoreply on / .autoreply off'
       }, { quoted: msg });
       return;
     }
@@ -108,7 +108,7 @@ module.exports = {
     try {
       const answer = await askXliconAI(prompt);
       await socket.sendMessage(from, {
-        text: answer + (footer ? '\\n\\n' + footer : '')
+        text: answer + (footer ? '\n\n' + footer : '')
       }, { quoted: msg });
     } catch (error) {
       console.error('[XLICON AI] Request failed:', error.message);
