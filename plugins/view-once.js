@@ -8,7 +8,7 @@ const WRAPPERS = ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2', 'v
 const MEDIA_TYPES = ['imageMessage', 'videoMessage', 'audioMessage', 'documentMessage', 'stickerMessage'];
 
 function unwrap(message) {
-  let current = message;
+  let current = message || {};
   let isViewOnce = false;
   for (let i = 0; i < 8 && current; i += 1) {
     const wrapper = WRAPPERS.find(name => current?.[name]?.message);
@@ -19,17 +19,22 @@ function unwrap(message) {
   return { content: current, isViewOnce };
 }
 
+function contextFromCommand(message) {
+  const content = unwrap(message).content || {};
+  const type = getContentType(content);
+  return (type && content[type]?.contextInfo) ||
+    content.extendedTextMessage?.contextInfo ||
+    content.imageMessage?.contextInfo ||
+    content.videoMessage?.contextInfo ||
+    content.documentMessage?.contextInfo ||
+    content.audioMessage?.contextInfo ||
+    content.stickerMessage?.contextInfo ||
+    null;
+}
+
 function getQuotedSource(msg, socket) {
-  const message = msg?.message || {};
-  const type = getContentType(message);
-  const context = (type && message[type]?.contextInfo) ||
-    message.extendedTextMessage?.contextInfo ||
-    message.imageMessage?.contextInfo ||
-    message.videoMessage?.contextInfo ||
-    message.documentMessage?.contextInfo ||
-    message.audioMessage?.contextInfo ||
-    message.stickerMessage?.contextInfo;
-  if (!context?.quotedMessage || !context.stanzaId) return null;
+  const context = contextFromCommand(msg?.message);
+  if (!context?.stanzaId) return null;
 
   const chatId = msg.key?.remoteJid;
   const cached = socket.__redDragonRecentMessages?.get(chatId)?.get(context.stanzaId);
@@ -39,9 +44,9 @@ function getQuotedSource(msg, socket) {
     ...(context.participant ? { participant: context.participant } : {})
   };
   const sources = [];
-  if (cached?.message) sources.push({ message: cached.message, key: cached.key || fallbackKey });
-  sources.push({ message: context.quotedMessage, key: fallbackKey });
-  return sources;
+  if (cached?.message) sources.push({ message: cached.message, key: cached.key || fallbackKey, cached: true });
+  if (context.quotedMessage) sources.push({ message: context.quotedMessage, key: fallbackKey, cached: false });
+  return sources.length ? sources : null;
 }
 
 async function collectStream(stream) {
@@ -55,18 +60,34 @@ async function collectStream(stream) {
   return Buffer.concat(chunks);
 }
 
-async function downloadSource(socket, source) {
+function mediaFromSource(source) {
   const unwrapped = unwrap(source.message);
   const content = unwrapped.content;
   const kind = content ? getContentType(content) : null;
   if (!kind || !MEDIA_TYPES.includes(kind) || !content[kind]) return null;
+  return { content, kind, payload: content[kind], isViewOnce: unwrapped.isViewOnce };
+}
 
-  const payload = content[kind];
-  const mediaKind = kind.replace(/Message$/i, '').toLowerCase();
+async function downloadSource(socket, source) {
+  let media = mediaFromSource(source);
+  if (!media) return null;
+
+  // View-once envelopes may carry a mediaKey but deliberately omit url/directPath.
+  // Ask WhatsApp to refresh the original message before calling the downloader,
+  // because some Baileys builds reject the missing path before invoking reuploadRequest.
+  if (!media.payload.url && !media.payload.directPath && media.payload.mediaKey && typeof socket.updateMediaMessage === 'function') {
+    const refreshed = await socket.updateMediaMessage({ key: source.key, message: source.message });
+    if (refreshed?.message) {
+      source = { key: refreshed.key || source.key, message: refreshed.message };
+      media = mediaFromSource(source) || media;
+    }
+  }
+
+  const mediaKind = media.kind.replace(/Message$/i, '').toLowerCase();
   let buffer = null;
   try {
     buffer = await downloadMediaMessage(
-      { key: source.key, message: content },
+      { key: source.key, message: media.content },
       'buffer',
       {},
       { reuploadRequest: failed => socket.updateMediaMessage ? socket.updateMediaMessage(failed) : Promise.reject(new Error('Media re-upload is unavailable.')) }
@@ -76,14 +97,14 @@ async function downloadSource(socket, source) {
   }
 
   if (!Buffer.isBuffer(buffer) || !buffer.length) {
-    if (!payload.mediaKey || !(payload.directPath || payload.url)) {
-      throw new Error('WhatsApp did not retain the original media key or download path. Reply to the original view-once message again after restarting the bot.');
+    if (!media.payload.mediaKey || !(media.payload.directPath || media.payload.url)) {
+      throw new Error('WhatsApp could not refresh the original media. The original message may no longer be available on the linked device.');
     }
-    buffer = await collectStream(await downloadContentFromMessage(payload, mediaKind));
+    buffer = await collectStream(await downloadContentFromMessage(media.payload, mediaKind));
   }
   if (!Buffer.isBuffer(buffer) || !buffer.length) throw new Error('WhatsApp returned an empty media file.');
   if (buffer.length > MAX_MEDIA_BYTES) throw new Error('Media exceeds the 20 MB limit.');
-  return { kind, payload, buffer, isViewOnce: unwrapped.isViewOnce };
+  return { kind: media.kind, payload: media.payload, buffer, isViewOnce: media.isViewOnce };
 }
 
 function outgoingMedia(kind, payload, buffer) {
@@ -97,6 +118,10 @@ function outgoingMedia(kind, payload, buffer) {
 
 module.exports = {
   commands: ['vv', 'viewonce', 'vo', 'once', 'rvo'],
+  unwrap,
+  contextFromCommand,
+  getQuotedSource,
+  downloadSource,
   async run(ctx) {
     const { socket, from, msg, footer } = ctx;
     try {
