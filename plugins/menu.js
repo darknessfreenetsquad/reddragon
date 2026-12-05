@@ -5,7 +5,7 @@ const { getHeader, getFooter } = require('../lib/theme');
 const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 
 const CATEGORIES = [
-  { icon: '⬇️', name: 'Downloaders', commands: ['download', 'movie', 'movies', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'ytdl', 'ytvideo', 'ytaudio', 'ytv1', 'ytv2'] },
+  { icon: '⬇️', name: 'Downloaders', commands: ['download', 'movie', 'movies', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2'] },
   { icon: '🎵', name: 'Music & Audio', commands: ['play', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'lyrics', 'omegamus', 'omegasearch', 'omegadoc', 'songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija'] },
   { icon: '🎬', name: 'Anime', commands: ['anime', 'crunchyroll'] },
   { icon: '🤖', name: 'AI', commands: ['ai', 'ssweb', 'tts', 'qr', 'nsfw', 'upload', 'blur'] },
