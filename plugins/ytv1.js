@@ -102,7 +102,7 @@ module.exports = {
     try {
       const result = await getYouTubeVideo(url, 'ytv1');
       const video = await downloadVideo(result.downloadUrl);
-      const caption = redDragon('YOUTUBE VIDEO', ['Title: ' + clean(result.title), 'Provider: YTV1', 'Download complete.'], footer);
+      const caption = redDragon('YOUTUBE VIDEO', ['Title: ' + clean(result.title), 'Provider: ' + result.provider, 'Download complete.'], footer);
       try {
         await socket.sendMessage(from, { video, mimetype: 'video/mp4', caption }, { quoted: msg });
       } catch (sendError) {
