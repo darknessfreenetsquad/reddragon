@@ -158,7 +158,7 @@ async function sendResult(ctx, command, data, query) {
     } else if (media.mime.startsWith('video/')) {
       await socket.sendMessage(from, { video: media.buffer, mimetype: media.mime, caption: redDragon(label, query ? [query] : ['RedDragon'], footer) }, { quoted: msg });
     } else {
-      await socket.sendMessage(from, { document: media.buffer, mimetype: media.mime, fileName: cleanFileName(`${command}.bin`), caption: redDragon(label, ['Knightbot API'], footer) }, { quoted: msg });
+      await socket.sendMessage(from, { document: media.buffer, mimetype: media.mime, fileName: cleanFileName(`${command}.bin`), caption: redDragon(label, ['RedDragon'], footer) }, { quoted: msg });
     }
     return;
   }
