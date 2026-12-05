@@ -61,6 +61,9 @@ const originalLoad = Module._load;
 Module._load = function(request, parent, isMain) {
   if (request === '@supabase/supabase-js') return { createClient: () => client };
   if (request === '@whiskeysockets/baileys') return fakeBaileys;
+  if (request === './plugins/ai' && parent?.filename.endsWith('/pair.js')) {
+    return { askXliconAI: async () => 'Mock XLICON AI response' };
+  }
   return originalLoad.call(this, request, parent, isMain);
 };
 const app = require('../index');
