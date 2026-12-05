@@ -14,7 +14,7 @@ module.exports = {
   storeWriteInterval: Number(process.env.STORE_WRITE_INTERVAL || 10000),
   description: process.env.BOT_DESCRIPTION || 'Red Mini WhatsApp bot for media, group commands, and automation.',
   version: process.env.BOT_VERSION || config.BOT_VERSION,
-  updateZipUrl: process.env.UPDATE_ZIP_URL || 'https://github.com/darknessfreenetsquad/red-mini-trialX/archive/refs/heads/main.zip',
+  updateZipUrl: process.env.UPDATE_ZIP_URL || 'https://github.com/darknessfreenetsquad/reddragon/archive/refs/heads/main.zip',
   knightApiUrl: process.env.KNIGHT_API_URL || 'https://knightbotapi.stream',
   knightApiKey: process.env.KNIGHT_API_KEY || '',
   mediaApiUrl: process.env.MEDIA_API_URL || 'https://knightbotapi.stream',
