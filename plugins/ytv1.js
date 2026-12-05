@@ -2,6 +2,7 @@
 
 const axios = require('axios');
 const { redDragon, cleanFileName } = require('../lib/response-style');
+const { getYouTubeVideo } = require('../lib/youtube-downloader');
 
 const API_URL = 'https://api.siputzx.my.id/api/d/ytmp4';
 const API_TIMEOUT = 25000;
@@ -99,7 +100,7 @@ module.exports = {
     }
     await socket.sendMessage(from, { react: { text: '📥', key: msg.key } });
     try {
-      const result = await getVideoInfo(url);
+      const result = await getYouTubeVideo(url, 'ytv1');
       const video = await downloadVideo(result.downloadUrl);
       const caption = redDragon('YOUTUBE VIDEO', ['Title: ' + clean(result.title), 'Provider: YTV1', 'Download complete.'], footer);
       try {
