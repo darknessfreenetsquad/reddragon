@@ -7,18 +7,15 @@ const games = require('../plugins/games');
 const social = require('../plugins/social-downloaders');
 const universal = require('../plugins/download');
 const omega = require('../plugins/omega');
-const knightbot = require('../plugins/knightbot');
+const play = require('../plugins/play');
+const song = require('../plugins/song-knightbot');
 const { loadPlugins } = require('../plugin-loader');
 
 const originalGet = axios.get;
 const originalPost = axios.post;
-const originalSearchYouTube = omega.searchYouTube;
-const originalDownloadPlayAudio = omega.downloadPlayAudio;
 after(() => {
   axios.get = originalGet;
   axios.post = originalPost;
-  omega.searchYouTube = originalSearchYouTube;
-  omega.downloadPlayAudio = originalDownloadPlayAudio;
 });
 
 function ctx(command, args = []) {
@@ -34,7 +31,7 @@ function ctx(command, args = []) {
 
 test('plugin loader exposes migrated non-menu commands', () => {
   const registry = loadPlugins();
-  for (const command of ['play', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija', 'anime', 'crunchyroll', 'ytdl', 'ytvideo', 'ytaudio', 'add', 'kick', 'kickall', 'groupstatus', 'tgstickers', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel', 'vv', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'update', 'statusview', 'download', 'movie', 'movies', 'truth', 'dare', 'rps', 'facebook', 'instagram', 'tiktok', 'twitter', 'imagetheme', 'setimage']) {
+  for (const command of ['play', 'song', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija', 'anime', 'crunchyroll', 'ytdl', 'ytvideo', 'ytaudio', 'add', 'kick', 'kickall', 'groupstatus', 'tgstickers', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel', 'vv', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'update', 'statusview', 'download', 'movie', 'movies', 'truth', 'dare', 'rps', 'facebook', 'instagram', 'tiktok', 'twitter', 'imagetheme', 'setimage']) {
     assert.ok(registry.has(command), command);
   }
   for (const command of ['video', 'ytmp3', 'ytmp4', 'ytmpdoc', 'yta', 'ytv', 'play3', 'song2']) {
@@ -55,7 +52,6 @@ test('every registered plugin command alias has a safe local smoke path', async 
   for (const command of registry.keys()) {
     const commandContext = ctx(command);
     if (['trending', 'audiomacktrending'].includes(command)) commandContext.skipNetwork = true;
-    if (registry.get(command) === knightbot) commandContext.skipNetwork = true;
     await registry.get(command).run(commandContext);
     assert.ok(commandContext.socket.sent.length > 0, `${command} produced no response`);
   }
@@ -191,57 +187,47 @@ test('Omegatech commands map search, trending, anime, and YouTube metadata safel
   assert.match(youtube.socket.sent.at(-1).text, /Test video/);
 });
 
-test('play reports missing queries and empty YouTube results in Red Dragon text', async () => {
+test('XLICON play reports missing queries without making a request', async () => {
   const missing = ctx('play');
-  await omega.run(missing);
-  assert.match(missing.socket.sent.at(-1).text, /What song do you want to download/);
-
-  omega.searchYouTube = async () => ({ videos: [] });
-  const empty = ctx('play', ['unknown song']);
-  await omega.run(empty);
-  assert.match(empty.socket.sent.at(-1).text, /No songs found/);
-  assert.match(empty.socket.sent.at(-1).text, /𝙍𝙀𝘿 𝙓𝙈𝘿/);
+  await play.run(missing);
+  assert.match(missing.socket.sent.at(-1).text, /Usage: .play/);
+  assert.match(missing.socket.sent.at(-1).text, /XLICON/);
 });
 
-test('play searches YouTube, calls Keith MP3, and sanitizes the returned filename', async () => {
+test('XLICON play uses its own YouTube search and MP3 endpoints', async () => {
   const calls = [];
-  omega.searchYouTube = async query => {
-    assert.equal(query, 'Alan Walker');
-    return { videos: [{ title: 'Search result', url: 'https://www.youtube.com/watch?v=music-123' }] };
-  };
-  omega.downloadPlayAudio = async url => {
-    calls.push(url);
-    return { title: 'Song: Test/Unsafe?', downloadUrl: 'https://cdn.test/test-song.mp3' };
-  };
-  omega.downloadAudioBuffer = async url => {
-    assert.equal(url, 'https://cdn.test/test-song.mp3');
-    return Buffer.from('mock-mp3');
+  axios.get = async (url, options = {}) => {
+    calls.push({ url, options });
+    if (url.endsWith('/search/yts2')) {
+      assert.deepEqual(options.params, { search: 'Faded Alan Walker' });
+      return { status: 200, data: { status: true, data: { results: [
+        { title: 'Faded', videoId: 'ABCDEFGHIJK', url: 'https://www.youtube.com/watch?v=ABCDEFGHIJK' }
+      ] } } };
+    }
+    if (url.endsWith('/download/ytmp3')) {
+      assert.deepEqual(options.params, { url: 'https://www.youtube.com/watch?v=ABCDEFGHIJK' });
+      return { status: 200, data: { status: true, data: { title: 'Faded', downloadUrl: 'https://cdn.test/faded.mp3' } } };
+    }
+    if (options.responseType === 'arraybuffer') {
+      return { status: 200, data: Buffer.from('mock-mp3'), headers: { 'content-type': 'audio/mpeg' } };
+    }
+    throw new Error('Unexpected XLICON request: ' + url);
   };
 
-  const play = ctx('play', ['Alan', 'Walker']);
-  await omega.run(play);
-  const message = play.socket.sent.at(-1);
-  assert.deepEqual(message.document, Buffer.from('mock-mp3'));
-  assert.equal(message.mimetype, 'audio/mpeg');
-  assert.equal(message.fileName, 'Song_ Test_Unsafe_.mp3');
-  assert.match(message.caption, /PLAY DOWNLOAD/);
-  assert.match(message.caption, /Format: MP3/);
-  assert.deepEqual(calls, ['https://www.youtube.com/watch?v=music-123']);
+  const command = ctx('play', ['Faded', 'Alan', 'Walker']);
+  await play.run(command);
+  const sent = command.socket.sent.at(-1);
+  assert.deepEqual(sent.document, Buffer.from('mock-mp3'));
+  assert.equal(sent.mimetype, 'audio/mpeg');
+  assert.match(sent.caption, /Provider: XLICON API/);
+  assert.equal(calls.length, 3);
 });
 
-test('play reports invalid Keith responses and download failures', async () => {
-  omega.searchYouTube = async () => ({ videos: [{ url: 'https://youtu.be/music-789' }] });
-  omega.downloadPlayAudio = async () => {
-    throw new Error('Failed to fetch audio from the API. Please try again later.');
-  };
-  const invalid = ctx('play', ['invalid']);
-  await omega.run(invalid);
-  assert.match(invalid.socket.sent.at(-1).text, /Failed to fetch audio from the API/);
-
-  omega.downloadPlayAudio = async () => { throw new Error('timeout'); };
-  const failed = ctx('play', ['timeout']);
-  await omega.run(failed);
-  assert.match(failed.socket.sent.at(-1).text, /Download failed/);
+test('song command remains on the Knightbot plugin and has its own command alias', async () => {
+  assert.deepEqual(song.commands, ['song']);
+  const command = ctx('song');
+  await song.run(command);
+  assert.match(command.socket.sent.at(-1).text, /Knightbot API/);
 });
 
 test('Omegatech YouTube video command enforces the 50 MB limit', async () => {
