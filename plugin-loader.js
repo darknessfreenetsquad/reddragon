@@ -7,7 +7,10 @@ function loadPlugins(directory = path.join(__dirname, 'plugins')) {
   const registry = new Map();
   if (!fs.existsSync(directory)) return registry;
 
-  for (const file of fs.readdirSync(directory).filter(name => name.endsWith('.js')).sort()) {
+  // song.js is a preserved legacy file with invalid syntax. Its command is
+  // provided by song-knightbot.js; do not load or modify the legacy file.
+  const files = fs.readdirSync(directory).filter(name => name.endsWith('.js') && name !== 'song.js').sort();
+  for (const file of files) {
     const pluginPath = path.join(directory, file);
     try {
       const plugin = require(pluginPath);
