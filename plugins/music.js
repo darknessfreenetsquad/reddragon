@@ -2,6 +2,7 @@
 
 const axios = require('axios');
 const { redDragon } = require('../lib/response-style');
+const { knightBase, knightKey, pickUrl } = require('../lib/api');
 
 const AUDIUS_API_BASE = process.env.AUDIUS_API_BASE || 'https://api.audius.co/v1';
 const SOUNDCLOUD_API_BASE = 'https://api.soundcloud.com';
@@ -111,21 +112,28 @@ async function getSpotifyToken() {
 }
 
 async function searchSpotify(query) {
-  const token = await getSpotifyToken();
-  const { data } = await axios.get('https://api.spotify.com/v1/search', {
-    timeout: 15000,
-    headers: { Authorization: `Bearer ${token}` },
-    params: { q: query, type: 'track', limit: 1 }
+  const params = { apikey: knightKey() };
+  if (/^https?:\/\//i.test(query)) params.url = query;
+  else params.q = query;
+  const { data, status } = await axios.get(`${knightBase()}/api/spotify`, {
+    timeout: 120000,
+    params,
+    validateStatus: () => true,
+    headers: { Accept: 'application/json', 'User-Agent': 'RedDragon-WhatsApp-Bot/1.0' }
   });
-  const track = data?.tracks?.items?.[0];
-  if (!track?.id) return null;
+  if (status >= 400 || data?.success === false) {
+    throw new Error(data?.message || data?.error || data?.result?.error || `Knightbot Spotify HTTP ${status}`);
+  }
+  const track = data?.result || data?.data || data;
+  const audioUrl = pickUrl(track) || track?.audio || track?.audioUrl;
+  if (!/^https?:\/\//i.test(audioUrl || '')) return null;
   return result('spotify', track, {
-    title: track.name,
-    artist: track.artists?.[0]?.name,
-    url: track.external_urls?.spotify,
-    audioUrl: track.preview_url || null,
-    preview: Boolean(track.preview_url),
-    artwork: track.album?.images?.[0]?.url
+    title: track.title || track.name || 'Spotify track',
+    artist: track.artist || track.artist_name || track.artists?.[0]?.name,
+    url: track.url || track.external_urls?.spotify || query,
+    audioUrl,
+    preview: false,
+    artwork: track.thumbnail || track.cover || track.artwork || track.album?.images?.[0]?.url
   });
 }
 
@@ -162,7 +170,7 @@ const PROVIDER_ORDER = Object.keys(PROVIDERS);
 function providerConfigured(name) {
   if (name === 'soundcloud') return Boolean(process.env.SOUNDCLOUD_CLIENT_ID && process.env.SOUNDCLOUD_CLIENT_SECRET);
   if (name === 'jamendo') return Boolean(process.env.JAMENDO_CLIENT_ID);
-  if (name === 'spotify') return Boolean(process.env.SPOTIFY_CLIENT_ID && process.env.SPOTIFY_CLIENT_SECRET);
+  if (name === 'spotify') return true;
   if (name === 'applemusic') return Boolean(process.env.APPLE_MUSIC_DEVELOPER_TOKEN);
   return true;
 }

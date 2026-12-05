@@ -88,16 +88,20 @@ test('.music falls back to Jamendo when Audius search has no result', async () =
   assert.ok(calls.some(call => call.url.includes('api.jamendo.com')));
 });
 
-test('Spotify returns an official link when no preview audio exists', async () => {
-  process.env.SPOTIFY_CLIENT_ID = 'spotify-id';
-  process.env.SPOTIFY_CLIENT_SECRET = 'spotify-secret';
-  axios.post = async () => ({ data: { access_token: 'spotify-token' } });
-  axios.get = async (url) => ({ data: url.includes('spotify.com/v1/search') ? { tracks: { items: [{ id: 'sp-1', name: 'Spotify Song', artists: [{ name: 'Spotify Artist' }], external_urls: { spotify: 'https://open.spotify.com/track/sp-1' }, preview_url: null }] } } : {} });
-  const ctx = context('spotify');
+test('Spotify uses Knightbot audio returned from the API', async () => {
+  axios.get = async (url, options) => {
+    if (url.includes('/api/spotify')) {
+      assert.equal(options.params.q, 'Spotify Song');
+      return { status: 200, data: { success: true, result: { title: 'Spotify Song', artist: 'Spotify Artist', download: 'https://cdn.test/spotify.mp3', url: 'https://open.spotify.com/track/sp-1' } } };
+    }
+    return { data: Buffer.from('spotify-audio') };
+  };
+  const ctx = context('spotify', ['Spotify', 'Song']);
   await plugin.run(ctx);
   const message = ctx.socket.sent.at(-1).message;
-  assert.match(message.text, /MUSIC LINK/);
-  assert.match(message.text, /https:\/\/open\.spotify\.com\/track\/sp-1/);
+  assert.ok(Buffer.isBuffer(message.document));
+  assert.equal(message.fileName, 'Spotify-Song.mp3');
+  assert.match(message.caption, /SPOTIFY/);
 });
 
 test('Apple Music maps an official preview when one is returned', async () => {

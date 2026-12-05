@@ -7,6 +7,7 @@ const games = require('../plugins/games');
 const social = require('../plugins/social-downloaders');
 const universal = require('../plugins/download');
 const omega = require('../plugins/omega');
+const knightbot = require('../plugins/knightbot');
 const { loadPlugins } = require('../plugin-loader');
 
 const originalGet = axios.get;
@@ -54,6 +55,7 @@ test('every registered plugin command alias has a safe local smoke path', async 
   for (const command of registry.keys()) {
     const commandContext = ctx(command);
     if (['trending', 'audiomacktrending'].includes(command)) commandContext.skipNetwork = true;
+    if (registry.get(command) === knightbot) commandContext.skipNetwork = true;
     await registry.get(command).run(commandContext);
     assert.ok(commandContext.socket.sent.length > 0, `${command} produced no response`);
   }

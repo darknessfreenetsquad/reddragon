@@ -50,6 +50,12 @@ For any platform, run only one bot instance against one `DATA_DIR`. Multiple ins
 
 Supabase remains supported for operators who need shared persistence across instances. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, run [`schema.sql`](schema.sql), and the bot automatically uses Supabase instead of local JSON/files. It is not required for pairing or ordinary single-instance deployments.
 
+## Knightbot API commands
+
+Knightbot-backed commands use `KNIGHT_API_URL` (default `https://knightbotapi.stream`) and `KNIGHT_API_KEY` from the panel environment. Keep the API key out of GitHub. The integration provides Spotify audio, stalk commands, AI, lyrics, screenshots, text-to-speech, QR codes, image tools, cards, fun/anime commands, translation, weather, dictionary, Wikipedia, currency, NPM search, country information, calculator, world time, Quran, Bible, trivia, truth/dare API, and riddles. Hosted media links can expire quickly, so the bot downloads and sends them immediately.
+
+The menu shows canonical commands only. `.tourl` is shown as the media URL command; the older `.to-url` alias remains functional but is hidden from the menu to avoid duplicate entries.
+
 ## Configuration
 
 Set `OWNER_NUMBER` to an international phone number with digits only if you want instance-wide owner commands. Set `IMAGE_THEME=Redragon` to choose the default menu, ping, and welcome artwork. Set `WELCOME_MESSAGE` to customize the text sent when members join a group; it defaults to `Enjoy the group.`. Set `CONNECTION_WELCOME_MESSAGE` to customize the private notification sent when the bot connects; it defaults to `Red Mini bot is connected and ready.`. The owner can run `.imagetheme` to list themes or `.imagetheme Goku` to switch artwork during the current process. Music uses a five-provider fallback through `.music <song or artist>`: Audius, SoundCloud, Jamendo, Spotify, and Apple Music. Provider-specific commands are `.audius`, `.soundcloud`, `.jamendo`, `.spotify`, and `.applemusic`. Empty provider credentials are skipped automatically.

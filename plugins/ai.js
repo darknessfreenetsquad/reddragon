@@ -1,35 +1,14 @@
 'use strict';
 
-const axios = require('axios');
+const { knightChatAI } = require('../lib/api');
 
-const API_URL = 'https://api-abztech.apps.mistral.run/ai/claude';
-const API_TIMEOUT = 30000;
 const MAX_PROMPT_LENGTH = 4000;
 const MAX_ANSWER_LENGTH = 3500;
 
 async function askClaude(prompt) {
   const question = String(prompt || '').trim().slice(0, MAX_PROMPT_LENGTH);
   if (!question) throw new Error('Please send a question for Claude.');
-
-  const response = await axios.get(API_URL, {
-    params: { q: question },
-    timeout: API_TIMEOUT,
-    validateStatus: () => true,
-    headers: { Accept: 'application/json', 'User-Agent': 'RedDragon-WhatsApp-Bot/1.0' }
-  });
-
-  const data = response.data;
-  if (response.status >= 400 || data?.status === false) {
-    throw new Error(data?.message || data?.error || `Claude API returned HTTP ${response.status}.`);
-  }
-
-  const candidates = [
-    data?.answer, data?.response, data?.result?.answer,
-    data?.data?.answer, data?.result, data?.data
-  ];
-  const answer = candidates.find(value => typeof value === 'string' && value.trim());
-  if (!answer) throw new Error('Claude API returned no answer. Expected an answer field.');
-  return answer.trim().slice(0, MAX_ANSWER_LENGTH);
+  return (await knightChatAI(question)).slice(0, MAX_ANSWER_LENGTH);
 }
 
 async function saveToggle(ctx, key, enabled, title) {
