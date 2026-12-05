@@ -7,7 +7,7 @@ const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 const CATEGORIES = [
   { icon: '⬇️', name: 'Downloaders', commands: ['download', 'movie', 'movies', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'clip', 'vlipsy', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2'] },
   { icon: '🎵', name: 'Music & Audio', commands: ['play', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'lyrics', 'omegamus', 'omegasearch', 'omegadoc', 'songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija'] },
-  { icon: '🎬', name: 'Anime', commands: ['anime', 'crunchyroll'] },
+  { icon: '🎬', name: 'Anime', commands: ['anime', 'anime2', 'waifu', 'crunchyroll'] },
   { icon: '🤖', name: 'AI', commands: ['ai', 'ssweb', 'tts', 'qr', 'nsfw', 'upload', 'blur'] },
   { icon: '🖼️', name: 'Cards & Images', commands: ['welcome', 'goodbye', 'rank', 'quote', 'wanted', 'jail', 'ytcard', 'faketweet', 'fakeytcomment', 'resize', 'imgresize'] },
   { icon: '🔧', name: 'Utilities', commands: ['weather', 'translate', 'define', 'dictionary', 'wiki', 'wikipedia', 'currency', 'exchange', 'npm', 'npmpackage', 'country', 'calc', 'calculator', 'time', 'worldtime', 'short', 'jid', 'sticker', 'vv', 'pair', 'converctor', 'converter', 'tourl', 'to-doc', 'to-music', 'to-sticker', 'tgstickers', 'update'] },
