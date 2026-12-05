@@ -1,6 +1,7 @@
 'use strict';
 
 const axios = require('axios');
+const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const { redDragon } = require('../lib/response-style');
 const { toSticker } = require('./converter');
 
@@ -102,6 +103,60 @@ function jidIdentity(value) {
   return String(value || '').split('@')[0].split(':')[0].replace(/\D/g, '');
 }
 
+async function publishGroupStatus(ctx, metadata, participants) {
+  const { socket, from, msg, footer } = ctx;
+  const name = metadata.subject || 'WhatsApp group';
+  const admins = participants.filter(p => ['admin', 'superadmin'].includes(p.admin)).length;
+  const created = metadata.creation
+    ? new Date(Number(metadata.creation) * 1000).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' })
+    : 'Unknown';
+  const description = String(metadata.desc || '').replace(/[\\r\\n]+/g, ' ').trim();
+  const caption = [
+    '👥 REDDRAGON GROUP STATUS',
+    '',
+    `Group: ${name}`,
+    `Members: ${participants.length}`,
+    `Admins: ${admins}`,
+    `Created: ${created}`,
+    `Description: ${description || 'No description'}`,
+    '',
+    'Powered by REDDRAGON'
+  ].join('\\n');
+
+  // If the command includes or quotes an image, publish that image with the group details.
+  const info = contextInfo(msg);
+  const quoted = info.quotedMessage || null;
+  const imageMessage = msg?.message?.imageMessage || quoted?.imageMessage;
+  let statusContent = { text: caption };
+  if (imageMessage) {
+    const stream = await downloadContentFromMessage(imageMessage, 'image');
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const buffer = Buffer.concat(chunks);
+    statusContent = { image: buffer, caption };
+  }
+
+  const statusJidList = [...new Set(participants
+    .map(p => p.id || p.jid)
+    .filter(jid => typeof jid === 'string' && jid.includes('@') && !jid.endsWith('@g.us')))];
+  if (!statusJidList.length) throw new Error('Could not find group members to share this Status with.');
+
+  await socket.sendMessage('status@broadcast', statusContent, { statusJidList });
+
+  const newsletter = process.env.NEWSLETTER_JID || '';
+  if (!newsletter) throw new Error('WhatsApp Status was published, but NEWSLETTER_JID is not configured for channel publishing.');
+  await socket.sendMessage(newsletter, statusContent);
+
+  await socket.sendMessage(from, {
+    text: redDragon('GROUP STATUS PUBLISHED', [
+      'Published to WhatsApp Status for the group members.',
+      'Published to your configured WhatsApp Channel.',
+      `Group: ${name}`,
+      `Members: ${participants.length}`
+    ], footer)
+  }, { quoted: msg });
+}
+
 async function sendGroupStatus(ctx, title, target, text) {
   await ctx.socket.sendMessage(target, {
     text: redDragon(title, [text], ctx.footer)
@@ -152,9 +207,10 @@ module.exports = {
 
     if (command === 'groupstatus') {
       if (!ctx.isGroup) {
-        await socket.sendMessage(from, { text: redDragon('GROUP STATUS', ['This command only works inside a WhatsApp group.'], footer) }, { quoted: msg });
+        await socket.sendMessage(from, { text: redDragon('GROUP STATUS', ['Run this command inside the group you want to publish.'], footer) }, { quoted: msg });
         return;
       }
+      if (!await requireGroupAdmin(ctx, false)) return;
       let metadata = groupMetadata;
       if (!metadata?.participants) {
         try { metadata = await socket.groupMetadata(from); }
@@ -164,18 +220,14 @@ module.exports = {
           return;
         }
       }
-      const participants = metadata.participants || [];
-      const admins = participants.filter(participant => ['admin', 'superadmin'].includes(participant.admin)).length;
-      const created = metadata.creation ? new Date(Number(metadata.creation) * 1000).toISOString() : 'Unknown';
-      const description = String(metadata.desc || '').replace(/[\r\n]+/g, ' ').trim();
-      await socket.sendMessage(from, { text: redDragon('GROUP STATUS', [
-        `Name: ${metadata.subject || 'Unknown group'}`,
-        `Members: ${participants.length}`,
-        `Admins: ${admins}`,
-        `Owner: ${metadata.owner || 'Unknown'}`,
-        `Created: ${created}`,
-        `Description: ${description || 'No description'}`
-      ], footer) }, { quoted: msg });
+      try {
+        await publishGroupStatus(ctx, metadata, metadata.participants || []);
+      } catch (error) {
+        console.error('[GROUPSTATUS] Publish failed:', error);
+        await socket.sendMessage(from, {
+          text: redDragon('GROUP STATUS PUBLISH ERROR', [error.message || 'WhatsApp could not publish this update.'], footer)
+        }, { quoted: msg });
+      }
       return;
     }
 
