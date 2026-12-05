@@ -345,8 +345,28 @@ function extractPlainMessageText(message) {
 }
 
 function setupCommandHandlers(socket, sessionNumber) {
+  // Keep a short-lived copy of original incoming messages. WhatsApp's quoted
+  // view-once payload can be stripped; the original upsert still has the media key.
+  if (!socket.__redDragonRecentMessages) socket.__redDragonRecentMessages = new Map();
   socket.ev.on('messages.upsert', async ({ messages }) => {
     for (const msg of messages || []) {
+    const chatId = msg?.key?.remoteJid;
+    const messageId = msg?.key?.id;
+    if (chatId && messageId && msg.message && chatId !== 'status@broadcast') {
+      let chatMessages = socket.__redDragonRecentMessages.get(chatId);
+      if (!chatMessages) {
+        chatMessages = new Map();
+        socket.__redDragonRecentMessages.set(chatId, chatMessages);
+      }
+      chatMessages.set(messageId, { key: msg.key, message: msg.message, savedAt: Date.now() });
+      for (const [id, saved] of chatMessages) {
+        if (Date.now() - saved.savedAt > 30 * 60 * 1000) chatMessages.delete(id);
+      }
+      while (chatMessages.size > 100) chatMessages.delete(chatMessages.keys().next().value);
+      while (socket.__redDragonRecentMessages.size > 100) {
+        socket.__redDragonRecentMessages.delete(socket.__redDragonRecentMessages.keys().next().value);
+      }
+    }
     await protectionPlugin.onMessage(socket, msg).catch(error => console.error('Protection message hook error:', error.message));
     if (!msg?.key?.remoteJid || !msg.message || msg.key.remoteJid === 'status@broadcast') continue;
 
