@@ -1,5 +1,6 @@
 'use strict';
 
+const axios = require('axios');
 const { redDragon, cleanFileName } = require('../lib/response-style');
 const { getYouTubeVideo } = require('../lib/youtube-downloader');
 
