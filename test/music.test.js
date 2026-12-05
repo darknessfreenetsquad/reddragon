@@ -88,20 +88,35 @@ test('.music falls back to Jamendo when Audius search has no result', async () =
   assert.ok(calls.some(call => call.url.includes('api.jamendo.com')));
 });
 
-test('Spotify uses Knightbot audio returned from the API', async () => {
+test('Spotify uses its official API and returns the track link when no preview exists', async () => {
+  process.env.SPOTIFY_CLIENT_ID = 'spotify-client';
+  process.env.SPOTIFY_CLIENT_SECRET = 'spotify-secret';
+  axios.post = async (url, body, options) => {
+    assert.equal(url, 'https://accounts.spotify.com/api/token');
+    assert.match(options.headers.Authorization, /^Basic /);
+    return { data: { access_token: 'spotify-token' } };
+  };
   axios.get = async (url, options) => {
-    if (url.includes('/api/spotify')) {
-      assert.equal(options.params.q, 'Spotify Song');
-      return { status: 200, data: { success: true, result: { title: 'Spotify Song', artist: 'Spotify Artist', download: 'https://cdn.test/spotify.mp3', url: 'https://open.spotify.com/track/sp-1' } } };
-    }
-    return { data: Buffer.from('spotify-audio') };
+    assert.equal(url, 'https://api.spotify.com/v1/search');
+    assert.equal(options.params.q, 'Spotify Song');
+    assert.equal(options.params.type, 'track');
+    assert.equal(options.headers.Authorization, 'Bearer spotify-token');
+    return { data: { tracks: { items: [{
+      id: 'sp-1',
+      name: 'Spotify Song',
+      artists: [{ name: 'Spotify Artist' }],
+      duration_ms: 180000,
+      external_urls: { spotify: 'https://open.spotify.com/track/sp-1' },
+      album: { images: [{ url: 'https://cdn.test/spotify-cover.jpg' }] },
+      preview_url: null
+    }] } } };
   };
   const ctx = context('spotify', ['Spotify', 'Song']);
   await plugin.run(ctx);
   const message = ctx.socket.sent.at(-1).message;
-  assert.ok(Buffer.isBuffer(message.document));
-  assert.equal(message.fileName, 'Spotify-Song.mp3');
-  assert.match(message.caption, /SPOTIFY/);
+  assert.match(message.text, /MUSIC LINK/);
+  assert.match(message.text, /Spotify Song/);
+  assert.match(message.text, /https:\/\/open\.spotify\.com\/track\/sp-1/);
 });
 
 test('Apple Music maps an official preview when one is returned', async () => {
