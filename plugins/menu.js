@@ -14,7 +14,7 @@ const CATEGORIES = [
   { icon: '😄', name: 'Fun & Games', commands: ['joke', 'meme', 'roast', 'flirt', 'gif', 'truth', 'dare', 'trivia', 'riddle', 'rps'] },
   { icon: '🕵️', name: 'Stalk', commands: ['stalktiktok', 'stalkinstagram', 'stalkgithub'] },
   { icon: '🕌', name: 'Religion', commands: ['quran', 'bible'] },
-  { icon: '👥', name: 'Group', commands: ['add', 'kick', 'kickall', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
+  { icon: '👥', name: 'Group', commands: ['add', 'kick', 'kickall', 'promote', 'demote', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
   { icon: '📊', name: 'Bot Info', commands: ['alive', 'ping', 'profile', 'stats', 'setting', 'mode', 'wtype', 'imagetheme', 'setimage', 'statusview'] },
   { icon: '👑', name: 'Owner', commands: ['owner', 'broadcast', 'admin', 'newsletter', 'deleteme', 'sudo'] }
 ];
