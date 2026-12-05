@@ -15,16 +15,46 @@ function jidFromValue(value) {
   return digits.length >= 8 ? `${digits}@s.whatsapp.net` : null;
 }
 
+function unwrapMessageContent(message) {
+  let content = message || {};
+  for (let i = 0; i < 8 && content; i++) {
+    const wrapper = content.ephemeralMessage ||
+      content.viewOnceMessage ||
+      content.viewOnceMessageV2 ||
+      content.viewOnceMessageV2Extension ||
+      content.documentWithCaptionMessage;
+    if (wrapper?.message) {
+      content = wrapper.message;
+      continue;
+    }
+    break;
+  }
+  return content;
+}
+
 function contextInfo(msg) {
-  return msg?.message?.extendedTextMessage?.contextInfo ||
-    msg?.message?.imageMessage?.contextInfo ||
-    msg?.message?.videoMessage?.contextInfo || {};
+  const content = unwrapMessageContent(msg?.message);
+  return content?.extendedTextMessage?.contextInfo ||
+    content?.imageMessage?.contextInfo ||
+    content?.videoMessage?.contextInfo ||
+    content?.documentMessage?.contextInfo ||
+    content?.audioMessage?.contextInfo ||
+    content?.stickerMessage?.contextInfo || {};
 }
 
 function mentionedOrQuoted(ctx) {
   const info = contextInfo(ctx.msg);
   const values = [...(info.mentionedJid || [])];
-  if (info.participant) values.push(info.participant);
+  // A reply's quoted sender is normally in participant. Include alternate
+  // phone/LID fields because WhatsApp may identify the same member differently.
+  values.push(
+    info.participant,
+    info.participantAlt,
+    info.remoteJid,
+    info.remoteJidAlt,
+    info.senderPn,
+    info.senderLid
+  );
   return values.map(jidFromValue).filter(Boolean);
 }
 
