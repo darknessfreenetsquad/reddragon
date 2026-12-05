@@ -122,7 +122,7 @@ async function callApi(command, args) {
   });
   const data = response.data;
   if (response.status >= 400 || data?.success === false || data?.status === false) {
-    throw new Error(data?.message || data?.error || data?.result?.error || `Knightbot API HTTP ${response.status}`);
+    throw new Error(data?.message || data?.error || data?.result?.error || `API HTTP ${response.status}`);
   }
   return { data, query };
 }
@@ -136,7 +136,7 @@ async function download(url) {
     validateStatus: status => status >= 200 && status < 300
   });
   const buffer = Buffer.from(response.data);
-  if (!buffer.length) throw new Error('Knightbot returned an empty media file.');
+  if (!buffer.length) throw new Error('The API returned an empty media file.');
   if (buffer.length > MEDIA_LIMIT) throw new Error('Returned media exceeds the 20 MB limit.');
   return { buffer, mime: response.headers?.['content-type']?.split(';')[0] || 'application/octet-stream' };
 }
@@ -152,11 +152,11 @@ async function sendResult(ctx, command, data, query) {
     const media = await download(mediaUrl);
     const label = command.toUpperCase();
     if (media.mime.startsWith('image/')) {
-      await socket.sendMessage(from, { image: media.buffer, mimetype: media.mime, caption: redDragon(label, query ? [query] : ['Knightbot API'], footer) }, { quoted: msg });
+      await socket.sendMessage(from, { image: media.buffer, mimetype: media.mime, caption: redDragon(label, query ? [query] : ['RedDragon'], footer) }, { quoted: msg });
     } else if (media.mime.startsWith('audio/')) {
       await socket.sendMessage(from, { audio: media.buffer, mimetype: media.mime, ptt: false }, { quoted: msg });
     } else if (media.mime.startsWith('video/')) {
-      await socket.sendMessage(from, { video: media.buffer, mimetype: media.mime, caption: redDragon(label, query ? [query] : ['Knightbot API'], footer) }, { quoted: msg });
+      await socket.sendMessage(from, { video: media.buffer, mimetype: media.mime, caption: redDragon(label, query ? [query] : ['RedDragon'], footer) }, { quoted: msg });
     } else {
       await socket.sendMessage(from, { document: media.buffer, mimetype: media.mime, fileName: cleanFileName(`${command}.bin`), caption: redDragon(label, ['Knightbot API'], footer) }, { quoted: msg });
     }
@@ -188,7 +188,7 @@ module.exports = {
       const { data } = await callApi(command, args);
       await sendResult(ctx, command, data, query);
     } catch (error) {
-      console.error(`[knightbot:${command}]`, error.message);
+      console.error(`[RedDragon:${command}]`, error.message);
       await socket.sendMessage(from, { text: redDragon(`${command.toUpperCase()} ERROR`, [error.message], footer) }, { quoted: msg });
     }
   }
