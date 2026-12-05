@@ -3,7 +3,6 @@
 const axios = require('axios');
 const { redDragon, cleanFileName } = require('../lib/response-style');
 const { searchYouTube: searchYouTubeWeb } = require('../lib/youtube-search');
-const { knightSongDownload } = require('../lib/api');
 
 const OMEGA_BASE = process.env.OMEGATECH_API_BASE || 'https://api.omegatech.app/api';
 const REQUEST_TIMEOUT = 15000;
@@ -218,20 +217,6 @@ async function searchYouTube(query) {
   return promise;
 }
 
-async function downloadPlayAudio(url) {
-  // The .play song command uses Knightbot API only. No provider fallbacks.
-  const result = await knightSongDownload(url);
-  if (!/^https?:\/\//i.test(result?.download || '')) {
-    throw new Error('Knightbot API returned no audio URL.');
-  }
-  return {
-    downloadUrl: result.download,
-    title: result.title || 'YouTube audio',
-    thumbnail: result.thumbnail || null,
-    provider: 'knightbot'
-  };
-}
-
 async function downloadAudioBuffer(url) {
   const response = await axios.get(url, {
     timeout: 60000,
@@ -271,7 +256,6 @@ module.exports = {
   commands: ['songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija', 'anime', 'crunchyroll', 'ytdl', 'ytvideo', 'ytaudio'],
   searchSong,
   searchYouTube,
-  downloadPlayAudio,
   downloadAudioBuffer,
   trendingSongs,
   searchCeenaija,
