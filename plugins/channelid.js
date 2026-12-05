@@ -15,7 +15,7 @@ function getContextInfo(message) {
 }
 
 module.exports = {
-  commands: ['channelid', 'chatid'],
+  commands: ['channelid', 'chatid', 'jid'],
   async run(ctx) {
     const { socket, from, msg, footer, isGroup } = ctx;
     const info = getContextInfo(msg);
