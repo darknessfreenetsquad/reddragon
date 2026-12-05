@@ -50,9 +50,15 @@ For any platform, run only one bot instance against one `DATA_DIR`. Multiple ins
 
 Supabase remains supported for operators who need shared persistence across instances. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, run [`schema.sql`](schema.sql), and the bot automatically uses Supabase instead of local JSON/files. It is not required for pairing or ordinary single-instance deployments.
 
-## Knightbot API commands
+## Music and AI providers
 
-Knightbot-backed commands use `KNIGHT_API_URL` (default `https://knightbotapi.stream`) and `KNIGHT_API_KEY` from the panel environment. Keep the API key out of GitHub. The integration provides Spotify audio, stalk commands, AI, lyrics, screenshots, text-to-speech, QR codes, image tools, cards, fun/anime commands, translation, weather, dictionary, Wikipedia, currency, NPM search, country information, calculator, world time, Quran, Bible, trivia, truth/dare API, and riddles. Hosted media links can expire quickly, so the bot downloads and sends them immediately.
+- `.song <title or YouTube URL>` uses the Knightbot audio API. Knightbot is reserved for this command.
+- `.play <title or YouTube URL>` uses XLICON's YouTube search and MP3 download endpoints.
+- `.omegamus <title>` searches Omegatech; `.omegadoc <title or result number>` downloads through XLICON.
+- `.ai <question>` uses the XLICON AI endpoint. The bot does not send composing/typing presence.
+- `.music <song or artist>` searches Audius, SoundCloud, Jamendo, Spotify, and Apple Music. Spotify and Apple Music use their official catalog APIs and return an official link or preview when available.
+
+Keep provider credentials in the panel environment, never in GitHub. Hosted media links can expire quickly, so the bot downloads and sends them immediately.
 
 The menu shows canonical commands only. `.tourl` is shown as the media URL command; the older `.to-url` alias remains functional but is hidden from the menu to avoid duplicate entries.
 
@@ -62,7 +68,7 @@ Set `OWNER_NUMBER` to an international phone number with digits only if you want
 
 Audius, SoundCloud, and Jamendo may return playable provider media when the response and licensing permit it. Spotify and Apple Music are catalog/link providers; they do not provide a general full-song MP3 API. The bot sends an official link or preview when full media is not available instead of pretending the download succeeded. Configure provider credentials in `.env` or your hosting environment; never commit them.
 
-Group administrators can use `.add <@user|number>`, `.kick`, `.kickall`, `.mute`, `.open`, and `.adddescription`. `.groupstatus` reports the current group name, member/admin counts, owner, creation time, and description. `.addstgroup <text>` sends a RED XMD status card to the current group, while the owner can use `.addstchannel <text>` with `NEWSLETTER_JID` configured. Reply to a view-once image, video, audio, document, or sticker and use `.vv` to reopen it as regular media. `.tgstickers <direct image URL>` converts a direct sticker image into a WhatsApp sticker. Media conversion commands are `.to-url`, `.to-doc`, `.to-music`, and `.to-sticker`; reply to the media when using them. `.spotify <song>` searches Spotify when Spotify credentials are configured. `.update` is an owner-only repository version checker: it reports new commits and tells each deployment owner to pull and restart safely; it never changes a running deployment remotely.
+Group administrators can use `.add <@user|number>`, `.kick`, `.kickall`, `.mute`, `.open`, and `.adddescription`. `.groupinfo` reports the current group name, member/admin counts, owner, creation time, and description. `.groupstatus` publishes a group update to WhatsApp status. `.addstgroup <text>` sends a RED XMD status card to the current group, while the owner can use `.addstchannel <text>` with `NEWSLETTER_JID` configured. Reply to a view-once image, video, audio, document, or sticker and use `.vv` to reopen it as regular media. `.tgstickers <direct image URL>` converts a direct sticker image into a WhatsApp sticker. Media conversion commands are `.to-url`, `.to-doc`, `.to-music`, and `.to-sticker`; reply to the media when using them. `.spotify <song>` searches Spotify when Spotify credentials are configured. `.update` is an owner-only repository version checker: it reports new commits and tells each deployment owner to pull and restart safely; it never changes a running deployment remotely.
 
 Automatic status viewing is enabled by default. The owner can run `.statusview` to inspect it, `.statusview on` or `.statusview off` to toggle viewing, `.statusview like on|off` to control reactions, and `.statusview emojis ❤️ 💗 🔥 🥰` to set the reaction list. The bot uses `❤️`, `💗`, `🔥`, and `🥰` by default. Anime search results are numbered; reply with `1`, `2`, `3`, and so on to receive the selected anime details.
 
