@@ -285,6 +285,7 @@ const reconnectTimers = new Map();
 const reconnectAttempts = new Map();
 const authStores = new WeakMap();
 const socketCreationTime = new Map();
+const socketHealthTimers = new Map();
 const otpStore = new Map();
 
 // ========== COMMAND HANDLER ==========
@@ -333,6 +334,37 @@ function clearReconnect(number) {
   if (timer) clearTimeout(timer);
   reconnectTimers.delete(number);
   reconnectAttempts.delete(number);
+}
+
+function clearSocketHealthMonitor(number) {
+  const timer = socketHealthTimers.get(number);
+  if (timer) clearInterval(timer);
+  socketHealthTimers.delete(number);
+}
+
+function isSocketTransportClosed(socket) {
+  const ws = socket?.ws;
+  if (!ws) return false;
+  if (ws.isOpen === false) return true;
+  return [ws.readyState, ws.socket?.readyState].some(state => state === 3 || state === 'CLOSED');
+}
+
+function monitorSocketHealth(number, socket) {
+  clearSocketHealthMonitor(number);
+  const timer = setInterval(() => {
+    if (activeSockets.get(number) !== socket) {
+      clearSocketHealthMonitor(number);
+      return;
+    }
+    if (!isSocketTransportClosed(socket)) return;
+    console.warn(`[WhatsApp] Session +${number} transport is no longer open; forcing reconnect.`);
+    activeSockets.delete(number);
+    clearSocketHealthMonitor(number);
+    try { socket.end?.(new Error('WhatsApp transport is no longer open')); } catch (_) {}
+    scheduleReconnect(number, 'transport is no longer open', null);
+  }, 60000);
+  timer.unref?.();
+  socketHealthTimers.set(number, timer);
 }
 
 function scheduleReconnect(number, reason = 'connection closed', statusCode = null) {
@@ -1394,6 +1426,7 @@ async function EmpirePair(number, requestCode = false) {
         clearTimeout(entry.timer);
         connectingSockets.delete(number);
         activeSockets.set(number, socket);
+        monitorSocketHealth(number, socket);
         entry.opening = (async () => {
           const connectionWelcome = process.env.CONNECTION_WELCOME_MESSAGE || 'Red Mini bot is connected and ready.';
           const connectedText = `🔴 *RED MINI BOT CONNECTED* 🔴\n✅ Connected: +${number}\n💬 ${connectionWelcome}\n⏱️ Time: ${getSouthAfricaTimestamp()}\n🎨 Image theme: ${require('./lib/image-themes').getActiveImageTheme()?.name || 'Redragon'}\n${FOOTER}`;
@@ -1419,6 +1452,7 @@ async function EmpirePair(number, requestCode = false) {
         await entry.opening;
       } else if (connection === 'close') {
         clearTimeout(entry.timer);
+        clearSocketHealthMonitor(number);
         if (connectingSockets.get(number) === entry) connectingSockets.delete(number);
         if (activeSockets.get(number) === socket) activeSockets.delete(number);
         const statusCode = disconnectStatusCode(lastDisconnect?.error);
@@ -1486,6 +1520,7 @@ async function shutdownAllSessions() {
   }
 
   for (const number of reconnectTimers.keys()) clearReconnect(number);
+  for (const number of sessions.keys()) clearSocketHealthMonitor(number);
   for (const number of sessions.keys()) stoppedSessions.add(number);
 
   await Promise.allSettled([...sessions.entries()].map(async ([number, socket]) => {
