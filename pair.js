@@ -30,7 +30,8 @@ const {
   getContentType,
   makeCacheableSignalKeyStore,
   downloadContentFromMessage,
-  DisconnectReason
+  DisconnectReason,
+  getErrorCodeFromStreamError
 } = require('@whiskeysockets/baileys');
 
 // ========== CONFIGURATION ==========
@@ -58,6 +59,39 @@ const config = {
   BOT_FOOTER: FOOTER,
   RCD_IMAGE_PATH: BOT_IMAGE
 };
+
+let cachedWaWebVersion = null;
+
+function disconnectStatusCode(error) {
+  const direct = error?.output?.statusCode ?? error?.statusCode;
+  if (Number.isInteger(direct)) return direct;
+  try {
+    const parsed = getErrorCodeFromStreamError?.(error);
+    return Number.isInteger(parsed) ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function resolveWaWebVersion() {
+  // The Baileys default is safer than fetching a moving version on every
+  // reconnect. Enable this only when deliberately testing a known-good live
+  // WhatsApp Web revision, and never cache a non-latest downgrade.
+  if (String(process.env.WA_FETCH_LATEST_VERSION || '').toLowerCase() !== 'true') return null;
+  if (cachedWaWebVersion) return cachedWaWebVersion;
+  try {
+    const result = await fetchLatestWaWebVersion();
+    if (result?.isLatest && Array.isArray(result.version)) {
+      cachedWaWebVersion = result.version;
+      console.log('Using explicitly requested live WhatsApp Web version:', cachedWaWebVersion.join('.'));
+      return cachedWaWebVersion;
+    }
+    console.warn('Live WhatsApp Web version was not marked latest; using the Baileys bundled version.');
+  } catch (error) {
+    console.warn('Could not fetch live WhatsApp Web version; using the Baileys bundled version:', error.message);
+  }
+  return null;
+}
 
 // ========== STORAGE SETUP ==========
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -1283,7 +1317,7 @@ function waitForPairingReady(socket, timeoutMs = 30000) {
     const onUpdate = update => {
       if (update.qr) finish();
       else if (update.connection === 'close') {
-        const statusCode = update.lastDisconnect?.error?.output?.statusCode;
+        const statusCode = disconnectStatusCode(update.lastDisconnect?.error);
         const reason = update.lastDisconnect?.error?.message || 'unknown reason';
         finish(new Error(`WhatsApp connection closed${statusCode ? ` (${statusCode})` : ''}: ${reason}`));
       }
@@ -1311,18 +1345,8 @@ async function EmpirePair(number, requestCode = false) {
     const { state, saveCreds } = authStore;
     if (!requestCode && !state.creds.registered) return { status: 'pairing_required' };
     const logger = pino({ level: process.env.BAILEYS_LOG_LEVEL || 'warn' });
-    // WhatsApp rejected the bundled WA Web revision with HTTP 405 on 1 Dec 2026.
-    // Resolve the live revision from WhatsApp itself before opening the socket.
-    if (typeof fetchLatestWaWebVersion !== 'function') {
-      throw new Error('Installed Baileys package lacks fetchLatestWaWebVersion; update the bot dependencies first');
-    }
-    const waVersionResult = await fetchLatestWaWebVersion();
-    if (!waVersionResult?.isLatest || !Array.isArray(waVersionResult.version)) {
-      throw new Error('Could not retrieve the current WhatsApp Web version; try pairing again shortly');
-    }
-    console.log('Using live WhatsApp Web version:', waVersionResult.version.join('.'));
-    const socket = makeWASocket({
-      version: waVersionResult.version,
+    const waWebVersion = await resolveWaWebVersion();
+    const socketOptions = {
       auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
       printQRInTerminal: false,
       logger,
@@ -1334,7 +1358,9 @@ async function EmpirePair(number, requestCode = false) {
       connectTimeoutMs: 60000,
       defaultQueryTimeoutMs: 60000,
       keepAliveIntervalMs: Number(process.env.WA_KEEPALIVE_MS) || 25000
-    });
+    };
+    if (waWebVersion) socketOptions.version = waWebVersion;
+    const socket = makeWASocket(socketOptions);
     // Attach immediately: Baileys can emit the initial QR/readiness event
     // before the remaining handlers below have finished registering.
     const pairingReady = state.creds.registered ? null : waitForPairingReady(socket);
@@ -1354,8 +1380,12 @@ async function EmpirePair(number, requestCode = false) {
     socketCreationTime.set(number, Date.now());
 
     // Register every handler before requesting a code or returning to the caller.
+    let pendingCredentialSave = Promise.resolve();
     socket.ev.on('creds.update', () => {
-      saveCreds().catch(err => console.error('Failed to save credentials:', err.message));
+      pendingCredentialSave = pendingCredentialSave
+        .catch(() => undefined)
+        .then(() => saveCreds())
+        .catch(err => console.error('Failed to save credentials:', err.message));
     });
     socket.ev.on('connection.update', async ({ connection, lastDisconnect }) => {
       if (connection === 'open') {
@@ -1391,9 +1421,9 @@ async function EmpirePair(number, requestCode = false) {
         clearTimeout(entry.timer);
         if (connectingSockets.get(number) === entry) connectingSockets.delete(number);
         if (activeSockets.get(number) === socket) activeSockets.delete(number);
-        const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const statusCode = disconnectStatusCode(lastDisconnect?.error);
         const closeMessage = lastDisconnect?.error?.message || 'unknown reason';
-        console.error(`[WhatsApp] Session +${number} disconnected (code ${statusCode || 'unknown'}): ${closeMessage}`);
+        console.error(`[WhatsApp] Session +${number} disconnected (code ${statusCode || 'unknown'}): ${closeMessage}`, lastDisconnect?.error || '');
         if (stoppedSessions.has(number)) return;
         if (statusCode === DisconnectReason.loggedOut) {
           stoppedSessions.add(number);
@@ -1402,12 +1432,14 @@ async function EmpirePair(number, requestCode = false) {
           catch (err) { console.error('Could not remove logged-out session:', err.message); }
           finally { revokingSessions.delete(number); }
         } else if (state.creds.registered) {
+          try { await pendingCredentialSave; }
+          catch (err) { console.error('Credential save failed before reconnect:', err.message); }
           const closing = authStore.flush();
           closingSessions.set(number, closing);
           try { await closing; }
           catch (err) { console.error('Credential flush failed before reconnect; will retry with backoff:', err.message); }
           finally { if (closingSessions.get(number) === closing) closingSessions.delete(number); }
-          scheduleReconnect(number, lastDisconnect?.error?.message || 'connection closed', statusCode || null);
+          scheduleReconnect(number, closeMessage, statusCode || null);
         }
       }
     });

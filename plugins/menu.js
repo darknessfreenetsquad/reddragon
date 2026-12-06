@@ -16,7 +16,7 @@ const CATEGORIES = [
   { icon: '🕌', name: 'Religion', commands: ['quran', 'bible'] },
   { icon: '👥', name: 'Group', commands: ['add', 'kick', 'kickall', 'promote', 'demote', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
   { icon: '📊', name: 'Bot Info', commands: ['alive', 'ping', 'profile', 'stats', 'setting', 'mode', 'wtype', 'imagetheme', 'setimage', 'statusview'] },
-  { icon: '👑', name: 'Owner', commands: ['owner', 'broadcast', 'admin', 'newsletter', 'deleteme', 'sudo'] }
+  { icon: '👑', name: 'Owner', commands: ['owner', 'broadcast', 'admin', 'newsletter', 'deleteme', 'sudo', 'button'] }
 ];
 const BAR = '┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄';
 const HIDDEN_COMMANDS = new Set(['musicaudio', 'musicdoc', 'to-url', 'todoc', 'tomusic', 'tosticker', 'ttstalk', 'igstalk', 'githubstalk', 'imageblur', 'animepics', 'randomanime', 'animequotes', 'exchange', 'npmpackage', 'worldtime', 'wikipedia', 'calculator', 'dareapi', 'truthapi']);
@@ -67,7 +67,7 @@ module.exports = {
   commands: ['menu', 'help'],
   buildMenu,
   async run(ctx) {
-    const { socket, msg, from, prefix } = ctx;
+    const { socket, msg, from, prefix, getUserConfig } = ctx;
     const menuText = buildMenu(prefix);
     const theme = getActiveImageTheme()?.name || 'Redragon';
     const buttons = [
@@ -80,11 +80,14 @@ module.exports = {
 
     await socket.sendMessage(from, { react: { text: '🔴', key: msg.key } });
     try {
-      await sendWithTimeout(socket, from, {
+      const userConfig = await getUserConfig?.() || {};
+      const buttonsEnabled = userConfig.MENU_BUTTONS_ENABLED !== false;
+      const menuMessage = {
         image: { url: getImageUrl('menu') },
         caption: `${menuText}\n🎨 Image Theme: ${theme}`,
-        buttons
-      }, { quoted: msg });
+      };
+      if (buttonsEnabled) menuMessage.buttons = buttons;
+      await sendWithTimeout(socket, from, menuMessage, { quoted: msg });
     } catch (error) {
       console.error('Menu buttons failed; sending text fallback:', error.message);
       await sendWithTimeout(socket, from, { text: `${menuText}\n🎨 Image Theme: ${theme}` }, { quoted: msg });

@@ -50,12 +50,11 @@ For any platform, run only one bot instance against one `DATA_DIR`. Multiple ins
 
 Supabase remains supported for operators who need shared persistence across instances. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, run [`schema.sql`](schema.sql), and the bot automatically uses Supabase instead of local JSON/files. It is not required for pairing or ordinary single-instance deployments.
 
-## Music and AI providers
+## Music providers
 
 - `.song <title or YouTube URL>` uses the Knightbot audio API. Knightbot is reserved for this command.
 - `.play <title or YouTube URL>` uses XLICON's YouTube search and MP3 download endpoints.
 - `.omegamus <title>` searches Omegatech; `.omegadoc <title or result number>` downloads through XLICON.
-- `.ai <question>` uses the XLICON AI endpoint. The bot does not send composing/typing presence.
 - `.music <song or artist>` searches Audius, SoundCloud, Jamendo, Spotify, and Apple Music. Spotify and Apple Music use their official catalog APIs and return an official link or preview when available.
 
 Keep provider credentials in the panel environment, never in GitHub. Hosted media links can expire quickly, so the bot downloads and sends them immediately.
