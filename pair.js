@@ -8,7 +8,6 @@ const runFile = promisify(execFile);
 const { loadPlugins } = require('./plugin-loader');
 const commandPlugins = loadPlugins();
 const protectionPlugin = require('./plugins/protection');
-const { askXliconAI } = require('./plugins/ai');
 const { fmt, isThemedText } = require('./lib/theme');
 const router = express.Router();
 const pino = require('pino');
@@ -243,7 +242,6 @@ async function downloadQuotedMedia(quoted) {
 
 // ========== ACTIVE SESSIONS ==========
 const activeSockets = new Map();
-const autoReplyCooldowns = new Map();
 const connectingSockets = new Map();
 const inFlight = new Map();
 const closingSessions = new Map();
@@ -412,44 +410,6 @@ function setupCommandHandlers(socket, sessionNumber) {
           return false;
         });
         if (handled) continue;
-      }
-      // Claude auto-replies to normal private-chat text. In groups, a lone "?"
-      // is the explicit trigger so the bot does not flood busy group chats.
-      if (msg.key.fromMe) continue;
-      const questionMarkTrigger = body.trim() === '?';
-      if (isGroup && !questionMarkTrigger) continue;
-
-      let prompt = body.trim();
-      if (questionMarkTrigger) {
-        const contextInfo = content?.extendedTextMessage?.contextInfo ||
-          content?.imageMessage?.contextInfo ||
-          content?.videoMessage?.contextInfo;
-        const quotedText = extractPlainMessageText(contextInfo?.quotedMessage);
-        prompt = quotedText || 'Someone sent only a question mark. Ask them what they need help with.';
-      }
-
-      try {
-        const userConfig = await loadUserConfigFromSupabase(sessionNumber) || {};
-        if (userConfig.AI_ENABLED === false || userConfig.AUTO_REPLY_ENABLED === false) continue;
-        const mode = String(userConfig.WORK_TYPE || 'public').toLowerCase();
-        const isOwner = isOwnerMessage(msg.key, socket, sessionNumber);
-        const modeBlocked = !isOwner && (mode === 'private' || ((mode === 'group' || mode === 'groups') && !isGroup));
-        if (modeBlocked) continue;
-
-        const cooldownKey = from + ':' + senderNumber;
-        const lastReplyAt = autoReplyCooldowns.get(cooldownKey) || 0;
-        if (Date.now() - lastReplyAt < 5000) continue;
-        autoReplyCooldowns.set(cooldownKey, Date.now());
-        if (autoReplyCooldowns.size > 2000) autoReplyCooldowns.clear();
-
-        await socket.sendMessage(from, { react: { text: '🧠', key: msg.key } }).catch(() => {});
-        const answer = await askXliconAI(prompt);
-        await socket.sendMessage(from, { text: answer }, { quoted: msg });
-      } catch (error) {
-        console.error('[XLICON AI] Automatic reply failed:', error.message);
-        await socket.sendMessage(from, {
-          text: '❌ XLICON AI is unavailable right now. Please try again in a moment.'
-        }, { quoted: msg }).catch(() => {});
       }
       continue;
     }
