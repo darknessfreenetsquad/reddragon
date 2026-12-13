@@ -405,6 +405,18 @@ function extractPlainMessageText(message) {
   if (type === 'extendedTextMessage') return content.extendedTextMessage?.text || '';
   if (type === 'imageMessage') return content.imageMessage?.caption || '';
   if (type === 'videoMessage') return content.videoMessage?.caption || '';
+  if (type === 'buttonsResponseMessage') return content.buttonsResponseMessage?.selectedButtonId || '';
+  if (type === 'templateButtonReplyMessage') return content.templateButtonReplyMessage?.selectedId || '';
+  if (type === 'listResponseMessage') return content.listResponseMessage?.singleSelectReply?.selectedRowId || '';
+  if (type === 'interactiveResponseMessage') {
+    const paramsJson = content.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson;
+    try {
+      const params = JSON.parse(paramsJson || '{}');
+      return String(params.id || params.row_id || params.rowId || params.selectedId || '');
+    } catch (_) {
+      return '';
+    }
+  }
   return '';
 }
 
@@ -443,7 +455,17 @@ function setupCommandHandlers(socket, sessionNumber) {
     else if (type === 'imageMessage') body = content.imageMessage?.caption || '';
     else if (type === 'videoMessage') body = content.videoMessage?.caption || '';
     else if (type === 'buttonsResponseMessage') body = content.buttonsResponseMessage?.selectedButtonId || '';
+    else if (type === 'templateButtonReplyMessage') body = content.templateButtonReplyMessage?.selectedId || '';
     else if (type === 'listResponseMessage') body = content.listResponseMessage?.singleSelectReply?.selectedRowId || '';
+    else if (type === 'interactiveResponseMessage') {
+      const paramsJson = content.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson;
+      try {
+        const params = JSON.parse(paramsJson || '{}');
+        body = String(params.id || params.row_id || params.rowId || params.selectedId || '');
+      } catch (_) {
+        body = '';
+      }
+    }
 
     if (!body || typeof body !== 'string') continue;
 
