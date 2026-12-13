@@ -285,7 +285,7 @@ async function sendMediaChoice(ctx, item) {
     } catch (legacyError) {
       console.error('[MUSIC] Interactive buttons unavailable:', legacyError.message);
       await socket.sendMessage(from, {
-        text: `${text}\\n\\nButtons are unavailable on this connection. Use:\\n.musicaudio ${token}\\n.musicdoc ${token}`
+        text: `${text}\n\nButtons are unavailable on this connection. Use:\n.musicaudio ${token}\n.musicdoc ${token}`
       }, { quoted: msg });
     }
   }
