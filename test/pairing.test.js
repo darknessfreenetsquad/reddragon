@@ -106,10 +106,11 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   socket.ev.emit('messages.upsert', {
     messages: [{ key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.menu' } }]
   });
-  await until(() => socket.sent.some(item => item.message.buttons?.length === 5));
-  const menuMessage = socket.sent.find(item => item.message.buttons?.length === 5).message;
-  assert.match(menuMessage.caption || menuMessage.text, /𝙍𝙀𝘿 𝙓𝙈𝘿/);
-  assert.equal(menuMessage.buttons[0].buttonId, '.alive');
+  await until(() => socket.sent.some(item => item.message.interactiveButtons?.length === 5));
+  const menuImage = socket.sent.find(item => item.message.image)?.message;
+  const menuButtons = socket.sent.find(item => item.message.interactiveButtons?.length === 5).message;
+  assert.match(menuImage.caption, /𝙍𝙀𝘿 𝙓𝙈𝘿/);
+  assert.equal(JSON.parse(menuButtons.interactiveButtons[0].buttonParamsJson).id, '.alive');
 
   socket.ev.emit('messages.upsert', {
     messages: [
