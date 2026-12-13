@@ -6,7 +6,8 @@ const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 const { sendQuickReplyButtons } = require('../lib/interactive-buttons');
 
 const CATEGORIES = [
-  { icon: '⬇️', name: 'Downloaders', commands: ['download', 'movie', 'movies', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'clip', 'vlipsy', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2'] },
+  { icon: '⬇️', name: 'Downloaders', commands: ['download', 'movie', 'movies', 'clip', 'vlipsy', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2'] },
+  { icon: '🌐', name: 'Social Media', commands: ['fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw'] },
   { icon: '🎵', name: 'Music & Audio', commands: ['play', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'lyrics'] },
   { icon: '🎬', name: 'Anime', commands: ['anime', 'waifu', 'crunchyroll'] },
   { icon: '🔧', name: 'Other Tools', commands: ['ssweb', 'tts', 'qr', 'nsfw', 'upload', 'blur'] },
