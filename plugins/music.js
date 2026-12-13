@@ -2,6 +2,7 @@
 
 const axios = require('axios');
 const { redDragon } = require('../lib/response-style');
+const { sendQuickReplyButtons } = require('../lib/interactive-buttons');
 
 const AUDIUS_API_BASE = process.env.AUDIUS_API_BASE || 'https://api.audius.co/v1';
 const SOUNDCLOUD_API_BASE = 'https://api.soundcloud.com';
@@ -248,47 +249,22 @@ function getRememberedMedia(token) {
 async function sendMediaChoice(ctx, item) {
   const { socket, from, msg, footer } = ctx;
   const token = rememberMedia(item);
-  const buttons = [
-    {
-      name: 'quick_reply',
-      buttonParamsJson: JSON.stringify({ display_text: 'MP3 AUDIO', id: `.musicaudio ${token}` })
-    },
-    {
-      name: 'quick_reply',
-      buttonParamsJson: JSON.stringify({ display_text: 'MP3 DOCUMENT', id: `.musicdoc ${token}` })
-    }
-  ];
-  const text = redDragon('MUSIC READY', [
-    `Provider: ${item.provider.toUpperCase()}`,
-    `Title: ${item.title}`,
-    `Artist: ${item.artist}`,
-    `Length: ${formatDuration(item.duration)}`,
-    'Choose how you want to receive this track.'
-  ], footer);
-
-  try {
-    await socket.sendMessage(from, {
-      text,
-      footer: 'RedDragon Music',
-      interactiveButtons: buttons
-    }, { quoted: msg });
-  } catch (nativeError) {
-    console.warn('[MUSIC] Native buttons unavailable; trying legacy buttons:', nativeError.message);
-    try {
-      await socket.sendMessage(from, {
-        text,
-        buttons: [
-          { buttonId: `.musicaudio ${token}`, buttonText: { displayText: 'MP3 AUDIO' }, type: 1 },
-          { buttonId: `.musicdoc ${token}`, buttonText: { displayText: 'MP3 DOCUMENT' }, type: 1 }
-        ]
-      }, { quoted: msg });
-    } catch (legacyError) {
-      console.error('[MUSIC] Interactive buttons unavailable:', legacyError.message);
-      await socket.sendMessage(from, {
-        text: `${text}\n\nButtons are unavailable on this connection. Use:\n.musicaudio ${token}\n.musicdoc ${token}`
-      }, { quoted: msg });
-    }
-  }
+  await sendQuickReplyButtons(socket, from, {
+    text: redDragon('MUSIC READY', [
+      `Provider: ${item.provider.toUpperCase()}`,
+      `Title: ${item.title}`,
+      `Artist: ${item.artist}`,
+      `Length: ${formatDuration(item.duration)}`,
+      'Choose how you want to receive this track.'
+    ], footer),
+    title: 'RED XMD MUSIC',
+    footer: 'RedDragon Music',
+    buttons: [
+      { label: 'MP3 AUDIO', id: `.musicaudio ${token}` },
+      { label: 'MP3 DOCUMENT', id: `.musicdoc ${token}` }
+    ],
+    quoted: msg
+  });
 }
 
 module.exports = {
