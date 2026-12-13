@@ -55,34 +55,45 @@ test('all five providers are registered and old YouTube aliases are absent', () 
   assert.deepEqual(plugin.PROVIDER_ORDER, ['audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic']);
 });
 
-test('.music sends MP3 documents without button payloads', async () => {
+test('.music offers MP3 audio and document actions for an Audius result', async () => {
   axios.get = async url => url.includes('/tracks/search')
     ? { data: { data: [track()] } }
     : { data: Buffer.from('fake-mp3-audio') };
-  const ctx = context('music');
-  await plugin.run(ctx);
-  const message = ctx.socket.sent.at(-1).message;
+  const search = context('music');
+  await plugin.run(search);
+  const choice = search.socket.sent.find(item => item.message.interactiveButtons)?.message;
+  assert.equal(choice.interactiveButtons.length, 2);
+  const documentAction = JSON.parse(choice.interactiveButtons[1].buttonParamsJson).id;
+  assert.match(documentAction, /^\.musicdoc /);
+  const token = documentAction.split(' ')[1];
+
+  const document = context('musicdoc', [token]);
+  await plugin.run(document);
+  const message = document.socket.sent.at(-1).message;
   assert.ok(Buffer.isBuffer(message.document));
   assert.equal(message.mimetype, 'audio/mpeg');
   assert.equal(message.fileName, 'Test-Song.mp3');
-  assert.equal(message.buttons, undefined);
 });
 
-test('.music falls back to Jamendo when Audius search has no result', async () => {
+test('.music offers the same format choices for Jamendo fallback results', async () => {
   process.env.JAMENDO_CLIENT_ID = 'jamendo-test';
-  let calls = [];
+  const calls = [];
   axios.get = async (url, options) => {
     calls.push({ url, options });
     if (url.includes('audius.co/v1/tracks/search')) return { data: { data: [] } };
     if (url.includes('api.jamendo.com')) return { data: { results: [{ id: 'jam-9', name: 'Jam Song', artist_name: 'Jam Artist', duration: 200, shareurl: 'https://www.jamendo.com/track/jam-9', audio: 'https://cdn.jamendo.test/jam.mp3', audiodownload_allowed: true }] } };
     return { data: Buffer.from('jamendo-audio') };
   };
-  const ctx = context('music');
-  await plugin.run(ctx);
-  const message = ctx.socket.sent.at(-1).message;
+  const search = context('music');
+  await plugin.run(search);
+  const choice = search.socket.sent.find(item => item.message.interactiveButtons)?.message;
+  assert.equal(choice.interactiveButtons.length, 2);
+  const documentAction = JSON.parse(choice.interactiveButtons[1].buttonParamsJson).id;
+  const document = context('musicdoc', [documentAction.split(' ')[1]]);
+  await plugin.run(document);
+  const message = document.socket.sent.at(-1).message;
   assert.ok(Buffer.isBuffer(message.document));
   assert.equal(message.fileName, 'Jam-Song.mp3');
-  assert.equal(message.buttons, undefined);
   assert.match(message.caption, /JAMENDO/);
   assert.match(message.caption, /Jam Song/);
   assert.ok(calls.some(call => call.url.includes('api.jamendo.com')));
