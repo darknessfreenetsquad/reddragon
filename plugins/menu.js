@@ -6,7 +6,7 @@ const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 
 const CATEGORIES = [
   { icon: '⬇️', name: 'Downloaders', commands: ['download', 'movie', 'movies', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'clip', 'vlipsy', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2'] },
-  { icon: '🎵', name: 'Music & Audio', commands: ['play', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'lyrics', 'omegamus', 'omegasearch', 'omegadoc', 'songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija'] },
+  { icon: '🎵', name: 'Music & Audio', commands: ['play', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'lyrics', 'songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija'] },
   { icon: '🎬', name: 'Anime', commands: ['anime', 'anime2', 'waifu', 'crunchyroll'] },
   { icon: '🔧', name: 'Other Tools', commands: ['ssweb', 'tts', 'qr', 'nsfw', 'upload', 'blur'] },
   { icon: '🖼️', name: 'Cards & Images', commands: ['welcome', 'goodbye', 'rank', 'quote', 'wanted', 'jail', 'ytcard', 'faketweet', 'fakeytcomment', 'resize', 'imgresize', 'fullpp', 'fullppgroup', 'groupfullpp'] },
@@ -73,24 +73,58 @@ module.exports = {
     const buttons = [
       { buttonId: `${prefix}alive`, buttonText: { displayText: 'ALIVE' }, type: 1 },
       { buttonId: `${prefix}ping`, buttonText: { displayText: 'PING' }, type: 1 },
-      { buttonId: `${prefix}music`, buttonText: { displayText: 'MUSIC FALLBACK' }, type: 1 },
+      { buttonId: `${prefix}play`, buttonText: { displayText: 'PLAY MUSIC' }, type: 1 },
       { buttonId: `${prefix}imagetheme`, buttonText: { displayText: 'IMAGE THEMES' }, type: 1 },
       { buttonId: `${prefix}rps rock`, buttonText: { displayText: 'RPS' }, type: 1 }
     ];
 
-    await socket.sendMessage(from, { react: { text: '🔴', key: msg.key } });
+    await socket.sendMessage(from, { react: { text: '🔴', key: msg.key } }).catch(() => {});
+    const userConfig = await getUserConfig?.() || {};
+    const buttonsEnabled = userConfig.MENU_BUTTONS_ENABLED !== false;
+
     try {
-      const userConfig = await getUserConfig?.() || {};
-      const buttonsEnabled = userConfig.MENU_BUTTONS_ENABLED !== false;
-      const menuMessage = {
+      await sendWithTimeout(socket, from, {
         image: { url: getImageUrl('menu') },
-        caption: `${menuText}\n🎨 Image Theme: ${theme}`,
-      };
-      if (buttonsEnabled) menuMessage.buttons = buttons;
-      await sendWithTimeout(socket, from, menuMessage, { quoted: msg });
+        caption: `${menuText}\\n🎨 Image Theme: ${theme}`
+      }, { quoted: msg });
     } catch (error) {
-      console.error('Menu buttons failed; sending text fallback:', error.message);
-      await sendWithTimeout(socket, from, { text: `${menuText}\n🎨 Image Theme: ${theme}` }, { quoted: msg });
+      console.warn('Menu image failed; continuing with text menu:', error.message);
+      await sendWithTimeout(socket, from, {
+        text: `${menuText}\\n🎨 Image Theme: ${theme}`
+      }, { quoted: msg });
+    }
+
+    if (!buttonsEnabled) return;
+
+    const nativeButtons = buttons.map(button => ({
+      name: 'quick_reply',
+      buttonParamsJson: JSON.stringify({
+        display_text: button.buttonText.displayText,
+        id: button.buttonId
+      })
+    }));
+
+    try {
+      await sendWithTimeout(socket, from, {
+        text: 'Choose a RedDragon action:',
+        title: 'RED XMD QUICK MENU',
+        footer: `RedDragon • ${theme}`,
+        interactiveButtons: nativeButtons
+      }, { quoted: msg });
+    } catch (nativeError) {
+      console.warn('Native-flow buttons unavailable; trying legacy buttons:', nativeError.message);
+      try {
+        await sendWithTimeout(socket, from, {
+          text: 'Choose a RedDragon action:',
+          footer: `RedDragon • ${theme}`,
+          buttons
+        }, { quoted: msg });
+      } catch (legacyError) {
+        console.error('Menu buttons unavailable; text commands remain active:', legacyError.message);
+        await sendWithTimeout(socket, from, {
+          text: 'Quick buttons are not supported by the current WhatsApp connection. Use the commands shown in the menu.'
+        }, { quoted: msg }).catch(() => {});
+      }
     }
   }
 };
