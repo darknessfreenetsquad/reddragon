@@ -3,6 +3,7 @@
 const { loadPlugins } = require('../plugin-loader');
 const { getHeader, getFooter } = require('../lib/theme');
 const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
+const { sendQuickReplyButtons } = require('../lib/interactive-buttons');
 
 const CATEGORIES = [
   { icon: '⬇️', name: 'Downloaders', commands: ['download', 'movie', 'movies', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'clip', 'vlipsy', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2'] },
@@ -96,35 +97,12 @@ module.exports = {
 
     if (!buttonsEnabled) return;
 
-    const nativeButtons = buttons.map(button => ({
-      name: 'quick_reply',
-      buttonParamsJson: JSON.stringify({
-        display_text: button.buttonText.displayText,
-        id: button.buttonId
-      })
-    }));
-
-    try {
-      await sendWithTimeout(socket, from, {
-        text: 'Choose a RedDragon action:',
-        title: 'RED XMD QUICK MENU',
-        footer: `RedDragon • ${theme}`,
-        interactiveButtons: nativeButtons
-      }, { quoted: msg });
-    } catch (nativeError) {
-      console.warn('Native-flow buttons unavailable; trying legacy buttons:', nativeError.message);
-      try {
-        await sendWithTimeout(socket, from, {
-          text: 'Choose a RedDragon action:',
-          footer: `RedDragon • ${theme}`,
-          buttons
-        }, { quoted: msg });
-      } catch (legacyError) {
-        console.error('Menu buttons unavailable; text commands remain active:', legacyError.message);
-        await sendWithTimeout(socket, from, {
-          text: 'Quick buttons are not supported by the current WhatsApp connection. Use the commands shown in the menu.'
-        }, { quoted: msg }).catch(() => {});
-      }
-    }
+    await sendQuickReplyButtons(socket, from, {
+      text: 'Choose a RedDragon action:',
+      title: 'RED XMD QUICK MENU',
+      footer: `RedDragon • ${theme}`,
+      buttons,
+      quoted: msg
+    });
   }
 };
