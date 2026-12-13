@@ -7,9 +7,17 @@ const plugin = require('../plugins/music');
 
 const originalGet = axios.get;
 const originalPost = axios.post;
+const originalDfsBase = process.env.DFS_API_BASE_URL;
+const originalDfsToken = process.env.DFS_API_TOKEN;
+process.env.DFS_API_BASE_URL = 'https://dfs.test';
+process.env.DFS_API_TOKEN = 'dfs-test-token';
 after(() => {
   axios.get = originalGet;
   axios.post = originalPost;
+  if (originalDfsBase === undefined) delete process.env.DFS_API_BASE_URL;
+  else process.env.DFS_API_BASE_URL = originalDfsBase;
+  if (originalDfsToken === undefined) delete process.env.DFS_API_TOKEN;
+  else process.env.DFS_API_TOKEN = originalDfsToken;
   for (const key of ['SOUNDCLOUD_CLIENT_ID', 'SOUNDCLOUD_CLIENT_SECRET', 'JAMENDO_CLIENT_ID', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'APPLE_MUSIC_DEVELOPER_TOKEN']) delete process.env[key];
 });
 
@@ -56,9 +64,11 @@ test('all five providers are registered and old YouTube aliases are absent', () 
 });
 
 test('.music offers MP3 audio and document actions for an Audius result', async () => {
-  axios.get = async url => url.includes('/tracks/search')
-    ? { data: { data: [track()] } }
-    : { data: Buffer.from('fake-mp3-audio') };
+  axios.get = async (url, options = {}) => {
+    if (url.endsWith('/api/v1/bot/music/search')) return { status: 200, data: { items: [{ provider: 'audius', id: 'track-123', title: 'Test Song', artist: 'Test Artist', duration: 187, url: 'https://audius.co/test-artist/test-song', mediaToken: 'audius-media-token', preview: false }], failures: [] } };
+    if (url.endsWith('/api/v1/bot/music/stream')) return { status: 200, data: Buffer.from('fake-mp3-audio') };
+    throw new Error(`Unexpected DFS request ${url} ${JSON.stringify(options.params || {})}`);
+  };
   const search = context('music');
   await plugin.run(search);
   const choice = search.socket.sent.find(item => item.message.interactiveButtons)?.message;
@@ -76,13 +86,12 @@ test('.music offers MP3 audio and document actions for an Audius result', async 
 });
 
 test('.music offers the same format choices for Jamendo fallback results', async () => {
-  process.env.JAMENDO_CLIENT_ID = 'jamendo-test';
   const calls = [];
   axios.get = async (url, options) => {
     calls.push({ url, options });
-    if (url.includes('audius.co/v1/tracks/search')) return { data: { data: [] } };
-    if (url.includes('api.jamendo.com')) return { data: { results: [{ id: 'jam-9', name: 'Jam Song', artist_name: 'Jam Artist', duration: 200, shareurl: 'https://www.jamendo.com/track/jam-9', audio: 'https://cdn.jamendo.test/jam.mp3', audiodownload_allowed: true }] } };
-    return { data: Buffer.from('jamendo-audio') };
+    if (url.endsWith('/api/v1/bot/music/search')) return { status: 200, data: { items: [{ provider: 'jamendo', id: 'jam-9', title: 'Jam Song', artist: 'Jam Artist', duration: 200, url: 'https://www.jamendo.com/track/jam-9', mediaToken: 'jamendo-media-token', preview: false }], failures: [] } };
+    if (url.endsWith('/api/v1/bot/music/stream')) return { status: 200, data: Buffer.from('jamendo-audio') };
+    throw new Error(`Unexpected DFS request ${url}`);
   };
   const search = context('music');
   await plugin.run(search);
@@ -96,31 +105,15 @@ test('.music offers the same format choices for Jamendo fallback results', async
   assert.equal(message.fileName, 'Jam-Song.mp3');
   assert.match(message.caption, /JAMENDO/);
   assert.match(message.caption, /Jam Song/);
-  assert.ok(calls.some(call => call.url.includes('api.jamendo.com')));
+  assert.ok(calls.some(call => call.url.endsWith('/api/v1/bot/music/search')));
 });
 
-test('Spotify uses its official API and returns the track link when no preview exists', async () => {
-  process.env.SPOTIFY_CLIENT_ID = 'spotify-client';
-  process.env.SPOTIFY_CLIENT_SECRET = 'spotify-secret';
-  axios.post = async (url, body, options) => {
-    assert.equal(url, 'https://accounts.spotify.com/api/token');
-    assert.match(options.headers.Authorization, /^Basic /);
-    return { data: { access_token: 'spotify-token' } };
-  };
+test('Spotify search result is returned by the DFS route when no preview exists', async () => {
   axios.get = async (url, options) => {
-    assert.equal(url, 'https://api.spotify.com/v1/search');
+    assert.equal(url, 'https://dfs.test/api/v1/bot/music/search');
     assert.equal(options.params.q, 'Spotify Song');
-    assert.equal(options.params.type, 'track');
-    assert.equal(options.headers.Authorization, 'Bearer spotify-token');
-    return { data: { tracks: { items: [{
-      id: 'sp-1',
-      name: 'Spotify Song',
-      artists: [{ name: 'Spotify Artist' }],
-      duration_ms: 180000,
-      external_urls: { spotify: 'https://open.spotify.com/track/sp-1' },
-      album: { images: [{ url: 'https://cdn.test/spotify-cover.jpg' }] },
-      preview_url: null
-    }] } } };
+    assert.equal(options.params.provider, 'spotify');
+    return { status: 200, data: { items: [{ provider: 'spotify', id: 'sp-1', title: 'Spotify Song', artist: 'Spotify Artist', duration: 180, url: 'https://open.spotify.com/track/sp-1', mediaToken: null, preview: false }], failures: [] } };
   };
   const ctx = context('spotify', ['Spotify', 'Song']);
   await plugin.run(ctx);

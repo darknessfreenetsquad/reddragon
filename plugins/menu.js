@@ -7,7 +7,7 @@ const { sendQuickReplyButtons } = require('../lib/interactive-buttons');
 
 const CATEGORIES = [
   { icon: '⬇️', name: 'Downloaders', commands: ['download', 'movie', 'movies', 'clip', 'vlipsy', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2'] },
-  { icon: '🌐', name: 'Social Media', commands: ['fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw'] },
+  { icon: '🌐', name: 'Social Media', commands: ['fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'pinterest', 'pin', 'reddit', 'rd'] },
   { icon: '🎵', name: 'Music & Audio', commands: ['play', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'lyrics'] },
   { icon: '🎬', name: 'Anime', commands: ['anime2', 'waifu'] },
   { icon: '🔧', name: 'Other Tools', commands: ['ssweb', 'tts', 'qr', 'nsfw', 'upload', 'blur'] },

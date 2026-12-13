@@ -8,7 +8,8 @@ const movie = require('../plugins/movie');
 const originalGet = axios.get;
 after(() => {
   axios.get = originalGet;
-  delete process.env.TMDB_API_KEY;
+  delete process.env.DFS_API_BASE_URL;
+  delete process.env.DFS_API_TOKEN;
 });
 
 function context(args = ['Dune']) {
@@ -20,23 +21,23 @@ function context(args = ['Dune']) {
   };
 }
 
-test('movie command gives a clear response when unconfigured', async () => {
-  delete process.env.TMDB_API_KEY;
-  const ctx = context();
+test('movie command explains server-side configuration without exposing a bot-side key', async () => {
+  const ctx = context([]);
   await movie.run(ctx);
-  assert.match(ctx.socket.sent[0].message.text, /TMDB_API_KEY/);
+  assert.match(ctx.socket.sent[0].message.text, /configured on the DFS API server/);
 });
 
-test('movie search uses a short API request and returns official title links', async () => {
-  process.env.TMDB_API_KEY = 'test-key';
+test('movie search uses the DFS route and returns official title links', async () => {
+  process.env.DFS_API_BASE_URL = 'https://dfs.test';
   let request;
   axios.get = async (url, options) => {
     request = { url, options };
-    return { data: { results: [{ id: 438631, title: 'Dune', release_date: '2021-10-22', vote_average: 8.1, overview: 'A desert adventure.' }] } };
+    return { status: 200, data: { results: [{ id: 438631, mediaType: 'movie', title: 'Dune', releaseDate: '2021-10-22', rating: 8.1, overview: 'A desert adventure.' }] } };
   };
-  const result = await movie.searchMovies('Dune', process.env.TMDB_API_KEY);
-  assert.equal(request.url, 'https://api.themoviedb.org/3/search/movie');
-  assert.equal(request.options.timeout, 8000);
+  const result = await movie.searchMovies('Dune');
+  assert.equal(request.url, 'https://dfs.test/api/v1/movies');
+  assert.equal(request.options.params.q, 'Dune');
+  assert.equal(request.options.headers.Authorization, undefined);
   assert.equal(result[0].id, 438631);
 
   const ctx = context();

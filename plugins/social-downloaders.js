@@ -1,6 +1,7 @@
 'use strict';
 
 const axios = require('axios');
+const dfsApi = require('../lib/dfs-api');
 const { redDragon } = require('../lib/response-style');
 
 const FACEBOOK_OMEGA_API = 'https://api.omegatech.app/api/download/Facebook';
@@ -214,7 +215,9 @@ const providers = {
     type: 'video',
     label: 'TikTok'
   },
-  twitter: { aliases: ['twitter', 'tw'], endpoint: 'https://api.siputzx.my.id/api/download/twitter', field: data => firstUrl(data?.result, data?.data, data), type: 'video', label: 'Twitter' }
+  twitter: { aliases: ['twitter', 'tw'], endpoint: 'https://api.siputzx.my.id/api/download/twitter', field: data => firstUrl(data?.result, data?.data, data), type: 'video', label: 'Twitter' },
+  pinterest: { aliases: ['pinterest', 'pin'], inspectionOnly: true, type: 'link', label: 'Pinterest' },
+  reddit: { aliases: ['reddit', 'rd'], inspectionOnly: true, type: 'link', label: 'Reddit' }
 };
 const aliases = Object.values(providers).flatMap(provider => provider.aliases);
 
@@ -244,6 +247,19 @@ module.exports = {
     }
     if (!/^https?:\/\//i.test(url)) {
       await socket.sendMessage(from, { text: redDragon('INVALID URL', ['Use a complete http or https link.'], footer) }, { quoted: msg });
+      return;
+    }
+    if (provider.inspectionOnly) {
+      try {
+        const { data } = await dfsApi.get('/api/v1/download/inspect', { url }, { protectedRoute: false });
+        await socket.sendMessage(from, { text: redDragon(`${provider.label.toUpperCase()} LINK`, [
+          `URL: ${data.canonicalUrl || url}`,
+          data.metadata?.message || 'Provider-authorized metadata is unavailable for this URL.',
+          data.mediaDownload?.message || 'Arbitrary public-URL media downloading is not available.'
+        ], footer) }, { quoted: msg });
+      } catch (error) {
+        await socket.sendMessage(from, { text: redDragon(`${provider.label.toUpperCase()} INSPECTION FAILED`, [error.message], footer) }, { quoted: msg });
+      }
       return;
     }
     await socket.sendMessage(from, { react: { text: '📥', key: msg.key } });

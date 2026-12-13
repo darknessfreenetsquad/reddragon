@@ -3,6 +3,7 @@
 const axios = require('axios');
 const { redDragon } = require('../lib/response-style');
 const { sendQuickReplyButtons } = require('../lib/interactive-buttons');
+const dfsApi = require('../lib/dfs-api');
 
 const AUDIUS_API_BASE = process.env.AUDIUS_API_BASE || 'https://api.audius.co/v1';
 const SOUNDCLOUD_API_BASE = 'https://api.soundcloud.com';
@@ -39,6 +40,7 @@ function result(provider, track, fields = {}) {
     duration: Number.isFinite(track.duration) ? track.duration : null,
     url: sourceUrl(provider, track, fields.url),
     audioUrl: fields.audioUrl || null,
+    mediaToken: fields.mediaToken || null,
     audioHeaders: fields.audioHeaders || {},
     preview: fields.preview === true,
     artwork: fields.artwork || track.artwork?.['480x480'] || track.image || track.album?.images?.[0]?.url || track.attributes?.artwork?.url || null
@@ -181,24 +183,22 @@ async function searchMusic(query, requestedProvider = '') {
 async function collectMusicResults(query, requestedProvider = '') {
   const phrase = String(query || '').trim();
   if (!phrase) throw new Error('Enter a song or artist name.');
-  const names = requestedProvider ? [requestedProvider] : PROVIDER_ORDER.filter(providerConfigured);
-  const failures = [];
-  const items = [];
-  const results = await Promise.all(names.map(async name => {
-    try {
-      return { name, item: await PROVIDERS[name](phrase), error: null };
-    } catch (error) {
-      return { name, item: null, error };
-    }
-  }));
-  for (const result of results) {
-    if (result.item) items.push(result.item);
-    if (result.error) failures.push(`${result.name}: ${result.error.message}`);
-  }
-  return { items, failures };
+  const provider = String(requestedProvider || '').toLowerCase();
+  if (provider && !PROVIDER_ORDER.includes(provider)) throw new Error('Unknown music provider.');
+  const { data } = await dfsApi.get('/api/v1/bot/music/search', { q: phrase, ...(provider ? { provider } : {}) });
+  return {
+    items: Array.isArray(data.items) ? data.items.map(item => ({ ...item, audioUrl: null, audioHeaders: {} })) : [],
+    failures: Array.isArray(data.failures) ? data.failures : []
+  };
 }
 
 async function downloadAudio(item) {
+  if (item.mediaToken) {
+    const response = await dfsApi.get('/api/v1/bot/music/stream', { token: item.mediaToken }, { responseType: 'arraybuffer' });
+    const buffer = Buffer.isBuffer(response.data) ? response.data : Buffer.from(response.data || []);
+    if (!buffer.length || buffer.length > MAX_AUDIO_BYTES) throw new Error('DFS API returned an invalid or oversized audio file.');
+    return buffer;
+  }
   if (!item.audioUrl) return null;
   const response = await axios.get(item.audioUrl, {
     timeout: 45000,
@@ -327,7 +327,7 @@ module.exports = {
 
       let linkItem = null;
       for (const item of search.items) {
-        if (!item.audioUrl) {
+        if (!item.mediaToken && !item.audioUrl) {
           linkItem ||= item;
           continue;
         }
