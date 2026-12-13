@@ -49,12 +49,16 @@ test('button toggle persists on and off states', async () => {
 test('menu includes buttons by default and omits them when disabled', async () => {
   const enabled = context();
   await menu.run(enabled);
-  const enabledMessage = enabled.socket.sent.find(message => message.image);
-  assert.ok(enabledMessage.buttons);
-  assert.ok(enabledMessage.buttons.length > 0);
+  const enabledImage = enabled.socket.sent.find(message => message.image);
+  const enabledButtons = enabled.socket.sent.find(message => message.interactiveButtons);
+  assert.ok(enabledImage);
+  assert.equal(enabledButtons.interactiveButtons.length, 5);
+  assert.deepEqual(enabledButtons.interactiveButtons.map(button => JSON.parse(button.buttonParamsJson).id), [
+    '.alive', '.ping', '.play', '.imagetheme', '.rps rock'
+  ]);
 
   const disabled = context({ initial: { MENU_BUTTONS_ENABLED: false } });
   await menu.run(disabled);
-  const disabledMessage = disabled.socket.sent.find(message => message.image);
-  assert.equal(Object.hasOwn(disabledMessage, 'buttons'), false);
+  assert.ok(disabled.socket.sent.some(message => message.image));
+  assert.equal(disabled.socket.sent.some(message => message.interactiveButtons), false);
 });
