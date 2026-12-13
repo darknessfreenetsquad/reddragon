@@ -19,9 +19,9 @@ test('Knightbot remains assigned only to the .song command', () => {
   assert.deepEqual(song.commands, ['song']);
 });
 
-test('Knightbot song command explains usage without making a network request', async () => {
+test('song command explains DFS usage without making a network request', async () => {
   const command = ctx('song');
   await song.run(command);
   assert.match(command.socket.sent[0].text, /Usage: .song/);
-  assert.match(command.socket.sent[0].text, /Knightbot API/);
+  assert.match(command.socket.sent[0].text, /DFS API/);
 });

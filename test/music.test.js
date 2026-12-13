@@ -37,24 +37,33 @@ function track(overrides = {}) {
   return { id: 'track-123', title: 'Test Song', user: { name: 'Test Artist' }, duration: 187, permalink: '/test-artist/test-song', ...overrides };
 }
 
-test('Audius search maps the public result and clickable source URL', async () => {
+test('music search uses the protected DFS route and never exposes raw media URLs', async () => {
   let request;
   axios.get = async (url, options) => {
     request = { url, options };
-    return { data: { data: [track()] } };
+    return { status: 200, data: { items: [{ provider: 'audius', id: 'track-123', title: 'Test Song', artist: 'Test Artist', duration: 187, url: 'https://audius.co/test-artist/test-song', mediaToken: 'short-lived-token', audioUrl: 'https://provider.test/raw.mp3' }], failures: [] } };
   };
-  const result = await plugin.searchAudius('test song');
-  assert.equal(request.url, 'https://api.audius.co/v1/tracks/search');
-  assert.deepEqual(request.options.params, { query: 'test song', limit: 1 });
-  assert.equal(result.url, 'https://audius.co/test-artist/test-song');
-  assert.equal(result.audioUrl, 'https://api.audius.co/v1/tracks/track-123/stream');
+  const result = await plugin.searchMusic('test song', 'audius');
+  assert.equal(request.url, 'https://dfs.test/api/v1/bot/music/search');
+  assert.deepEqual(request.options.params, { q: 'test song', provider: 'audius' });
+  assert.equal(request.options.headers.Authorization, 'Bearer dfs-test-token');
+  assert.equal(result.items[0].url, 'https://audius.co/test-artist/test-song');
+  assert.equal(result.items[0].mediaToken, 'short-lived-token');
+  assert.equal(result.items[0].audioUrl, null);
 });
 
-test('Audius search accepts the live track_id response field', async () => {
-  axios.get = async () => ({ data: { data: [{ track_id: 880254, title: 'Live Track', user: { name: 'Artist' } }] } });
-  const result = await plugin.searchAudius('live track');
-  assert.equal(result.id, '880254');
-  assert.equal(result.audioUrl, 'https://api.audius.co/v1/tracks/880254/stream');
+test('music stream downloads audio only through the protected DFS route', async () => {
+  let request;
+  axios.get = async (url, options) => {
+    request = { url, options };
+    return { status: 200, headers: { 'content-type': 'audio/mpeg' }, data: Buffer.from('fake-mp3-audio') };
+  };
+  const buffer = await plugin.downloadAudio({ mediaToken: 'short-lived-token' });
+  assert.equal(request.url, 'https://dfs.test/api/v1/bot/music/stream');
+  assert.deepEqual(request.options.params, { token: 'short-lived-token' });
+  assert.equal(request.options.headers.Authorization, 'Bearer dfs-test-token');
+  assert.ok(Buffer.isBuffer(buffer));
+  assert.equal(buffer.toString(), 'fake-mp3-audio');
 });
 
 test('all five providers are registered and old YouTube aliases are absent', () => {
@@ -123,11 +132,16 @@ test('Spotify search result is returned by the DFS route when no preview exists'
   assert.match(message.text, /https:\/\/open\.spotify\.com\/track\/sp-1/);
 });
 
-test('Apple Music maps an official preview when one is returned', async () => {
-  process.env.APPLE_MUSIC_DEVELOPER_TOKEN = 'apple-token';
-  axios.get = async () => ({ data: { results: { songs: { data: [{ id: 'apple-1', attributes: { name: 'Apple Song', artistName: 'Apple Artist', url: 'https://music.apple.com/us/song/apple-1', previews: [{ url: 'https://cdn.apple.test/preview.m4a' }], artwork: { url: 'https://cdn.apple.test/{w}x{h}.jpg' } } }] } } } });
-  const result = await plugin.searchAppleMusic('apple song');
-  assert.equal(result.preview, true);
-  assert.equal(result.audioUrl, 'https://cdn.apple.test/preview.m4a');
-  assert.equal(result.url, 'https://music.apple.com/us/song/apple-1');
+test('Apple Music command uses the DFS provider route rather than calling Apple directly', async () => {
+  let request;
+  axios.get = async (url, options = {}) => {
+    request = { url, options };
+    return { status: 200, data: { items: [{ provider: 'applemusic', id: 'apple-1', title: 'Apple Song', artist: 'Apple Artist', url: 'https://music.apple.com/us/song/apple-1', mediaToken: null }], failures: [] } };
+  };
+  const command = context('applemusic', ['Apple', 'Song']);
+  await plugin.run(command);
+  assert.equal(request.url, 'https://dfs.test/api/v1/bot/music/search');
+  assert.equal(request.options.params.provider, 'applemusic');
+  assert.equal(request.options.headers.Authorization, 'Bearer dfs-test-token');
+  assert.match(command.socket.sent.at(-1).message.text, /Apple Song/);
 });

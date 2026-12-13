@@ -7,12 +7,24 @@ const { redDragon } = require('../lib/response-style');
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 
 async function searchImages(query, count = 5) {
-  const { data } = await dfsApi.get('/api/v1/bot/images/search', { q: query, count: Math.min(10, count) });
-  return (Array.isArray(data.results) ? data.results : []).slice(0, count);
+  try {
+    const { data } = await dfsApi.get('/api/v1/bot/images/search', { q: query, count: Math.min(10, count) });
+    const results = (Array.isArray(data.results) ? data.results : []).slice(0, count);
+    if (results.length) return { source: data.source || 'Google Custom Search JSON API', results };
+  } catch (error) {
+    if (!['GOOGLE_IMAGE_SEARCH_NOT_CONFIGURED', 'GOOGLE_IMAGE_SEARCH_FAILED', 'BOT_API_NOT_CONFIGURED'].includes(error.code) && error.status !== 503 && error.status !== 502) throw error;
+  }
+
+  const { data } = await dfsApi.get('/api/v1/images/search', { q: query }, { protectedRoute: false });
+  return {
+    source: data.source || 'Wikimedia Commons',
+    results: (Array.isArray(data.results) ? data.results : []).slice(0, count)
+  };
 }
 
 module.exports = {
   commands: ['img'],
+  searchImages,
   async run(ctx) {
     const { socket, from, msg, args, footer } = ctx;
     const input = Array.isArray(args) ? [...args] : String(args || '').split(/\s+/).filter(Boolean);
@@ -23,13 +35,13 @@ module.exports = {
       return;
     }
     if (!query) {
-      await socket.sendMessage(from, { text: redDragon('GOOGLE IMAGE SEARCH', ['Usage: .img <search query> <number 1-10>', 'Example: .img anime wallpapers 5'], footer) }, { quoted: msg });
+      await socket.sendMessage(from, { text: redDragon('IMAGE SEARCH', ['Usage: .img <search query> <number 1-10>', 'Google Images is used only when its API is configured; otherwise results come from Wikimedia Commons.'], footer) }, { quoted: msg });
       return;
     }
-    await socket.sendMessage(from, { react: { text: '🔎', key: msg.key } });
+    await socket.sendMessage(from, { react: { text: '🔎', key: msg.key } }).catch(() => {});
     try {
-      const results = await searchImages(query, count);
-      if (!results.length) throw new Error('No Google Images results were returned.');
+      const { source, results } = await searchImages(query, count);
+      if (!results.length) throw new Error(`${source} returned no image results.`);
       let sent = 0;
       for (const result of results) {
         try {
@@ -37,12 +49,17 @@ module.exports = {
           const buffer = Buffer.from(response.data || []);
           const mime = String(response.headers?.['content-type'] || '').split(';')[0].trim().toLowerCase();
           if (!buffer.length || !mime.startsWith('image/')) continue;
-          const caption = sent === 0 ? redDragon('GOOGLE IMAGES', ['Search: ' + query.slice(0, 180), `Result: ${result.title}`, `Source: ${result.sourceUrl}`], footer) : undefined;
+          const caption = sent === 0 ? redDragon('IMAGE SEARCH', [
+            `Search: ${query.slice(0, 180)}`,
+            `Provider: ${source}`,
+            `Result: ${result.title || 'Untitled image'}`,
+            result.sourceUrl ? `Source: ${result.sourceUrl}` : ''
+          ], footer) : undefined;
           await socket.sendMessage(from, { image: buffer, caption }, { quoted: msg });
           sent += 1;
         } catch (error) { console.warn('[IMG] Image fetch failed:', error.message); }
       }
-      if (!sent) throw new Error('Google found results, but none could be fetched as an image.');
+      if (!sent) throw new Error(`${source} returned results, but none could be fetched as an image.`);
     } catch (error) {
       await socket.sendMessage(from, { text: redDragon('IMAGE SEARCH FAILED', [error.message], footer) }, { quoted: msg });
     }

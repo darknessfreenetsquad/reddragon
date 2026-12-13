@@ -6,11 +6,10 @@ const path = require('path');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const ffmpegPath = require('ffmpeg-static');
-const axios = require('axios');
-const FormData = require('form-data');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const { redDragon, cleanFileName } = require('../lib/response-style');
 const { toSticker: convertToSticker } = require('../lib/sticker');
+const dfsApi = require('../lib/dfs-api');
 
 const runFile = promisify(execFile);
 
@@ -81,16 +80,9 @@ async function toSticker(media) {
 }
 
 async function uploadToUrl(media) {
-  const form = new FormData();
-  form.append('reqtype', 'fileupload');
-  form.append('fileToUpload', media.buffer, { filename: cleanFileName(media.fileName), contentType: media.mime });
-  const { data } = await axios.post(process.env.MEDIA_UPLOAD_URL || 'https://catbox.moe/user/api.php', form, {
-    timeout: 60000,
-    headers: form.getHeaders(),
-    maxBodyLength: 20 * 1024 * 1024
-  });
-  const url = String(data || '').trim();
-  if (!/^https:\/\//i.test(url)) throw new Error('The media host did not return a public URL.');
+  const { data } = await dfsApi.postBuffer('/api/v1/bot/upload', media.buffer, cleanFileName(media.fileName), media.mime);
+  const url = String(data?.url || '').trim();
+  if (!data?.success || !/^https:\/\//i.test(url)) throw new Error('DFS API did not return a public HTTPS URL.');
   return url;
 }
 

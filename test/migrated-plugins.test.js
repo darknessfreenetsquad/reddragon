@@ -6,195 +6,187 @@ const axios = require('axios');
 const games = require('../plugins/games');
 const social = require('../plugins/social-downloaders');
 const universal = require('../plugins/download');
+const ytv1 = require('../plugins/ytv1');
+const ytv2 = require('../plugins/ytv2');
+const youtubeInspect = require('../plugins/youtube-inspect');
+const ytsearch = require('../plugins/ytsearch');
 const play = require('../plugins/play');
 const song = require('../plugins/song-knightbot');
+const img = require('../plugins/img');
+const converter = require('../plugins/converter');
 const { loadPlugins } = require('../plugin-loader');
 
 const originalGet = axios.get;
 const originalPost = axios.post;
+const originalDfsBase = process.env.DFS_API_BASE_URL;
+const originalDfsToken = process.env.DFS_API_TOKEN;
+process.env.DFS_API_BASE_URL = 'https://dfs.test';
+process.env.DFS_API_TOKEN = 'dfs-test-token';
 after(() => {
   axios.get = originalGet;
   axios.post = originalPost;
+  if (originalDfsBase === undefined) delete process.env.DFS_API_BASE_URL;
+  else process.env.DFS_API_BASE_URL = originalDfsBase;
+  if (originalDfsToken === undefined) delete process.env.DFS_API_TOKEN;
+  else process.env.DFS_API_TOKEN = originalDfsToken;
 });
 
 function ctx(command, args = []) {
   let userConfig = {};
   return {
-    socket: { sent: [], async sendMessage(to, message) { this.sent.push(message); } },
-    from: '12345678901@s.whatsapp.net', msg: { key: { remoteJid: '12345678901@s.whatsapp.net' } },
+    socket: { sent: [], async sendMessage(to, message, options) { this.sent.push(message); } },
+    from: '12345678901@s.whatsapp.net',
+    msg: { key: { remoteJid: '12345678901@s.whatsapp.net' } },
     command, args, prefix: '.', footer: '© Red Dragon DFS', botName: 'Red Mini', ownerNumber: 'Not configured', getUptime: () => 12,
     async getUserConfig() { return userConfig; },
     async setUserConfig(next) { userConfig = next; }
   };
 }
 
-test('plugin loader exposes migrated non-menu commands', () => {
-  const registry = loadPlugins();
-  for (const command of ['play', 'song', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'anime2', 'ytvideo', 'ytaudio', 'add', 'kick', 'kickall', 'groupstatus', 'tgstickers', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel', 'vv', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'update', 'statusview', 'download', 'movie', 'movies', 'truth', 'dare', 'rps', 'facebook', 'instagram', 'tiktok', 'twitter', 'pinterest', 'reddit', 'imagetheme', 'setimage']) {
-    assert.ok(registry.has(command), command);
-  }
-  for (const command of ['video', 'ytmp3', 'ytmp4', 'ytmpdoc', 'yta', 'ytv', 'play3', 'song2']) {
-    assert.equal(registry.has(command), false, `${command} should be removed`);
-  }
-  assert.ok(registry.has('menu'), 'existing menu plugin remains available');
-});
-
-test('games use compact RedDragon formatting and validate rps', async () => {
-  const truth = ctx('truth'); await games.run(truth);
-  assert.match(truth.socket.sent[0].text, /𝙍𝙀𝘿 𝙓𝙈𝘿/);
-  const rps = ctx('rps', ['invalid']); await games.run(rps);
-  assert.match(rps.socket.sent[0].text, /Choose: rock/);
-});
-
-test('every registered plugin command alias has a safe local smoke path', async () => {
-  const registry = loadPlugins();
-  for (const command of registry.keys()) {
-    const commandContext = ctx(command);
-    if (['trending', 'audiomacktrending'].includes(command)) commandContext.skipNetwork = true;
-    await registry.get(command).run(commandContext);
-    assert.ok(commandContext.socket.sent.length > 0, `${command} produced no response`);
-  }
-});
-
-test('social and universal downloader plugins validate URLs and send API media', async () => {
-  axios.post = async (url, body) => {
-    assert.match(url, /api\.omegatech\.app\/api\/download\/Facebook/);
-    assert.equal(body.action, 'resolve');
-    return { data: { directUrl: 'https://cdn.test/facebook.mp4' } };
-  };
-  axios.get = async (url, options = {}) => {
-    if (options.responseType === 'arraybuffer') {
-      return { data: Buffer.from('mock-video'), headers: { 'content-type': 'video/mp4' } };
-    }
-    return url.includes('/api/download/facebook')
-      ? { data: { success: true, data: { directUrl: 'https://cdn.test/social.mp4' } } }
-      : url.includes('omegatech')
-        ? { data: { success: true, result: { video: [{ url: 'https://cdn.test/all.mp4' }] } } }
-        : { data: { result: { hd: 'https://cdn.test/social.mp4' } } };
-  };
-  const socialCtx = ctx('facebook', ['https://facebook.com/test']); await social.run(socialCtx);
-  assert.deepEqual(socialCtx.socket.sent.at(-1).video, Buffer.from('mock-video'));
-  assert.equal(socialCtx.socket.sent.at(-1).mimetype, 'video/mp4');
-  assert.match(socialCtx.socket.sent.at(-1).caption, /𝙍𝙀𝘿 𝙓𝙈𝘿/);
-  const universalCtx = ctx('download', ['https://example.com/test']); await universal.run(universalCtx);
-  assert.deepEqual(universalCtx.socket.sent.at(-1).document, Buffer.from('mock-video'));
-  assert.equal(universalCtx.socket.sent.at(-1).mimetype, 'video/mp4');
-});
-
-test('downloaders reject empty, oversized, HTML, and JSON provider responses', () => {
-  const validators = [universal.validateMediaResponse, social.validateMediaResponse];
-  for (const validate of validators) {
-    assert.deepEqual(validate({ data: Buffer.from('media'), headers: { 'content-type': 'video/mp4; charset=binary' } }), {
-      buffer: Buffer.from('media'),
-      mime: 'video/mp4'
-    });
-    assert.throws(() => validate({ data: Buffer.alloc(0), headers: {} }), /empty file/);
-    assert.throws(() => validate({ data: Buffer.alloc(6), headers: {} }, 5), /exceeds the size limit/);
-    assert.throws(() => validate({ data: Buffer.from('<html>error</html>'), headers: { 'content-type': 'text/html' } }), /error page/);
-    assert.throws(() => validate({ data: Buffer.from('{}'), headers: { 'content-type': 'application/json; charset=utf-8' } }), /error page/);
-  }
-});
-
-test('Facebook downloader maps Omegatech data.directUrl responses', async () => {
-  axios.post = async (url, body) => {
-    assert.match(url, /api\.omegatech\.app\/api\/download\/Facebook/);
-    assert.deepEqual(body, { action: 'resolve', url: 'https://facebook.com/new-format', quality: 'hd' });
-    return { data: { directUrl: 'https://cdn.test/omegatech.mp4' } };
-  };
-  axios.get = async (url, options) => {
-    if (options?.responseType === 'arraybuffer') {
-      return { data: Buffer.from('mock-facebook'), headers: { 'content-type': 'video/mp4' } };
-    }
-    assert.match(url, /api\.omegatech\.app\/api\/download\/facebook/);
-    assert.deepEqual(options.params, { action: 'download', url: 'https://facebook.com/new-format' });
-    assert.equal(options.timeout, 15000);
-    return { data: { success: true, data: { videoId: '123', quality: 'hd', directUrl: 'https://cdn.test/omegatech.mp4' } } };
-  };
-  const socialCtx = ctx('facebook', ['https://facebook.com/new-format']);
-  await social.run(socialCtx);
-  assert.deepEqual(socialCtx.socket.sent.at(-1).video, Buffer.from('mock-facebook'));
-});
-
-test('Facebook downloader resolves share links before provider lookup', async () => {
-  const shareUrl = 'https://www.facebook.com/share/r/example/?mibextid=test';
-  const canonicalUrl = 'https://www.facebook.com/example/posts/123456789/';
-  axios.post = async (url, body) => {
-    assert.equal(body.url, canonicalUrl);
-    throw new Error('OmegaTech cannot parse this post');
-  };
-  axios.get = async (url, options = {}) => {
-    if (url === shareUrl) {
-      return { data: `<meta property="og:url" content="${canonicalUrl}">` };
-    }
-    if (url.includes('nexray.eu.cc')) {
-      assert.equal(options.params.url, canonicalUrl);
-      return { data: { result: { data: [{ type: 'video', url: 'https://cdn.test/share.mp4' }] } } };
-    }
-    if (options.responseType === 'arraybuffer') {
-      return { data: Buffer.from('mock-share'), headers: { 'content-type': 'video/mp4' } };
-    }
-    throw new Error(`Unexpected URL: ${url}`);
-  };
-  const socialCtx = ctx('facebook', [shareUrl]);
-  await social.run(socialCtx);
-  assert.deepEqual(socialCtx.socket.sent.at(-1).video, Buffer.from('mock-share'));
-});
-
-test('Facebook downloader falls back to an MP4 document when video upload fails', async () => {
-  axios.post = async () => ({ data: { directUrl: 'https://cdn.test/facebook-upload.mp4' } });
-  axios.get = async (url, options = {}) => {
-    assert.equal(options.responseType, 'arraybuffer');
-    return { data: Buffer.from('mock-upload-fallback'), headers: { 'content-type': 'video/mp4' } };
-  };
-  const socialCtx = ctx('facebook', ['https://facebook.com/direct']);
-  socialCtx.socket.sendMessage = async function(to, message) {
-    if (message.video) throw new Error('Media upload failed on all hosts');
-    this.sent.push(message);
-  };
-  await social.run(socialCtx);
-  assert.deepEqual(socialCtx.socket.sent.at(-1).document, Buffer.from('mock-upload-fallback'));
-  assert.equal(socialCtx.socket.sent.at(-1).fileName, 'facebook-download.mp4');
-});
-
-test('XLICON play reports missing queries without making a request', async () => {
-  const missing = ctx('play');
-  await play.run(missing);
-  assert.match(missing.socket.sent.at(-1).text, /Usage: .play/);
-  assert.match(missing.socket.sent.at(-1).text, /XLICON/);
-});
-
-test('XLICON play uses its own YouTube search and MP3 endpoints', async () => {
+function mockGet(resolver) {
   const calls = [];
   axios.get = async (url, options = {}) => {
     calls.push({ url, options });
-    if (url.endsWith('/search/yts2')) {
-      assert.deepEqual(options.params, { search: 'Faded Alan Walker' });
-      return { status: 200, data: { status: true, data: { results: [
-        { title: 'Faded', videoId: 'ABCDEFGHIJK', url: 'https://www.youtube.com/watch?v=ABCDEFGHIJK' }
-      ] } } };
-    }
-    if (url.endsWith('/download/ytmp3')) {
-      assert.deepEqual(options.params, { url: 'https://www.youtube.com/watch?v=ABCDEFGHIJK' });
-      return { status: 200, data: { status: true, data: { title: 'Faded', downloadUrl: 'https://cdn.test/faded.mp3' } } };
-    }
-    if (options.responseType === 'arraybuffer') {
-      return { status: 200, data: Buffer.from('mock-mp3'), headers: { 'content-type': 'audio/mpeg' } };
-    }
-    throw new Error('Unexpected XLICON request: ' + url);
+    const result = resolver(url, options);
+    return { status: 200, headers: {}, ...result };
   };
+  return calls;
+}
 
-  const command = ctx('play', ['Faded', 'Alan', 'Walker']);
-  await play.run(command);
-  const sent = command.socket.sent.at(-1);
-  assert.deepEqual(sent.document, Buffer.from('mock-mp3'));
-  assert.equal(sent.mimetype, 'audio/mpeg');
-  assert.match(sent.caption, /Provider: XLICON API/);
-  assert.equal(calls.length, 3);
+function inspection(platform) {
+  return { success: true, platform, canonicalUrl: `https://${platform}.test/clip`, title: 'Sample title', metadata: { available: true }, mediaDownload: { available: false, message: 'No authorized media-download provider is configured.' } };
+}
+
+test('plugin loader exposes existing bot commands and social aliases without legacy removals', () => {
+  const registry = loadPlugins();
+  for (const command of ['play', 'song', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'anime2', 'ytvideo', 'ytaudio', 'ytv1', 'ytv2', 'add', 'kick', 'kickall', 'groupstatus', 'tgstickers', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel', 'vv', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'update', 'statusview', 'download', 'movie', 'movies', 'truth', 'dare', 'rps', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'pinterest', 'pin', 'reddit', 'rd', 'imagetheme', 'setimage']) {
+    assert.ok(registry.has(command), command);
+  }
+  for (const command of ['video', 'ytmp3', 'ytmp4', 'ytmpdoc', 'yta', 'ytv', 'play3', 'song2']) assert.equal(registry.has(command), false, `${command} should be absent`);
+  assert.ok(registry.has('menu'), 'existing menu plugin remains available');
 });
 
-test('song command remains on the Knightbot plugin and has its own command alias', async () => {
-  assert.deepEqual(song.commands, ['song']);
-  const command = ctx('song');
-  await song.run(command);
-  assert.match(command.socket.sent.at(-1).text, /Knightbot API/);
+test('games keep compact formatting and validate RPS input', async () => {
+  const truth = ctx('truth'); await games.run(truth);
+  assert.match(truth.socket.sent[0].text, /𝙍𝙀𝘿 𝙓𝙈𝘿/);
+  const rps = ctx('rps', ['invalid']); await games.run(rps);
+  assert.match(rps.socket.sent.at(-1).text, /Choose: rock/);
+});
+
+test('every registered plugin command has a safe local usage response', async () => {
+  const registry = loadPlugins();
+  const get = axios.get;
+  axios.get = async () => ({ status: 503, data: { success: false, error: 'Offline in usage test.' } });
+  try {
+    for (const command of registry.keys()) {
+      const commandContext = ctx(command);
+      await registry.get(command).run(commandContext);
+      assert.ok(commandContext.socket.sent.length > 0, `${command} produced no response`);
+    }
+  } finally {
+    axios.get = get;
+  }
+});
+
+test('social aliases and universal download use only the public DFS inspection route', async () => {
+  const calls = mockGet(url => {
+    assert.equal(url, 'https://dfs.test/api/v1/download/inspect');
+    return { data: inspection('facebook') };
+  });
+  assert.deepEqual(social.commands, ['fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'pinterest', 'pin', 'reddit', 'rd']);
+  const command = ctx('facebook', ['https://www.facebook.com/watch?v=1']);
+  await social.run(command);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.params.url, 'https://www.facebook.com/watch?v=1');
+  assert.match(command.socket.sent.at(-1).text, /LINK INSPECTION/);
+  assert.match(command.socket.sent.at(-1).text, /No authorized media-download provider/);
+  assert.doesNotMatch(command.socket.sent.at(-1).text, /download complete/i);
+
+  const universalContext = ctx('download', ['https://www.facebook.com/watch?v=1']);
+  await universal.run(universalContext);
+  assert.equal(calls.length, 2);
+  assert.match(universalContext.socket.sent.at(-1).text, /LINK INSPECTION/);
+});
+
+test('social plugin rejects a URL belonging to a different platform', async () => {
+  mockGet(() => ({ data: inspection('facebook') }));
+  const command = ctx('instagram', ['https://www.instagram.com/reel/example/']);
+  await social.run(command);
+  assert.match(command.socket.sent.at(-1).text, /INSPECTION FAILED/);
+  assert.match(command.socket.sent.at(-1).text, /not instagram/i);
+});
+
+test('YouTube command aliases call DFS inspection and never emit video media', async () => {
+  const calls = mockGet(() => ({ data: inspection('youtube') }));
+  for (const [plugin, commandName] of [[ytv1, 'ytv1'], [ytv2, 'ytv2'], [youtubeInspect, 'ytvideo'], [youtubeInspect, 'ytaudio']]) {
+    const command = ctx(commandName, ['https://youtu.be/abcdefghijk']);
+    await plugin.run(command);
+    const text = command.socket.sent.at(-1).text;
+    assert.match(text, /INFO|INSPECTION/);
+    assert.match(text, /No authorized media-download provider|documented API/);
+  }
+  assert.equal(calls.length, 4);
+  assert.ok(calls.every(call => call.url.endsWith('/api/v1/download/inspect')));
+});
+
+test('.ytsearch uses the protected YouTube Data API metadata route', async () => {
+  const calls = mockGet(url => {
+    assert.equal(url, 'https://dfs.test/api/v1/bot/youtube/search');
+    return { data: { success: true, results: [{ title: 'Search Result', author: { name: 'Test Channel' }, url: 'https://youtube.test/watch?v=1', thumbnail: 'https://youtube.test/thumb.jpg' }] } };
+  });
+  const command = ctx('ytsearch', ['South', 'African', 'jazz']);
+  await ytsearch.run(command);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.params.q, 'South African jazz');
+  assert.equal(calls[0].options.headers.Authorization, 'Bearer dfs-test-token');
+  assert.match(command.socket.sent.at(-1).caption, /media downloads are unavailable/i);
+});
+
+test('.play and .song use the protected DFS music search route', async () => {
+  const calls = mockGet(url => {
+    assert.equal(url, 'https://dfs.test/api/v1/bot/music/search');
+    return { data: { success: true, items: [{ provider: 'audius', title: 'Test Song', artist: 'Test Artist', duration: 180, url: 'https://audius.co/artist/song', mediaToken: 'short-lived-token' }], failures: [] } };
+  });
+  for (const [plugin, commandName] of [[play, 'play'], [song, 'song']]) {
+    const command = ctx(commandName, ['Test', 'Song']);
+    await plugin.run(command);
+    assert.ok(command.socket.sent.some(message => message.interactiveButtons));
+  }
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(call => call.options.params.provider === 'audius'));
+  assert.ok(calls.every(call => call.options.headers.Authorization === 'Bearer dfs-test-token'));
+});
+
+test('.img uses Google CSE through DFS and labels Wikimedia fallback accurately', async () => {
+  const calls = [];
+  axios.get = async (url, options = {}) => {
+    calls.push({ url, options });
+    if (url.endsWith('/api/v1/bot/images/search')) {
+      return { status: 503, data: { code: 'GOOGLE_IMAGE_SEARCH_NOT_CONFIGURED', error: 'not configured' } };
+    }
+    if (url.endsWith('/api/v1/images/search')) {
+      return { status: 200, data: { success: true, source: 'Wikimedia Commons', results: [{ title: 'Nature', imageUrl: 'https://commons.test/nature.jpg', sourceUrl: 'https://commons.test/file' }] } };
+    }
+    throw new Error(`Unexpected request ${url}`);
+  };
+  const result = await img.searchImages('nature', 1);
+  assert.equal(result.source, 'Wikimedia Commons');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].options.headers.Authorization, 'Bearer dfs-test-token');
+  assert.equal(calls[1].options.headers.Authorization, undefined);
+});
+
+test('converter upload posts binary bytes to the protected DFS upload route', async () => {
+  let request;
+  axios.post = async (url, data, options) => {
+    request = { url, data, options };
+    return { status: 200, data: { success: true, url: 'https://files.test/upload.bin', source: 'Catbox' } };
+  };
+  const media = { buffer: Buffer.from('media-bytes'), fileName: 'upload.bin', mime: 'application/octet-stream' };
+  const url = await converter.uploadToUrl(media);
+  assert.equal(url, 'https://files.test/upload.bin');
+  assert.equal(request.url, 'https://dfs.test/api/v1/bot/upload');
+  assert.deepEqual(request.data, media.buffer);
+  assert.equal(request.options.headers.Authorization, 'Bearer dfs-test-token');
+  assert.equal(request.options.headers['X-File-Mime'], media.mime);
 });
