@@ -54,7 +54,6 @@ Supabase remains supported for operators who need shared persistence across inst
 
 - `.song <title or YouTube URL>` uses the Knightbot audio API. Knightbot is reserved for this command.
 - `.play <title or YouTube URL>` uses XLICON's YouTube search and MP3 download endpoints.
-- `.omegamus <title>` searches Omegatech; `.omegadoc <title or result number>` downloads through XLICON.
 - `.music <song or artist>` searches Audius, SoundCloud, Jamendo, Spotify, and Apple Music. Spotify and Apple Music use their official catalog APIs and return an official link or preview when available.
 
 Keep provider credentials in the panel environment, never in GitHub. Hosted media links can expire quickly, so the bot downloads and sends them immediately.
@@ -73,9 +72,7 @@ Automatic status viewing is enabled by default. The owner can run `.statusview` 
 
 Movie search is available with `.movie <title>` or `.movies <title>` when `TMDB_API_KEY` is configured. Searches run in a bounded background queue with short timeouts and five-minute caching, so they do not block other commands. Results include official TMDB title pages; the bot does not download large or unauthorized movie files.
 
-The safe Omegatech commands are `.songsearch <lyrics or song>`, `.trending`, `.ceenaija <song or artist>`, `.anime <title>`, `.ytdl <YouTube URL>` for metadata, `.ytvideo <YouTube URL>`, and `.ytaudio <YouTube URL>`. `.play <song or artist>` searches YouTube through the lightweight Axios/Cheerio adapter in `lib/youtube-search.js`, selects the first video result, and requests an MP3 from the Keith download endpoint; the returned temporary URL is sent as an MPEG audio file and is never stored. Music commands send audio directly without button payloads. Missing queries, empty search results, provider failures, and download failures are returned using the compact Red Dragon text layout. These commands use short request timeouts and display official/source links where available. YouTube video delivery is capped at 50 MB and prefers an available format under that limit. `.fb` and `.facebook` also support the Omegatech `data.directUrl` response with the existing provider as fallback.
 
-The bot does not expose the Omegatech Netflix token generator or external VIP reaction queue. The supplied AI-song status endpoint and Akinator start endpoint are also not registered because their creation/answer continuation requests were not provided; registering incomplete commands would leave users with broken flows. Configure `OMEGATECH_API_BASE` or `FACEBOOK_API_ENDPOINT` only when using an authorized provider endpoint.
 
 Image themes are stored in [`image-themes.json`](image-themes.json). The owner can run `.imagetheme` to list them or `.imagetheme <name>` to switch the artwork used for menu, ping, welcome, and alive responses. Image theme selection is the only theme system; outgoing text and media captions use the fixed compact RedDragon formatter.
 
@@ -90,3 +87,6 @@ Image themes are stored in [`image-themes.json`](image-themes.json). The owner c
 ## Verification
 
 Run `npm run check` and `npm test`. The tests cover HTML parsing, pairing and reconnect routes, local/Supabase auth persistence, plugins, command smoke paths, and response formatting.
+
+
+Omega/Omegatech plugins and commands have been removed. Music, song search, anime, and downloader features must use verified RedDragon/DFS integrations before being advertised as active.
