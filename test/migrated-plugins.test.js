@@ -6,7 +6,6 @@ const axios = require('axios');
 const games = require('../plugins/games');
 const social = require('../plugins/social-downloaders');
 const universal = require('../plugins/download');
-const omega = require('../plugins/omega');
 const play = require('../plugins/play');
 const song = require('../plugins/song-knightbot');
 const { loadPlugins } = require('../plugin-loader');
@@ -157,36 +156,6 @@ test('Facebook downloader falls back to an MP4 document when video upload fails'
   assert.equal(socialCtx.socket.sent.at(-1).fileName, 'facebook-download.mp4');
 });
 
-test('Omegatech commands map search, trending, anime, and YouTube metadata safely', async () => {
-  axios.get = async (url, options) => {
-    assert.equal(options.timeout, 15000);
-    if (url.includes('searchthatsong')) return { data: { success: true, data: { song: 'Unethical', artist: 'Faouzia', relevantChunk: 'Isn\'t it a bit unethical?', youtubeUrl: 'https://youtube.com/watch?v=test' } } };
-    if (url.includes('audiomack')) return { data: { success: true, data: { count: 1, items: [{ title: 'Somebody', artist: 'Trei', pageUrl: 'https://audiomack.com/trei/song/somebody' }] } } };
-    if (url.includes('Crunchyroll')) return { data: { success: true, data: { query: 'Naruto', results: [{ title: 'Naruto', type: 'series', crId: 'GY9PJ5KWR', description: 'Ninja series' }] } } };
-    if (url.includes('/download/YouTube')) return { data: { success: true, data: { title: 'Test video', channel: 'Test channel', durationLabel: '1:00', url: 'https://youtu.be/test', videoFormats: [{ label: '360p', sizeBytes: 1000000, sizeLabel: '1 MB', downloadUrl: 'https://cdn.test/test.mp4' }] } } };
-    throw new Error(`Unexpected URL: ${url}`);
-  };
-
-  const song = ctx('songsearch', ['It', 'unethical']); await omega.run(song);
-  assert.match(song.socket.sent.at(-1).text, /Faouzia/);
-  const trend = ctx('trending'); await omega.run(trend);
-  assert.match(trend.socket.sent.at(-1).text, /Somebody/);
-  const anime = ctx('anime', ['Naruto']); await omega.run(anime);
-  assert.match(anime.socket.sent.at(-1).text, /GY9PJ5KWR/);
-  await omega.handleAnimeReply({
-    socket: anime.socket,
-    from: anime.from,
-    msg: anime.msg,
-    senderNumber: anime.senderNumber,
-    footer: anime.footer,
-    number: '1'
-  });
-  assert.match(anime.socket.sent.at(-1).text, /ANIME SELECTION/);
-  assert.match(anime.socket.sent.at(-1).text, /Naruto/);
-  const youtube = ctx('ytdl', ['https://youtu.be/test']); await omega.run(youtube);
-  assert.match(youtube.socket.sent.at(-1).text, /Test video/);
-});
-
 test('XLICON play reports missing queries without making a request', async () => {
   const missing = ctx('play');
   await play.run(missing);
@@ -228,17 +197,4 @@ test('song command remains on the Knightbot plugin and has its own command alias
   const command = ctx('song');
   await song.run(command);
   assert.match(command.socket.sent.at(-1).text, /Knightbot API/);
-});
-
-test('Omegatech YouTube video command enforces the 50 MB limit', async () => {
-  axios.get = async () => ({ data: { success: true, data: { title: 'Large video', channel: 'Test', durationLabel: '1:00', videoFormats: [{ label: '1080p', sizeBytes: 100000000, sizeLabel: '100 MB', downloadUrl: 'https://cdn.test/large.mp4' }] } } });
-  const video = ctx('ytvideo', ['https://youtu.be/large']); await omega.run(video);
-  assert.match(video.socket.sent.at(-1).text, /50 MB/);
-  assert.equal(video.socket.sent.at(-1).video, undefined);
-});
-
-test('YouTube video selection accepts alternate URL and size fields', () => {
-  const selected = omega.chooseVideo([{ label: '360p', height: 360, sizeLabel: '26.8 MB', url: 'https://cdn.test/video.mp4' }]);
-  assert.equal(selected.downloadUrl, 'https://cdn.test/video.mp4');
-  assert.equal(selected.sizeBytes, 26.8 * 1024 * 1024);
 });
