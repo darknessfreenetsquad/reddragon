@@ -89,4 +89,3 @@ Image themes are stored in [`image-themes.json`](image-themes.json). The owner c
 Run `npm run check` and `npm test`. The tests cover HTML parsing, pairing and reconnect routes, local/Supabase auth persistence, plugins, command smoke paths, and response formatting.
 
 
-Omega/Omegatech plugins and commands have been removed. Music, song search, anime, and downloader features must use verified RedDragon/DFS integrations before being advertised as active.
