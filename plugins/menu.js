@@ -85,12 +85,12 @@ module.exports = {
     try {
       await sendWithTimeout(socket, from, {
         image: { url: getImageUrl('menu') },
-        caption: `${menuText}\\n🎨 Image Theme: ${theme}`
+        caption: `${menuText}\n🎨 Image Theme: ${theme}`
       }, { quoted: msg });
     } catch (error) {
       console.warn('Menu image failed; continuing with text menu:', error.message);
       await sendWithTimeout(socket, from, {
-        text: `${menuText}\\n🎨 Image Theme: ${theme}`
+        text: `${menuText}\n🎨 Image Theme: ${theme}`
       }, { quoted: msg });
     }
 
