@@ -19,7 +19,7 @@ Moderation and group/Sudo plugin state now follows the same `DATA_DIR` as the lo
 
 ## Verification
 
-The repository-wide syntax check covers every JavaScript file, including tests and legacy files. `npm test` covers pairing lifecycle, button toggles/menu payloads, view-once unwrapping and quote lookup, statusview persistence, storage paths and plugin aliases. Current test results are recorded in the latest commit/CI output.
+Final local verification: `npm run check` passed for all 81 JavaScript files; `npm test` passed 59/59 tests; all 4 tracked JSON files parsed; and `git diff --check` passed. Tests cover pairing lifecycle, button toggles/menu payloads, view-once unwrapping and quote lookup, statusview persistence, storage paths and plugin aliases.
 
 ## Deployment note
 
