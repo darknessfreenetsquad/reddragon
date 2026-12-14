@@ -11,7 +11,7 @@ module.exports = {
   commands: ['ytv1', 'ytdl', 'ytvideo'],
   async run(ctx) {
     const { socket, from, msg, args, footer } = ctx;
-    const parts = Array.isArray(args) ? [...args] : String(args || '').trim().split(/\\s+/);\n    const requestedQuality = /^\\d{3,4}$/.test(String(parts[parts.length - 1] || '')) ? String(parts.pop()) : 'best';\n    const url = parts.join(' ').trim();
+    const parts = Array.isArray(args) ? [...args] : String(args || '').trim().split(/\s+/);\n    const requestedQuality = /^\d{3,4}$/.test(String(parts[parts.length - 1] || '')) ? String(parts.pop()) : 'best';\n    const url = parts.join(' ').trim();
     if (!/^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\//i.test(url)) {
       await socket.sendMessage(from, {
         text: redDragon('YOUTUBE VIDEO', ['Usage: .ytvideo <YouTube URL> [quality]', 'Example: .ytvideo https://youtu.be/VIDEO_ID 720', 'Omit quality to use the best available.'], footer)
