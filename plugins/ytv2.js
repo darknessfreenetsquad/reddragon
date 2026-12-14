@@ -12,7 +12,7 @@ module.exports = {
   async run(ctx) {
     const { socket, from, msg, args, command, footer } = ctx;
     const url = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
-    if (!/^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\//i.test(url)) {
+    if (!/^https:\/\/(?:www\.|m\.|music\.)?youtube\.com\//i.test(url)) {
       await socket.sendMessage(from, {
         text: redDragon('YOUTUBE AUDIO', ['Usage: .ytaudio <YouTube URL>', 'Example: .ytaudio https://youtu.be/VIDEO_ID'], footer)
       }, { quoted: msg });
