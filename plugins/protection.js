@@ -4,8 +4,9 @@
 const fs = require('fs');
 const path = require('path');
 const { redDragon } = require('../lib/response-style');
+const localStore = require('../local-store');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = localStore.DATA_DIR;
 const CONFIG_PATH = path.join(DATA_DIR, 'protection.json');
 const store = new Map();
 
