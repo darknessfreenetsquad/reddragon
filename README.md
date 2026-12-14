@@ -76,6 +76,10 @@ Movie search is available with `.movie <title>` or `.movies <title>` when `TMDB_
 
 Image themes are stored in [`image-themes.json`](image-themes.json). The owner can run `.imagetheme` to list them or `.imagetheme <name>` to switch the artwork used for menu, ping, welcome, and alive responses. Image theme selection is the only theme system; outgoing text and media captions use the fixed compact RedDragon formatter.
 
+## DFS backend integration
+
+Set `DFS_API_BASE_URL` to the public origin of the DFS Node backend, including its allocated port (for example `http://your-host:6988`). If the backend requires bearer authentication, set `DFS_BOT_API_KEY` to the same server-side key configured by the backend. Never commit the key. Run `.dfsapi` in WhatsApp to check whether the bot can receive JSON from `/api` and `/api/v1/modules`. This diagnostic confirms connectivity only; media commands are switched over only after their backend route request and response contracts are verified.
+
 ## HTTP endpoints
 
 - `GET /status` — dashboard.
