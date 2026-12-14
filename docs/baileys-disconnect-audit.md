@@ -2,41 +2,33 @@
 
 ## Findings
 
-The strongest repository-level cause of early reconnects was the unconditional call to `fetchLatestWaWebVersion()` every time a socket was created. Baileys recommends using the version bundled with the installed package by default rather than fetching a moving version on every connection. A fetched revision can be unavailable, incompatible, or older than a previously working revision. This can create 408 timeout loops during reconnects. See the [Baileys FAQ](https://baileys.wiki/faq) and the documented [reconnect-loop issue](https://github.com/WhiskeySockets/Baileys/issues/2777).
+The pairing screenshot's `405 Method Not Allowed` appears as a WhatsApp stream-level `Connection Failure`, not an Express route-method error. The app now uses `junexbaileys@1.4.8`, requests the latest WhatsApp Web revision, accepts it only when marked latest and shaped as three integers, caches it for the process, and falls back to the package-bundled revision if lookup fails. Pairing uses the macOS/Chrome client identity. This is a targeted mitigation; a real pairing attempt is still required to confirm WhatsApp accepts the connection.
 
-The second concrete risk was credential persistence. The old `creds.update` handler started `saveCreds()` without serializing writes. A disconnect could therefore flush auth state while a previous credential write was still in progress. The official [Baileys troubleshooting guide](https://baileys.wiki/advanced/troubleshooting) requires saving credentials on every `creds.update`; this implementation now serializes saves and waits for the pending save before flushing and scheduling a reconnect.
+An earlier audit found that fetching a moving WhatsApp Web version on every reconnect could contribute to 408 reconnect loops. The current implementation avoids repeated lookups by caching the validated version for the process. See the [Baileys FAQ](https://baileys.wiki/faq) and its documented [reconnect-loop issue](https://github.com/WhiskeySockets/Baileys/issues/2777).
 
-The old status-code extraction only checked `error.output.statusCode`. The patched code also checks direct status fields and Baileys' `getErrorCodeFromStreamError` helper, then logs the complete disconnect error object. This makes 401 logged-out sessions, 408 timeouts, 440 replacement, 500 bad sessions, and 515 restart-required events easier to distinguish. A 515 after QR pairing is expected and should reconnect; a 401 remains non-retryable.
+Credential writes are serialized: every `creds.update` schedules a save, and disconnect handling waits for pending saves before flushing credentials and scheduling a reconnect. Disconnect status extraction checks direct status fields and Baileys' `getErrorCodeFromStreamError` helper, and logs the disconnect object to distinguish errors such as 401, 408, 440, 500 and 515.
 
-The panel or deployment environment can also cause apparent downtime when it stops the Node process, loses its filesystem, runs duplicate instances against one WhatsApp session, or does not preserve `DATA_DIR`/Supabase credentials. The repository keeps the existing dynamic `PORT` behavior and does not change downloader providers or group commands. This sandbox did not have a verified panel deployment mechanism, so no panel deployment is claimed.
+Moderation and group/Sudo plugin state now follows the same `DATA_DIR` as the local session store. This prevents those JSON settings from being stranded in the repository directory when deployment storage is mounted elsewhere.
 
-## Changes applied
+## Other feature checks
 
-- Removed the obsolete AI helper functions and exports from `lib/api.js`.
-- Removed stale `.ai` documentation and the obsolete AI test mock.
-- Added owner-only `.button on` and `.button off` with persistence through the existing user configuration backend.
-- Added the button command to the Owner menu category.
-- Menu buttons remain enabled by default. When `MENU_BUTTONS_ENABLED` is false, the same menu artwork and layout are sent without the clickable button payload.
-- Changed Baileys version handling to use the installed package default. `WA_FETCH_LATEST_VERSION=true` is an explicit opt-in only; a fetched version is accepted only when marked latest and is cached for the process.
-- Serialized credential writes and waited for the pending write before auth flush/reconnect.
-- Added focused tests for the toggle and menu behavior.
+- The `.button on|off` owner command persists the menu-button setting. Menu replies use the compatibility sender with native-flow and legacy fallbacks; menu buttons are enabled by default.
+- `.vv`/`.viewonce` and aliases recover quoted view-once media from the quoted payload or recent-message cache, with a 20 MB limit. Download recovery still depends on WhatsApp retaining/reproviding the original media.
+- `.statusview` is owner-only and persists auto-view, auto-like and allowed reaction emoji settings.
+- The conversational auto-reply handler and AI command/provider were removed. No Claude or Anthropic integration remains in the active code. The old `chatbot` config helpers were also removed; existing unrecognized stored fields are not actively read by a plugin.
 
 ## Verification
 
-The following checks passed on commit `46e59c0`:
-
-- `npm run check`
-- `node --test test/button-menu.test.js test/pairing.test.js`
-- `npm test` — 62 passed, 0 failed
-- `git diff --check`
-- GitHub push to `origin/main` completed without force-pushing.
+The repository-wide syntax check covers every JavaScript file, including tests and legacy files. `npm test` covers pairing lifecycle, button toggles/menu payloads, view-once unwrapping and quote lookup, statusview persistence, storage paths and plugin aliases. Current test results are recorded in the latest commit/CI output.
 
 ## Deployment note
 
-GitHub is updated. The panel still needs to pull commit `46e59c0`, install dependencies with the panel's Node 20 environment, preserve the existing port and session storage, and restart the process. Do not enable `WA_FETCH_LATEST_VERSION` unless there is a specific reason to test live version resolution. Rotate any panel password previously shared in chat before using panel access again.
+GitHub `main` is updated, but the hosting panel must pull the latest commit, install dependencies with Node 22 or newer, preserve `DATA_DIR`/session storage, and restart the process; no panel deployment is claimed. After deployment, request a fresh pairing code. If live version lookup fails, the app logs a warning and uses the bundled Baileys revision.
+
+Before exposing the service publicly, protect the dashboard and control endpoints (including `/code/connect-all`) with proxy authentication, a VPN, or application-level authorization. The pairing API itself is intended to be reachable by users requesting a code.
 
 ## References
 
-[1]: https://baileys.wiki/advanced/troubleshooting "Baileys troubleshooting"
-[2]: https://baileys.wiki/faq "Baileys FAQ"
-[3]: https://github.com/WhiskeySockets/Baileys/issues/2777 "Baileys reconnect loop issue"
+- [Baileys troubleshooting guide](https://baileys.wiki/advanced/troubleshooting)
+- [Baileys FAQ](https://baileys.wiki/faq)
+- [Baileys reconnect-loop issue](https://github.com/WhiskeySockets/Baileys/issues/2777)

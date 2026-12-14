@@ -74,21 +74,18 @@ function disconnectStatusCode(error) {
 }
 
 async function resolveWaWebVersion() {
-  // The Baileys default is safer than fetching a moving version on every
-  // reconnect. Enable this only when deliberately testing a known-good live
-  // WhatsApp Web revision, and never cache a non-latest downgrade.
-  if (String(process.env.WA_FETCH_LATEST_VERSION || '').toLowerCase() !== 'true') return null;
   if (cachedWaWebVersion) return cachedWaWebVersion;
   try {
     const result = await fetchLatestWaWebVersion();
-    if (result?.isLatest && Array.isArray(result.version)) {
+    if (result?.isLatest === true && Array.isArray(result.version) &&
+        result.version.length === 3 && result.version.every(Number.isInteger)) {
       cachedWaWebVersion = result.version;
-      console.log('Using explicitly requested live WhatsApp Web version:', cachedWaWebVersion.join('.'));
+      console.log('Using live WhatsApp Web version:', cachedWaWebVersion.join('.'));
       return cachedWaWebVersion;
     }
-    console.warn('Live WhatsApp Web version was not marked latest; using the Baileys bundled version.');
+    console.warn('Live WhatsApp Web version lookup returned no verified latest revision; falling back to the bundled Baileys version.');
   } catch (error) {
-    console.warn('Could not fetch live WhatsApp Web version; using the Baileys bundled version:', error.message);
+    console.warn('Live WhatsApp Web version lookup failed; falling back to the bundled Baileys version:', error.message);
   }
   return null;
 }
@@ -1404,9 +1401,8 @@ async function EmpirePair(number, requestCode = false) {
       auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
       printQRInTerminal: false,
       logger,
-      // Safari is a supported WhatsApp Web identity and avoids the stale
-      // Ubuntu/Chrome fingerprint that was being rejected during pairing.
-      browser: Browsers.macOS('Safari'),
+      // Use a common supported Chrome client identity for linked-device pairing.
+      browser: Browsers.macOS('Chrome'),
       // Advertise the linked device as online after the VPS socket connects.
       markOnlineOnConnect: true,
       connectTimeoutMs: 60000,

@@ -32,8 +32,14 @@ const client = {
   }
 };
 const sockets = [];
+const liveWaVersion = [2, 3000, 1054670094];
+let liveVersionFetches = 0;
 const fakeBaileys = {
   ...baileys,
+  fetchLatestWaWebVersion: async () => {
+    liveVersionFetches += 1;
+    return { isLatest: true, version: liveWaVersion };
+  },
   makeCacheableSignalKeyStore: keys => keys,
   default: options => {
     const socket = {
@@ -103,6 +109,8 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   assert.equal((await (await request('/api/status')).json()).activeSessions, 0);
 
   const socket = sockets[0];
+  assert.deepEqual(socket.options.version, liveWaVersion);
+  assert.equal(liveVersionFetches, 1, 'the validated live version is cached for the process');
   socket.ev.emit('messages.upsert', {
     messages: [{ key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.menu' } }]
   });

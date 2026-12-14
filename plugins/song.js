@@ -43,7 +43,7 @@ async function xliconSongDownload(url) {
   });
 
   if (status >= 400 || data?.status === false || data?.success === false) {
-    throw new Error(data?.message || data?.error || data?.msg || \`XLICON API HTTP \${status}\`);
+    throw new Error(data?.message || data?.error || data?.msg || `XLICON API HTTP ${status}`);
   }
 
   const result = data?.download || data?.result?.download || data?.result || data?.data || data;
@@ -73,7 +73,7 @@ module.exports = {
 
     if (!query) {
       await socket.sendMessage(from, {
-        text: redDragon(isPlay ? 'PLAY' : 'SONG', [\`Usage: .\${command} <song name or YouTube URL>\`], footer)
+        text: redDragon(isPlay ? 'PLAY' : 'SONG', [`Usage: .${command} <song name or YouTube URL>`], footer)
       }, { quoted: msg });
       return;
     }
@@ -107,18 +107,18 @@ module.exports = {
       await socket.sendMessage(from, {
         document: audioBuffer,
         mimetype: 'audio/mpeg',
-        fileName: cleanFileName(\`\${title}.mp3\`, 'red-dragon-song.mp3'),
+        fileName: cleanFileName(`${title}.mp3`, 'red-dragon-song.mp3'),
         caption: redDragon('SONG DOWNLOAD', [
-          \`Provider: \${isPlay ? 'XLICON' : 'Knightbot'} API\`,
-          \`Title: \${title}\`,
+          `Provider: ${isPlay ? 'XLICON' : 'Knightbot'} API`,
+          `Title: ${title}`,
           'Format: MP3'
         ], footer)
       }, { quoted: msg });
     } catch (error) {
-      console.error(\`[\${isPlay ? 'play' : 'song'}] download failed:\`, error.message);
+      console.error(`[${isPlay ? 'play' : 'song'}] download failed:`, error.message);
       await socket.sendMessage(from, {
         text: redDragon(isPlay ? 'PLAY ERROR' : 'SONG ERROR', [
-          \`\${isPlay ? 'XLICON' : 'Knightbot'} music API could not complete this download.\`,
+          `${isPlay ? 'XLICON' : 'Knightbot'} music API could not complete this download.`,
           clean(error.message, 'Please try again later.')
         ], footer)
       }, { quoted: msg });
