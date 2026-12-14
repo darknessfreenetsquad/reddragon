@@ -11,10 +11,10 @@ module.exports = {
   commands: ['ytv1', 'ytdl', 'ytvideo'],
   async run(ctx) {
     const { socket, from, msg, args, footer } = ctx;
-    const url = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
+    const parts = Array.isArray(args) ? [...args] : String(args || '').trim().split(/\\s+/);\n    const requestedQuality = /^\\d{3,4}$/.test(String(parts[parts.length - 1] || '')) ? String(parts.pop()) : 'best';\n    const url = parts.join(' ').trim();
     if (!/^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\//i.test(url)) {
       await socket.sendMessage(from, {
-        text: redDragon('YOUTUBE VIDEO', ['Usage: .ytvideo <YouTube URL>', 'Example: .ytvideo https://youtu.be/VIDEO_ID'], footer)
+        text: redDragon('YOUTUBE VIDEO', ['Usage: .ytvideo <YouTube URL> [quality]', 'Example: .ytvideo https://youtu.be/VIDEO_ID 720', 'Omit quality to use the best available.'], footer)
       }, { quoted: msg });
       return;
     }
@@ -23,7 +23,7 @@ module.exports = {
     try {
       const info = await dfsApi.get('/api/v1/youtube', { url, action: 'info' });
       const video = info.video || {};
-      const quality = video.default?.quality || 'best';
+      const quality = requestedQuality === 'best' ? (video.default?.quality || 'best') : requestedQuality;\n      if (quality !== 'best' && !video.availableQualities?.some(height => Number(height) >= Number(quality))) {\n        throw new Error('That quality is not available for this video. Available: ' + (video.availableQualities || []).join(', '));\n      }
       const media = await dfsApi.getBinary('/api/v1/youtube', {
         url, action: 'download', type: 'video', quality
       }, { timeout: 15 * 60 * 1000, maxBytes: 100 * 1024 * 1024 });
