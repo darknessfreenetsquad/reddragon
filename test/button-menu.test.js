@@ -56,8 +56,10 @@ test('button toggle persists the global setting and mirrors the legacy menu key'
 test('menu includes a three-command page plus Next by default and omits buttons when disabled', async () => {
   const enabled = context();
   await menu.run(enabled);
-  const enabledImage = enabled.socket.sent.find(message => message.image);
-  assert.ok(enabledImage);
+  const enabledChoices = enabled.socket.sent.find(message => message.interactiveButtons);
+  assert.ok(enabledChoices);
+  assert.equal(enabled.socket.sent.some(message => message.image), false);
+  assert.match(enabledChoices.text, /Choose a command from this page:[\s\S]*• \.download[\s\S]*• \.movie[\s\S]*• \.movies/);
   assert.deepEqual(buttonIds(enabled), ['.download', '.movie', '.movies', '.menu page 2']);
 
   const disabled = context({ initial: { INTERACTIVE_BUTTONS_ENABLED: false } });
@@ -70,6 +72,8 @@ test('Next advances to the next command page without repeating the menu image', 
   const next = context({ args: ['page', '2'] });
   await menu.run(next);
   assert.equal(next.socket.sent.some(message => message.image), false);
+  const nextChoices = next.socket.sent.find(message => message.interactiveButtons);
+  assert.match(nextChoices.text, /Choose a command from this page:[\s\S]*• \.clip[\s\S]*• \.vlipsy[\s\S]*• \.ytsearch/);
   assert.deepEqual(buttonIds(next), ['.clip', '.vlipsy', '.ytsearch', '.menu page 3']);
 });
 

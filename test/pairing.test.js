@@ -115,9 +115,10 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
     messages: [{ key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.menu' } }]
   });
   await until(() => socket.sent.some(item => item.message.interactiveButtons?.length === 4));
-  const menuImage = socket.sent.find(item => item.message.image)?.message;
   const menuButtons = socket.sent.find(item => item.message.interactiveButtons?.length === 4).message;
-  assert.match(menuImage.caption, /𝙍𝙀𝘿 𝙓𝙈𝘿/);
+  assert.equal(socket.sent.some(item => item.message.image), false);
+  assert.match(menuButtons.text, /COMMANDS 1-3 OF/);
+  assert.match(menuButtons.text, /• \.download[\s\S]*• \.movie[\s\S]*• \.movies/);
   assert.equal(JSON.parse(menuButtons.interactiveButtons[0].buttonParamsJson).id, '.download');
   assert.equal(JSON.parse(menuButtons.interactiveButtons[3].buttonParamsJson).id, '.menu page 2');
 

@@ -121,8 +121,11 @@ module.exports = {
     const buttonsEnabled = await areInteractiveButtonsEnabled({ getUserConfig });
     const isPageRequest = String(args[0] || '').toLowerCase() === 'page';
 
-    if (!isPageRequest || !buttonsEnabled) {
+    if (!isPageRequest) {
       await socket.sendMessage(from, { react: { text: '🔴', key: msg?.key } }).catch(() => {});
+    }
+
+    if (!buttonsEnabled) {
       try {
         await sendWithTimeout(socket, from, {
           image: { url: getImageUrl('menu') },
@@ -134,13 +137,15 @@ module.exports = {
           text: `${menuText}\n🎨 Image Theme: ${theme}`
         }, { quoted: msg });
       }
+      return;
     }
-
-    if (!buttonsEnabled) return;
 
     const page = buildCommandPage(prefix, parsePage(args));
     const pageText = [
       `COMMANDS ${page.start + 1}-${page.end} OF ${page.commands.length} · PAGE ${page.page}/${page.totalPages}`,
+      'Choose a command from this page:',
+      ...page.commands.slice(page.start, page.end).map(command => `• ${prefix}${command}`),
+      '',
       'Tap a command. Commands that need a search or other input will show their usage.'
     ].join('\n');
     await sendQuickReplyButtons(socket, from, {

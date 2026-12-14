@@ -12,10 +12,11 @@ Moderation and group/Sudo plugin state now follows the same `DATA_DIR` as the lo
 
 ## Other feature checks
 
-- The owner-only `.button on|off` setting now controls interactive choices globally. The command directory and theme selector show three choices per page plus **Next**; music shows audio/document action buttons when enabled and sends audio directly when disabled. The setting defaults to on and reads the former menu-only key for backward compatibility.
+- The owner-only `.button on|off` setting now controls interactive choices globally. With buttons enabled, the paginated command page's text and three command choices plus **Next** are in one interactive message; the theme selector also paginates three choices plus **Next**. Music combines its metadata and audio/document actions in one message when enabled, and sends audio directly when disabled. The setting defaults to on and reads the former menu-only key for backward compatibility.
 - `.vv`/`.viewonce` and aliases recover quoted view-once media from the quoted payload or recent-message cache, with a 20 MB limit. Download recovery still depends on WhatsApp retaining/reproviding the original media.
 - `.statusview` is owner-only and persists auto-view, auto-like and allowed reaction emoji settings.
 - The conversational auto-reply handler and AI command/provider were removed. No Claude or Anthropic integration remains in the active code. The old `chatbot` config helpers were also removed; existing unrecognized stored fields are not actively read by a plugin.
+- `.movie`/`.movies` currently calls TMDB directly using `TMDB_API_KEY` and displays up to five results with title, year, rating, short overview, and official TMDB page links. It does not call a custom movie API on the bot backend or return/download movie files.
 - The active `.song` command searches YouTube and then calls Knightbot at `KNIGHT_API_URL`, falling back to `MEDIA_API_URL`, then the default. The base URL must implement `GET /api/download/ytaudio` with `apikey`, `format=128kbps` and `url` query parameters. `.play` uses a hard-coded XLICON service, and `.ytv1`/`.ytv2` use other hard-coded video providers. The code does not read a separate YouTube-backend IP/port variable; the screenshot's Knight API 403 shows an HTTP response from that configured provider path, but its exact authorization or API-contract cause needs the deployment variable names and backend route/schema. `PORT` is the bot's inbound web listener, not a YouTube API setting.
 
 ## Verification
