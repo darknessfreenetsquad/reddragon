@@ -24,6 +24,8 @@ const CATEGORIES = [
 const BAR = '┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄';
 const HIDDEN_COMMANDS = new Set(['musicaudio', 'musicdoc', 'to-url', 'todoc', 'tomusic', 'tosticker', 'ttstalk', 'igstalk', 'githubstalk', 'imageblur', 'animepics', 'randomanime', 'animequotes', 'exchange', 'npmpackage', 'worldtime', 'wikipedia', 'calculator', 'dareapi', 'truthapi']);
 const COMMANDS_PER_PAGE = 3;
+const MENU_BRAND = 'ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
+const MENU_TAGLINE = 'ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ';
 
 async function sendWithTimeout(socket, jid, message, options, timeoutMs = 5000) {
   let timer;
@@ -118,6 +120,8 @@ module.exports = {
     const { socket, msg, from, prefix = '.', args = [], getUserConfig } = ctx;
     const menuText = buildMenu(prefix);
     const theme = getActiveImageTheme()?.name || 'Redragon';
+    const menuImageUrl = getImageUrl('menu');
+    const menuCaption = [MENU_BRAND, MENU_TAGLINE, `🎨 IMAGE THEME: ${theme}`, '', menuText].join('\n');
     const buttonsEnabled = await areInteractiveButtonsEnabled({ getUserConfig });
     const isPageRequest = String(args[0] || '').toLowerCase() === 'page';
 
@@ -127,14 +131,15 @@ module.exports = {
 
     if (!buttonsEnabled) {
       try {
+        if (!menuImageUrl) throw new Error('No menu image is configured for the active theme.');
         await sendWithTimeout(socket, from, {
-          image: { url: getImageUrl('menu') },
-          caption: `${menuText}\n🎨 Image Theme: ${theme}`
+          image: { url: menuImageUrl },
+          caption: menuCaption
         }, { quoted: msg });
       } catch (error) {
         console.warn('Menu image failed; continuing with text menu:', error.message);
         await sendWithTimeout(socket, from, {
-          text: `${menuText}\n🎨 Image Theme: ${theme}`
+          text: menuCaption
         }, { quoted: msg });
       }
       return;
@@ -142,16 +147,18 @@ module.exports = {
 
     const page = buildCommandPage(prefix, parsePage(args));
     const pageText = [
-      `COMMANDS ${page.start + 1}-${page.end} OF ${page.commands.length} · PAGE ${page.page}/${page.totalPages}`,
-      'Choose a command from this page:',
+      menuCaption,
+      '',
+      `BUTTON PAGE ${page.page}/${page.totalPages} · COMMANDS ${page.start + 1}-${page.end} OF ${page.commands.length}`,
       ...page.commands.slice(page.start, page.end).map(command => `• ${prefix}${command}`),
       '',
-      'Tap a command. Commands that need a search or other input will show their usage.'
+      'Tap a command below. Use NEXT for more; commands that need input will show their usage.'
     ].join('\n');
     await sendQuickReplyButtons(socket, from, {
       text: pageText,
-      title: 'RED XMD COMMANDS',
-      footer: `RedDragon • ${theme}`,
+      title: 'RED XMD MENU',
+      footer: '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs',
+      image: menuImageUrl ? { url: menuImageUrl } : undefined,
       buttons: page.buttons,
       quoted: msg
     });

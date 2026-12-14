@@ -12,7 +12,7 @@ Moderation and group/Sudo plugin state now follows the same `DATA_DIR` as the lo
 
 ## Other feature checks
 
-- The owner-only `.button on|off` setting now controls interactive choices globally. With buttons enabled, the paginated command page's text and three command choices plus **Next** are in one interactive message; the theme selector also paginates three choices plus **Next**. Music combines its metadata and audio/document actions in one message when enabled, and sends audio directly when disabled. The setting defaults to on and reads the former menu-only key for backward compatibility.
+- The owner-only `.button on|off` setting now controls interactive choices globally. With buttons enabled, the themed menu image, full categorized command layout, small-caps `ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs` / `ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ` caption, and three command choices plus **Next** are sent together in one message. Button-off mode keeps the same image-first categorized layout without buttons. The theme selector also paginates three choices plus **Next**; music combines its metadata and audio/document actions in one message when enabled and sends audio directly when disabled. The setting defaults to on and reads the former menu-only key for backward compatibility.
 - `.vv`/`.viewonce` and aliases recover quoted view-once media from the quoted payload or recent-message cache, with a 20 MB limit. Download recovery still depends on WhatsApp retaining/reproviding the original media.
 - `.statusview` is owner-only and persists auto-view, auto-like and allowed reaction emoji settings.
 - The conversational auto-reply handler and AI command/provider were removed. No Claude or Anthropic integration remains in the active code. The old `chatbot` config helpers were also removed; existing unrecognized stored fields are not actively read by a plugin.
@@ -21,7 +21,7 @@ Moderation and group/Sudo plugin state now follows the same `DATA_DIR` as the lo
 
 ## Verification
 
-Final local verification after the button and backend-configuration changes: `npm run check` passed for all 82 JavaScript files; `npm test` passed 65/65 tests; all 4 tracked JSON files parsed; and `git diff --check` passed. Tests cover paginated command/theme buttons, button replies through the command dispatcher, music's global toggle, API URL precedence, pairing lifecycle, view-once recovery, statusview persistence, storage paths and plugin aliases.
+Latest local verification after the restored menu layout: `npm run check` passed for all 82 JavaScript files; `npm test` passed 65/65 tests; and `git diff --check` passed. Tests cover the theme-image-first categorized menu with three attached command choices plus **Next**, button replies through the dispatcher, theme pagination, music's global toggle, API URL precedence, pairing lifecycle, view-once recovery, statusview persistence, storage paths and plugin aliases. All 4 tracked JSON files also parse.
 
 ## Deployment note
 

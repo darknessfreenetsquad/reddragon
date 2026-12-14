@@ -116,9 +116,12 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   });
   await until(() => socket.sent.some(item => item.message.interactiveButtons?.length === 4));
   const menuButtons = socket.sent.find(item => item.message.interactiveButtons?.length === 4).message;
-  assert.equal(socket.sent.some(item => item.message.image), false);
-  assert.match(menuButtons.text, /COMMANDS 1-3 OF/);
-  assert.match(menuButtons.text, /• \.download[\s\S]*• \.movie[\s\S]*• \.movies/);
+  assert.ok(menuButtons.image);
+  assert.equal(socket.sent.filter(item => item.message.image).length, 1);
+  assert.match(menuButtons.caption, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs[\s\S]*ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ/);
+  assert.match(menuButtons.caption, /Downloaders[\s\S]*Music & Audio[\s\S]*Other Tools/);
+  assert.match(menuButtons.caption, /BUTTON PAGE 1\/\d+ · COMMANDS 1-3 OF/);
+  assert.match(menuButtons.caption, /• \.download[\s\S]*• \.movie[\s\S]*• \.movies/);
   assert.equal(JSON.parse(menuButtons.interactiveButtons[0].buttonParamsJson).id, '.download');
   assert.equal(JSON.parse(menuButtons.interactiveButtons[3].buttonParamsJson).id, '.menu page 2');
 
@@ -138,6 +141,8 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   const pageTwo = socket.sent.find(item => item.message.interactiveButtons?.some(button =>
     JSON.parse(button.buttonParamsJson).id === '.clip'
   )).message;
+  assert.ok(pageTwo.image);
+  assert.match(pageTwo.caption, /BUTTON PAGE 2\/\d+ · COMMANDS 4-6 OF/);
   assert.equal(JSON.parse(pageTwo.interactiveButtons[0].buttonParamsJson).id, '.clip');
 
   socket.ev.emit('messages.upsert', {
