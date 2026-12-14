@@ -3,6 +3,7 @@
 const axios = require('axios');
 const { redDragon } = require('../lib/response-style');
 const { sendQuickReplyButtons } = require('../lib/interactive-buttons');
+const { areInteractiveButtonsEnabled } = require('../lib/button-config');
 
 const AUDIUS_API_BASE = process.env.AUDIUS_API_BASE || 'https://api.audius.co/v1';
 const SOUNDCLOUD_API_BASE = 'https://api.soundcloud.com';
@@ -248,6 +249,17 @@ function getRememberedMedia(token) {
 
 async function sendMediaChoice(ctx, item) {
   const { socket, from, msg, footer } = ctx;
+  if (!(await areInteractiveButtonsEnabled(ctx))) {
+    const audio = await downloadAudio(item);
+    await socket.sendMessage(from, {
+      audio,
+      mimetype: 'audio/mpeg',
+      ptt: false,
+      caption: captionFor(item, 'MUSIC AUDIO')
+    }, { quoted: msg });
+    return { method: 'audio' };
+  }
+
   const token = rememberMedia(item);
   await sendQuickReplyButtons(socket, from, {
     text: redDragon('MUSIC READY', [

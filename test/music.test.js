@@ -13,7 +13,7 @@ after(() => {
   for (const key of ['SOUNDCLOUD_CLIENT_ID', 'SOUNDCLOUD_CLIENT_SECRET', 'JAMENDO_CLIENT_ID', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'APPLE_MUSIC_DEVELOPER_TOKEN']) delete process.env[key];
 });
 
-function context(command = 'music', args = ['test', 'song']) {
+function context(command = 'music', args = ['test', 'song'], userConfig = {}) {
   return {
     socket: { sent: [], async sendMessage(to, message, options) { this.sent.push({ to, message, options }); } },
     from: '12345678901@s.whatsapp.net',
@@ -21,7 +21,8 @@ function context(command = 'music', args = ['test', 'song']) {
     command,
     args,
     prefix: '.',
-    footer: 'footer'
+    footer: 'footer',
+    async getUserConfig() { return userConfig; }
   };
 }
 
@@ -97,6 +98,18 @@ test('.music offers the same format choices for Jamendo fallback results', async
   assert.match(message.caption, /JAMENDO/);
   assert.match(message.caption, /Jam Song/);
   assert.ok(calls.some(call => call.url.includes('api.jamendo.com')));
+});
+
+test('.button off sends music audio directly without interactive format buttons', async () => {
+  axios.get = async url => url.includes('/tracks/search')
+    ? { data: { data: [track()] } }
+    : { data: Buffer.from('direct-mp3-audio') };
+  const search = context('music', ['test', 'song'], { INTERACTIVE_BUTTONS_ENABLED: false });
+  await plugin.run(search);
+  const message = search.socket.sent.find(item => item.message.audio)?.message;
+  assert.ok(Buffer.isBuffer(message.audio));
+  assert.match(message.caption, /MUSIC AUDIO/);
+  assert.equal(search.socket.sent.some(item => item.message.interactiveButtons), false);
 });
 
 test('Spotify uses its official API and returns the track link when no preview exists', async () => {

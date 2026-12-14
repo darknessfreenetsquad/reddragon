@@ -4,6 +4,7 @@ const { loadPlugins } = require('../plugin-loader');
 const { getHeader, getFooter } = require('../lib/theme');
 const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 const { sendQuickReplyButtons } = require('../lib/interactive-buttons');
+const { areInteractiveButtonsEnabled } = require('../lib/button-config');
 
 const CATEGORIES = [
   { icon: '⬇️', name: 'Downloaders', commands: ['download', 'movie', 'movies', 'clip', 'vlipsy', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2'] },
@@ -22,6 +23,7 @@ const CATEGORIES = [
 ];
 const BAR = '┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄';
 const HIDDEN_COMMANDS = new Set(['musicaudio', 'musicdoc', 'to-url', 'todoc', 'tomusic', 'tosticker', 'ttstalk', 'igstalk', 'githubstalk', 'imageblur', 'animepics', 'randomanime', 'animequotes', 'exchange', 'npmpackage', 'worldtime', 'wikipedia', 'calculator', 'dareapi', 'truthapi']);
+const COMMANDS_PER_PAGE = 3;
 
 async function sendWithTimeout(socket, jid, message, options, timeoutMs = 5000) {
   let timer;
@@ -33,6 +35,48 @@ async function sendWithTimeout(socket, jid, message, options, timeoutMs = 5000) 
   } finally {
     clearTimeout(timer);
   }
+}
+
+function getCommandList() {
+  const available = new Set(loadPlugins().keys());
+  available.delete('menu');
+  available.delete('help');
+  HIDDEN_COMMANDS.forEach(command => available.delete(command));
+
+  const ordered = [];
+  for (const category of CATEGORIES) {
+    for (const command of category.commands) {
+      if (available.delete(command)) ordered.push(command);
+    }
+  }
+  ordered.push(...[...available].sort());
+  return ordered;
+}
+
+function parsePage(args = []) {
+  if (String(args[0] || '').toLowerCase() !== 'page') return 1;
+  const requested = Number.parseInt(args[1], 10);
+  return Number.isFinite(requested) ? Math.max(1, requested) : 1;
+}
+
+function buildCommandPage(prefix, page = 1) {
+  const commands = getCommandList();
+  const totalPages = Math.max(1, Math.ceil(commands.length / COMMANDS_PER_PAGE));
+  const currentPage = Math.min(Math.max(1, page), totalPages);
+  const start = (currentPage - 1) * COMMANDS_PER_PAGE;
+  const visible = commands.slice(start, start + COMMANDS_PER_PAGE);
+  const buttons = visible.map(command => ({ label: `${prefix}${command}`, id: `${prefix}${command}` }));
+  if (start + visible.length < commands.length) {
+    buttons.push({ label: 'NEXT →', id: `${prefix}menu page ${currentPage + 1}` });
+  }
+  return {
+    commands,
+    page: currentPage,
+    totalPages,
+    start,
+    end: start + visible.length,
+    buttons
+  };
 }
 
 function buildMenu(prefix) {
@@ -68,41 +112,42 @@ function buildMenu(prefix) {
 module.exports = {
   commands: ['menu', 'help'],
   buildMenu,
+  getCommandList,
+  buildCommandPage,
   async run(ctx) {
-    const { socket, msg, from, prefix, getUserConfig } = ctx;
+    const { socket, msg, from, prefix = '.', args = [], getUserConfig } = ctx;
     const menuText = buildMenu(prefix);
     const theme = getActiveImageTheme()?.name || 'Redragon';
-    const buttons = [
-      { buttonId: `${prefix}alive`, buttonText: { displayText: 'ALIVE' }, type: 1 },
-      { buttonId: `${prefix}ping`, buttonText: { displayText: 'PING' }, type: 1 },
-      { buttonId: `${prefix}play`, buttonText: { displayText: 'PLAY MUSIC' }, type: 1 },
-      { buttonId: `${prefix}imagetheme`, buttonText: { displayText: 'IMAGE THEMES' }, type: 1 },
-      { buttonId: `${prefix}rps rock`, buttonText: { displayText: 'RPS' }, type: 1 }
-    ];
+    const buttonsEnabled = await areInteractiveButtonsEnabled({ getUserConfig });
+    const isPageRequest = String(args[0] || '').toLowerCase() === 'page';
 
-    await socket.sendMessage(from, { react: { text: '🔴', key: msg.key } }).catch(() => {});
-    const userConfig = await getUserConfig?.() || {};
-    const buttonsEnabled = userConfig.MENU_BUTTONS_ENABLED !== false;
-
-    try {
-      await sendWithTimeout(socket, from, {
-        image: { url: getImageUrl('menu') },
-        caption: `${menuText}\n🎨 Image Theme: ${theme}`
-      }, { quoted: msg });
-    } catch (error) {
-      console.warn('Menu image failed; continuing with text menu:', error.message);
-      await sendWithTimeout(socket, from, {
-        text: `${menuText}\n🎨 Image Theme: ${theme}`
-      }, { quoted: msg });
+    if (!isPageRequest || !buttonsEnabled) {
+      await socket.sendMessage(from, { react: { text: '🔴', key: msg?.key } }).catch(() => {});
+      try {
+        await sendWithTimeout(socket, from, {
+          image: { url: getImageUrl('menu') },
+          caption: `${menuText}\n🎨 Image Theme: ${theme}`
+        }, { quoted: msg });
+      } catch (error) {
+        console.warn('Menu image failed; continuing with text menu:', error.message);
+        await sendWithTimeout(socket, from, {
+          text: `${menuText}\n🎨 Image Theme: ${theme}`
+        }, { quoted: msg });
+      }
     }
 
     if (!buttonsEnabled) return;
 
+    const page = buildCommandPage(prefix, parsePage(args));
+    const pageText = [
+      `COMMANDS ${page.start + 1}-${page.end} OF ${page.commands.length} · PAGE ${page.page}/${page.totalPages}`,
+      'Tap a command. Commands that need a search or other input will show their usage.'
+    ].join('\n');
     await sendQuickReplyButtons(socket, from, {
-      text: 'Choose a RedDragon action:',
-      title: 'RED XMD QUICK MENU',
+      text: pageText,
+      title: 'RED XMD COMMANDS',
       footer: `RedDragon • ${theme}`,
-      buttons,
+      buttons: page.buttons,
       quoted: msg
     });
   }

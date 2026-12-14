@@ -25,6 +25,11 @@ function context({ args = [], isOwner = true, initial = {} } = {}) {
   };
 }
 
+function buttonIds(context) {
+  const message = context.socket.sent.find(item => item.interactiveButtons);
+  return message?.interactiveButtons.map(button => JSON.parse(button.buttonParamsJson).id) || [];
+}
+
 test('button plugin is loaded and is owner-only', async () => {
   assert.ok(loadPlugins().has('button'));
   const denied = context({ args: ['off'], isOwner: false });
@@ -36,29 +41,40 @@ test('button plugin is loaded and is owner-only', async () => {
   assert.match(enabled.socket.sent[0].text, /ON/);
 });
 
-test('button toggle persists on and off states', async () => {
+test('button toggle persists the global setting and mirrors the legacy menu key', async () => {
   const off = context({ args: ['off'] });
   await button.run(off);
+  assert.equal((await off.getUserConfig()).INTERACTIVE_BUTTONS_ENABLED, false);
   assert.equal((await off.getUserConfig()).MENU_BUTTONS_ENABLED, false);
 
   const on = context({ args: ['on'], initial: { MENU_BUTTONS_ENABLED: false } });
   await button.run(on);
+  assert.equal((await on.getUserConfig()).INTERACTIVE_BUTTONS_ENABLED, true);
   assert.equal((await on.getUserConfig()).MENU_BUTTONS_ENABLED, true);
 });
 
-test('menu includes buttons by default and omits them when disabled', async () => {
+test('menu includes a three-command page plus Next by default and omits buttons when disabled', async () => {
   const enabled = context();
   await menu.run(enabled);
   const enabledImage = enabled.socket.sent.find(message => message.image);
-  const enabledButtons = enabled.socket.sent.find(message => message.interactiveButtons);
   assert.ok(enabledImage);
-  assert.equal(enabledButtons.interactiveButtons.length, 5);
-  assert.deepEqual(enabledButtons.interactiveButtons.map(button => JSON.parse(button.buttonParamsJson).id), [
-    '.alive', '.ping', '.play', '.imagetheme', '.rps rock'
-  ]);
+  assert.deepEqual(buttonIds(enabled), ['.download', '.movie', '.movies', '.menu page 2']);
 
-  const disabled = context({ initial: { MENU_BUTTONS_ENABLED: false } });
+  const disabled = context({ initial: { INTERACTIVE_BUTTONS_ENABLED: false } });
   await menu.run(disabled);
   assert.ok(disabled.socket.sent.some(message => message.image));
-  assert.equal(disabled.socket.sent.some(message => message.interactiveButtons), false);
+  assert.deepEqual(buttonIds(disabled), []);
+});
+
+test('Next advances to the next command page without repeating the menu image', async () => {
+  const next = context({ args: ['page', '2'] });
+  await menu.run(next);
+  assert.equal(next.socket.sent.some(message => message.image), false);
+  assert.deepEqual(buttonIds(next), ['.clip', '.vlipsy', '.ytsearch', '.menu page 3']);
+});
+
+test('a legacy menu-only false setting still suppresses buttons until changed', async () => {
+  const legacy = context({ initial: { MENU_BUTTONS_ENABLED: false } });
+  await menu.run(legacy);
+  assert.deepEqual(buttonIds(legacy), []);
 });

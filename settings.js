@@ -15,9 +15,9 @@ module.exports = {
   description: process.env.BOT_DESCRIPTION || 'Red Mini WhatsApp bot for media, group commands, and automation.',
   version: process.env.BOT_VERSION || config.BOT_VERSION,
   updateZipUrl: process.env.UPDATE_ZIP_URL || 'https://github.com/darknessfreenetsquad/reddragon/archive/refs/heads/main.zip',
-  knightApiUrl: process.env.KNIGHT_API_URL || 'https://knightbotapi.stream',
+  knightApiUrl: process.env.KNIGHT_API_URL || process.env.MEDIA_API_URL || 'https://knightbotapi.stream',
   knightApiKey: process.env.KNIGHT_API_KEY || '',
-  mediaApiUrl: process.env.MEDIA_API_URL || 'https://knightbotapi.stream',
+  mediaApiUrl: process.env.MEDIA_API_URL || process.env.KNIGHT_API_URL || 'https://knightbotapi.stream',
   mediaApiKey: process.env.MEDIA_API_KEY || '',
   princeApiUrl: process.env.PRINCE_API_URL || 'https://api.princetechn.com',
   princeApiKey: process.env.PRINCE_API_KEY || ''

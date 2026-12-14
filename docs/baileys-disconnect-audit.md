@@ -12,14 +12,15 @@ Moderation and group/Sudo plugin state now follows the same `DATA_DIR` as the lo
 
 ## Other feature checks
 
-- The `.button on|off` owner command persists the menu-button setting. Menu replies use the compatibility sender with native-flow and legacy fallbacks; menu buttons are enabled by default.
+- The owner-only `.button on|off` setting now controls interactive choices globally. The command directory and theme selector show three choices per page plus **Next**; music shows audio/document action buttons when enabled and sends audio directly when disabled. The setting defaults to on and reads the former menu-only key for backward compatibility.
 - `.vv`/`.viewonce` and aliases recover quoted view-once media from the quoted payload or recent-message cache, with a 20 MB limit. Download recovery still depends on WhatsApp retaining/reproviding the original media.
 - `.statusview` is owner-only and persists auto-view, auto-like and allowed reaction emoji settings.
 - The conversational auto-reply handler and AI command/provider were removed. No Claude or Anthropic integration remains in the active code. The old `chatbot` config helpers were also removed; existing unrecognized stored fields are not actively read by a plugin.
+- The active `.song` command searches YouTube and then calls Knightbot at `KNIGHT_API_URL`, falling back to `MEDIA_API_URL`, then the default. The base URL must implement `GET /api/download/ytaudio` with `apikey`, `format=128kbps` and `url` query parameters. `.play` uses a hard-coded XLICON service, and `.ytv1`/`.ytv2` use other hard-coded video providers. The code does not read a separate YouTube-backend IP/port variable; the screenshot's Knight API 403 shows an HTTP response from that configured provider path, but its exact authorization or API-contract cause needs the deployment variable names and backend route/schema. `PORT` is the bot's inbound web listener, not a YouTube API setting.
 
 ## Verification
 
-Final local verification: `npm run check` passed for all 81 JavaScript files; `npm test` passed 59/59 tests; all 4 tracked JSON files parsed; and `git diff --check` passed. Tests cover pairing lifecycle, button toggles/menu payloads, view-once unwrapping and quote lookup, statusview persistence, storage paths and plugin aliases.
+Final local verification after the button and backend-configuration changes: `npm run check` passed for all 82 JavaScript files; `npm test` passed 65/65 tests; all 4 tracked JSON files parsed; and `git diff --check` passed. Tests cover paginated command/theme buttons, button replies through the command dispatcher, music's global toggle, API URL precedence, pairing lifecycle, view-once recovery, statusview persistence, storage paths and plugin aliases.
 
 ## Deployment note
 
