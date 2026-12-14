@@ -43,7 +43,7 @@ const COMMAND_GROUPS = [
     { name: 'Tools', icon: '🔧', commands: ['img', 'fullpp', 'fullppgroup', 'groupfullpp', 'weather', 'google', 'translate', 'calc', 'short', 'jid', 'sticker', 'pair', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'tgstickers', 'update'] },
     { name: 'Fun & Games', icon: '😄', commands: ['truth', 'dare', 'rps'] },
     { name: 'Group', icon: '👥', commands: ['add', 'kick', 'kickall', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
-    { name: 'Bot Info', icon: '📊', commands: ['alive', 'ping', 'profile', 'stats', 'setting', 'mode', 'wtype', 'imagetheme', 'setimage', 'statusview'] },
+    { name: 'Bot Info', icon: '📊', commands: ['alive', 'ping', 'profile', 'stats', 'setting', 'mode', 'wtype', 'imagetheme', 'setimage', 'statusview', 'dfsapi'] },
     { name: 'Owner', icon: '👑', commands: ['owner', 'broadcast', 'admin', 'newsletter', 'deleteme'] }
 ];
 
