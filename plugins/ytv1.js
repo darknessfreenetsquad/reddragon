@@ -30,7 +30,7 @@ module.exports = {
         throw new Error('That quality is not available for this video. Available: ' + (video.availableQualities || []).join(', '));
       }
       const media = await dfsApi.getBinary('/api/v1/youtube', {
-        url, action: 'download', type: 'video', quality
+        url, action: 'download', type: 'video', quality, delivery: 'file'
       }, { timeout: 15 * 60 * 1000, maxBytes: 100 * 1024 * 1024 });
 
       const title = clean(video.title);
