@@ -26,7 +26,7 @@ module.exports = {
       const info = await dfsApi.get('/api/v1/youtube', { url, action: 'info' });
       const video = info.video || {};
       const quality = requestedQuality === 'best' ? (video.default?.quality || 'best') : requestedQuality;
-      if (quality !== 'best' && !video.availableQualities?.some(height => Number(height) >= Number(quality))) {
+      if (quality !== 'best' && !video.availableQualities?.some(height => Number(height) <= Number(quality))) {
         throw new Error('That quality is not available for this video. Available: ' + (video.availableQualities || []).join(', '));
       }
       const media = await dfsApi.getBinary('/api/v1/youtube', {
