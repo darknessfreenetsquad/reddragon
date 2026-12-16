@@ -63,7 +63,7 @@ test('menu opens a Duke-style category picker and retains the themed intro', asy
   const payload = listPayload(enabled);
   assert.ok(payload, 'menu sends a native single-select category list');
   assert.ok(enabled.socket.sent.some(message => message.image || message.text));
-  assert.match(enabled.socket.sent[0].caption || enabled.socket.sent[0].text, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs[\s\S]*ᴛᴏᴛᴀʟ ᴄᴏᴍᴍᴀɴᴅs/i);
+  assert.match(enabled.socket.sent[0].caption || enabled.socket.sent[0].text, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs[\s\S]*TOTAL COMMANDS/);
   const rows = payload.sections.flatMap(section => section.rows);
   assert.ok(rows.some(row => row.id === '.menu category downloaders page 1'));
   assert.ok(rows.some(row => row.title.includes('Music')));
