@@ -48,6 +48,8 @@ const fakeBaileys = {
       user: { id: '27800000000:1@s.whatsapp.net' },
       options,
       sent: [],
+      relayed: [],
+      async relayMessage(jid, message) { this.relayed.push({ jid, message }); },
       async requestPairingCode(number, customCode) {
         assert.equal(number, '27800000000');
         assert.equal(customCode, null, 'must not use the fork’s fixed default pairing code');
@@ -114,36 +116,39 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   socket.ev.emit('messages.upsert', {
     messages: [{ key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.menu' } }]
   });
-  await until(() => socket.sent.some(item => item.message.interactiveButtons?.length === 4));
-  const menuButtons = socket.sent.find(item => item.message.interactiveButtons?.length === 4).message;
-  assert.ok(menuButtons.image);
-  assert.equal(socket.sent.filter(item => item.message.image).length, 1);
-  assert.match(menuButtons.caption, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs[\s\S]*ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ/);
-  assert.match(menuButtons.caption, /Downloaders[\s\S]*Music & Audio[\s\S]*Other Tools/);
-  assert.match(menuButtons.caption, /BUTTON PAGE 1\/\d+ · COMMANDS 1-3 OF/);
-  assert.match(menuButtons.caption, /• \.download[\s\S]*• \.movie[\s\S]*• \.movies/);
-  assert.equal(JSON.parse(menuButtons.interactiveButtons[0].buttonParamsJson).id, '.download');
-  assert.equal(JSON.parse(menuButtons.interactiveButtons[3].buttonParamsJson).id, '.menu page 2');
+  await until(() => socket.relayed.some(item =>
+    item.message.viewOnceMessage?.message?.interactiveMessage?.nativeFlowMessage?.buttons?.length === 1
+  ));
+  const menuInteractive = socket.relayed.find(item =>
+    item.message.viewOnceMessage?.message?.interactiveMessage?.nativeFlowMessage?.buttons?.length === 1
+  ).message.viewOnceMessage.message.interactiveMessage;
+  const categoryPayload = JSON.parse(menuInteractive.nativeFlowMessage.buttons[0].buttonParamsJson);
+  const categoryRows = categoryPayload.sections.flatMap(section => section.rows);
+  assert.ok(categoryRows.some(row => row.id === '.menu category downloaders page 1'));
+  assert.ok(socket.sent.some(item => item.message.image || item.message.caption));
 
   socket.ev.emit('messages.upsert', {
     messages: [{
       key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true },
       message: {
         interactiveResponseMessage: {
-          nativeFlowResponseMessage: { paramsJson: JSON.stringify({ id: '.menu page 2' }) }
+          nativeFlowResponseMessage: { paramsJson: JSON.stringify({ id: '.menu category downloaders page 1' }) }
         }
       }
     }]
   });
-  await until(() => socket.sent.some(item => item.message.interactiveButtons?.some(button =>
-    JSON.parse(button.buttonParamsJson).id === '.clip'
-  )));
-  const pageTwo = socket.sent.find(item => item.message.interactiveButtons?.some(button =>
-    JSON.parse(button.buttonParamsJson).id === '.clip'
-  )).message;
-  assert.ok(pageTwo.image);
-  assert.match(pageTwo.caption, /BUTTON PAGE 2\/\d+ · COMMANDS 4-6 OF/);
-  assert.equal(JSON.parse(pageTwo.interactiveButtons[0].buttonParamsJson).id, '.clip');
+  await until(() => socket.relayed.some(item => {
+    const interactive = item.message.viewOnceMessage?.message?.interactiveMessage;
+    const params = interactive?.nativeFlowMessage?.buttons?.[0]?.buttonParamsJson;
+    return params && JSON.parse(params).sections?.[0]?.rows?.some(row => row.id === '.download');
+  }));
+  const commandMenu = socket.relayed.map(item => item.message.viewOnceMessage?.message?.interactiveMessage).find(interactive => {
+    const params = interactive?.nativeFlowMessage?.buttons?.[0]?.buttonParamsJson;
+    return params && JSON.parse(params).sections?.[0]?.rows?.some(row => row.id === '.download');
+  });
+  const commandRows = JSON.parse(commandMenu.nativeFlowMessage.buttons[0].buttonParamsJson).sections[0].rows;
+  assert.ok(commandRows.some(row => row.id === '.download'));
+  assert.ok(commandRows.some(row => row.id === '.movie'));
 
   socket.ev.emit('messages.upsert', {
     messages: [
