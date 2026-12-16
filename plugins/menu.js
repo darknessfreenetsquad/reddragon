@@ -25,7 +25,7 @@ const CATEGORIES = [
 const BAR = '┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄';
 const HIDDEN_COMMANDS = new Set(['musicaudio', 'musicdoc', 'to-url', 'todoc', 'tomusic', 'tosticker', 'ttstalk', 'igstalk', 'githubstalk', 'imageblur', 'animepics', 'randomanime', 'animequotes', 'exchange', 'npmpackage', 'worldtime', 'wikipedia', 'calculator', 'dareapi', 'truthapi']);
 const CATEGORY_PAGE_SIZE = 8;
-const COMMAND_PAGE_SIZE = 8;
+const COMMAND_PAGE_SIZE = 7;
 const MENU_BRAND = 'ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
 const MENU_TAGLINE = 'ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ';
 
@@ -51,10 +51,16 @@ function getAvailableCategories() {
   const available = new Set(loadPlugins().keys());
   for (const command of ['menu', 'help', 'menu2', 'menu3']) available.delete(command);
   HIDDEN_COMMANDS.forEach(command => available.delete(command));
-  return CATEGORIES.map(category => ({
+  const categories = CATEGORIES.map(category => ({
     ...category,
     availableCommands: category.commands.filter(command => available.has(command))
   })).filter(category => category.availableCommands.length);
+  const assigned = new Set(categories.flatMap(category => category.availableCommands));
+  const remaining = [...available].filter(command => !assigned.has(command)).sort();
+  if (remaining.length) {
+    categories.push({ icon: '🧩', name: 'Other Commands', commands: remaining, availableCommands: remaining });
+  }
+  return categories;
 }
 
 function buildMenu(prefix) {
