@@ -6,17 +6,20 @@ const button = require('../plugins/button');
 const menu = require('../plugins/menu');
 const { loadPlugins } = require('../plugin-loader');
 
-function context({ args = [], isOwner = true, initial = {} } = {}) {
+function context({ args = [], command = 'menu', isOwner = true, initial = {} } = {}) {
   let config = { ...initial };
   const socket = {
     sent: [],
-    async sendMessage(to, message) { this.sent.push(message); }
+    relayed: [],
+    async sendMessage(to, message) { this.sent.push(message); },
+    async relayMessage(to, message) { this.relayed.push({ to, message }); }
   };
   return {
     socket,
     from: '27634988678@s.whatsapp.net',
     msg: { key: { remoteJid: '27634988678@s.whatsapp.net' } },
     args,
+    command,
     prefix: '.',
     footer: '© Red Dragon DFS',
     isOwner,
@@ -25,9 +28,10 @@ function context({ args = [], isOwner = true, initial = {} } = {}) {
   };
 }
 
-function buttonIds(context) {
-  const message = context.socket.sent.find(item => item.interactiveButtons);
-  return message?.interactiveButtons.map(button => JSON.parse(button.buttonParamsJson).id) || [];
+function listPayload(context) {
+  const message = context.socket.relayed[0]?.message?.viewOnceMessage?.message?.interactiveMessage;
+  const button = message?.nativeFlowMessage?.buttons?.find(item => item.name === 'single_select');
+  return button ? JSON.parse(button.buttonParamsJson) : null;
 }
 
 test('button plugin is loaded and is owner-only', async () => {
@@ -53,40 +57,43 @@ test('button toggle persists the global setting and mirrors the legacy menu key'
   assert.equal((await on.getUserConfig()).MENU_BUTTONS_ENABLED, true);
 });
 
-test('menu includes a three-command page plus Next by default and omits buttons when disabled', async () => {
+test('menu opens a Duke-style category picker and retains the themed intro', async () => {
   const enabled = context();
   await menu.run(enabled);
-  const enabledChoices = enabled.socket.sent.find(message => message.interactiveButtons);
-  assert.ok(enabledChoices);
-  assert.ok(enabledChoices.image, 'the selected theme artwork is attached to the button message');
-  assert.match(enabledChoices.caption, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs[\s\S]*ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ/);
-  assert.match(enabledChoices.caption, /Downloaders[\s\S]*Music & Audio[\s\S]*Other Tools/);
-  assert.match(enabledChoices.caption, /BUTTON PAGE 1\/\d+ · COMMANDS 1-3 OF/);
-  assert.match(enabledChoices.caption, /• \.download[\s\S]*• \.movie[\s\S]*• \.movies/);
-  assert.deepEqual(buttonIds(enabled), ['.download', '.movie', '.movies', '.menu page 2']);
+  const payload = listPayload(enabled);
+  assert.ok(payload, 'menu sends a native single-select category list');
+  assert.ok(enabled.socket.sent.some(message => message.image || message.text));
+  assert.match(enabled.socket.sent[0].caption || enabled.socket.sent[0].text, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs[\s\S]*ᴛᴏᴛᴀʟ ᴄᴏᴍᴍᴀɴᴅs/i);
+  const rows = payload.sections.flatMap(section => section.rows);
+  assert.ok(rows.some(row => row.id === '.menu category downloaders page 1'));
+  assert.ok(rows.some(row => row.title.includes('Music')));
+});
 
+test('selecting a category opens its commands with pagination and a back row', async () => {
+  const selected = context({ args: ['category', 'downloaders', 'page', '1'] });
+  await menu.run(selected);
+  const payload = listPayload(selected);
+  assert.ok(payload);
+  const rows = payload.sections.flatMap(section => section.rows);
+  assert.ok(rows.some(row => row.id === '.download'));
+  assert.ok(rows.some(row => row.id === '.movie'));
+  assert.ok(rows.some(row => row.id === '.menu'));
+});
+
+test('menu2 remains a full text-list fallback and menu3 opens the interactive picker', async () => {
+  const textMenu = context({ command: 'menu2' });
+  await menu.run(textMenu);
+  assert.match(textMenu.socket.sent[0].text, /Downloaders/);
+  assert.equal(textMenu.socket.relayed.length, 0);
+
+  const interactiveMenu = context({ command: 'menu3' });
+  await menu.run(interactiveMenu);
+  assert.ok(listPayload(interactiveMenu));
+});
+
+test('button-off mode sends the full text menu without interactive selection', async () => {
   const disabled = context({ initial: { INTERACTIVE_BUTTONS_ENABLED: false } });
   await menu.run(disabled);
-  const disabledMenu = disabled.socket.sent.find(message => message.image);
-  assert.ok(disabledMenu);
-  assert.match(disabledMenu.caption, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs[\s\S]*ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ/);
-  assert.match(disabledMenu.caption, /Downloaders[\s\S]*Music & Audio[\s\S]*Other Tools/);
-  assert.deepEqual(buttonIds(disabled), []);
-});
-
-test('Next advances the attached command choices while preserving the menu image and categories', async () => {
-  const next = context({ args: ['page', '2'] });
-  await menu.run(next);
-  const nextChoices = next.socket.sent.find(message => message.interactiveButtons);
-  assert.ok(nextChoices.image);
-  assert.match(nextChoices.caption, /BUTTON PAGE 2\/\d+ · COMMANDS 4-6 OF/);
-  assert.match(nextChoices.caption, /• \.clip[\s\S]*• \.vlipsy[\s\S]*• \.ytsearch/);
-  assert.match(nextChoices.caption, /Downloaders[\s\S]*Music & Audio[\s\S]*Other Tools/);
-  assert.deepEqual(buttonIds(next), ['.clip', '.vlipsy', '.ytsearch', '.menu page 3']);
-});
-
-test('a legacy menu-only false setting still suppresses buttons until changed', async () => {
-  const legacy = context({ initial: { MENU_BUTTONS_ENABLED: false } });
-  await menu.run(legacy);
-  assert.deepEqual(buttonIds(legacy), []);
+  assert.match(disabled.socket.sent[0].text, /Downloaders/);
+  assert.equal(disabled.socket.relayed.length, 0);
 });
