@@ -9,6 +9,7 @@ const MAX_RESTART_DELAY_MS = 300000;
 const HEARTBEAT_INTERVAL_MS = 20000;
 const HEARTBEAT_TIMEOUT_MS = 90000;
 const STABLE_RUNTIME_MS = 60000;
+const SCHEDULED_RESTART_MS = 10 * 60 * 60 * 1000;
 
 let child = null;
 let stopping = false;
@@ -16,13 +17,16 @@ let restartTimer = null;
 let restartAttempt = 0;
 let watchdogTimer = null;
 let stableTimer = null;
+let scheduledRestartTimer = null;
 let lastHeartbeatAt = 0;
 
 function clearChildTimers() {
   if (watchdogTimer) clearInterval(watchdogTimer);
   if (stableTimer) clearTimeout(stableTimer);
+  if (scheduledRestartTimer) clearTimeout(scheduledRestartTimer);
   watchdogTimer = null;
   stableTimer = null;
+  scheduledRestartTimer = null;
 }
 
 function start() {
@@ -55,6 +59,14 @@ function start() {
     }
   }, STABLE_RUNTIME_MS);
   stableTimer.unref?.();
+
+  // Gracefully recycle the process every 10 hours; saved auth is restored on boot.
+  scheduledRestartTimer = setTimeout(() => {
+    if (child !== current || stopping) return;
+    console.log('[supervisor] 10-hour maintenance restart: closing WhatsApp cleanly for saved-session restore.');
+    current.kill('SIGTERM');
+  }, SCHEDULED_RESTART_MS);
+  scheduledRestartTimer.unref?.();
 
   watchdogTimer = setInterval(() => {
     if (child !== current || stopping) return;
