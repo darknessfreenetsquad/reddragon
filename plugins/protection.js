@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { redDragon } = require('../lib/response-style');
 const localStore = require('../local-store');
+const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 
 const DATA_DIR = localStore.DATA_DIR;
 const CONFIG_PATH = path.join(DATA_DIR, 'protection.json');
@@ -247,6 +248,31 @@ function getRevokedKey(update) {
   );
 }
 
+async function recoverDeletedMedia(msg) {
+  const content = unwrap(msg?.message);
+  const types = ['imageMessage', 'videoMessage', 'audioMessage', 'documentMessage', 'stickerMessage'];
+  const type = types.find(name => content?.[name]);
+  if (!type) return null;
+
+  const media = content[type];
+  const kind = type.replace(/Message$/, '').toLowerCase();
+  const stream = await downloadContentFromMessage(media, kind);
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of stream) {
+    size += chunk.length;
+    if (size > 50 * 1024 * 1024) throw new Error('Deleted media exceeds 50 MB recovery limit');
+    chunks.push(chunk);
+  }
+  const buffer = Buffer.concat(chunks);
+  const caption = media.caption || '';
+  if (kind === 'image') return { image: buffer, caption };
+  if (kind === 'video') return { video: buffer, caption };
+  if (kind === 'audio') return { audio: buffer, mimetype: media.mimetype || 'audio/ogg; codecs=opus', ptt: Boolean(media.ptt) };
+  if (kind === 'sticker') return { sticker: buffer };
+  return { document: buffer, mimetype: media.mimetype || 'application/octet-stream', fileName: media.fileName || 'recovered-file', caption };
+}
+
 async function onRevocation(socket, update) {
   if (!config().antidelete) return;
 
@@ -264,18 +290,24 @@ async function onRevocation(socket, update) {
 
   const sender = String(saved.sender || '');
   const senderNumber = sender.split('@')[0].split(':')[0];
+  const deletedText = textOf(saved.msg);
 
-  const deletedContent = textOf(saved.msg) || (
-    saved.isStatus
-      ? 'A photo, video, or other status update was deleted.'
-      : 'A media or non-text message was deleted.'
-  );
+  // Send the original media as media, not merely its caption/text description.
+  try {
+    const recovered = await recoverDeletedMedia(saved.msg);
+    if (recovered) {
+      await socket.sendMessage(target, recovered);
+    }
+  } catch (error) {
+    console.warn('[ANTIDELETE] Media recovery failed:', error.message);
+  }
+
   await socket.sendMessage(target, {
     text: redDragon(saved.isStatus ? 'STATUS ANTIDELETE' : 'ANTIDELETE', [
       saved.isStatus
         ? `Deleted WhatsApp status from @${senderNumber}`
         : `Deleted message from @${senderNumber}`,
-      deletedContent,
+      deletedText || 'Original media/text was recovered above when supported.',
       saved.isStatus ? 'Type: WhatsApp Status' : `Chat: ${saved.from}`
     ], '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs'),
     mentions: sender ? [sender] : []
