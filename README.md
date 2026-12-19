@@ -78,7 +78,7 @@ Image themes are stored in [`image-themes.json`](image-themes.json). The owner c
 
 ## DFS backend integration
 
-Set `DFS_API_BASE_URL` to the public origin of the DFS Node backend, including its allocated port (for example `http://your-host:6988`). If the backend requires bearer authentication, set `DFS_BOT_API_KEY` to the same server-side key configured by the backend. Never commit the key. Run `.dfsapi` in WhatsApp to check whether the bot can receive JSON from `/api` and `/api/v1/modules`. This diagnostic confirms connectivity only; media commands are switched over only after their backend route request and response contracts are verified.
+Set `DFS_API_BASE_URL` to `http://93.177.64.145:6988` (DFS SourceAPI server IP and allocated port). If the backend requires bearer authentication, set `DFS_BOT_API_KEY` to the same server-side key configured by the backend. Never commit the key. Run `.dfsapi` in WhatsApp to check whether the bot can receive JSON from `/api` and `/api/v1/modules`. This diagnostic confirms connectivity only; media commands are switched over only after their backend route request and response contracts are verified.
 
 ## HTTP endpoints
 
