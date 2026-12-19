@@ -426,7 +426,7 @@ async function scanAdultImageLink(socket, msg) {
 }
 
 module.exports = {
-  commands: ['antidelete', 'antilink'],
+  commands: ['antidelete', 'antilink', 'antiporn'],
   run,
   onMessage,
   onRevocation
