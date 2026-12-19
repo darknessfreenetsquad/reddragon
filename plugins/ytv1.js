@@ -4,7 +4,7 @@ const { redDragon, cleanFileName } = require('../lib/response-style');
 const { getDfsYouTubeVideo } = require('../lib/dfs-youtube');
 
 function clean(value) {
-  return String(value || 'Unknown').replace(/[\\r\\n]+/g, ' ').trim().slice(0, 180);
+  return String(value || 'Unknown').replace(/[\r\n]+/g, ' ').trim().slice(0, 180);
 }
 
 module.exports = {
@@ -12,7 +12,7 @@ module.exports = {
   async run(ctx) {
     const { socket, from, msg, args, footer } = ctx;
     const url = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
-    if (!/^https?:\\/\\/(?:www\\.)?(?:youtube\\.com|youtu\\.be)\\//i.test(url)) {
+    if (!/^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\//i.test(url)) {
       await socket.sendMessage(from, {
         text: redDragon('YOUTUBE VIDEO', ['Usage: .ytv1 <YouTube URL>', 'Example: .ytv1 https://youtu.be/PtFMh6Tccag'], footer)
       }, { quoted: msg });
