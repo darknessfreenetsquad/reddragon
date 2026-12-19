@@ -1,0 +1,126 @@
+'use strict';
+
+const { redDragon } = require('../lib/response-style');
+
+const DEFAULT_CAPTION = 'ʙᴇ ᴡɪsᴇ ɪᴛ ᴛɪᴍᴇ ɪɴ ᴇᴠᴇʀʏᴛɪᴍᴇ sᴏ ɢᴇᴛ ᴜᴘ⚠️';
+const DEFAULT_REACTIONS = ['👑', '🔮'];
+const timers = new WeakMap();
+
+function enabled(value, fallback = false) {
+  if (value === undefined || value === null) return fallback;
+  return value === true || String(value).toLowerCase() === 'true' || String(value).toLowerCase() === 'on';
+}
+function smallCaps(value) {
+  const map = { a:'ᴀ', b:'ʙ', c:'ᴄ', d:'ᴅ', e:'ᴇ', f:'ꜰ', g:'ɢ', h:'ʜ', i:'ɪ', j:'ᴊ', k:'ᴋ', l:'ʟ', m:'ᴍ', n:'ɴ', o:'ᴏ', p:'ᴘ', q:'ǫ', r:'ʀ', s:'s', t:'ᴛ', u:'ᴜ', v:'ᴠ', w:'ᴡ', x:'x', y:'ʏ', z:'ᴢ' };
+  return String(value || '').toLowerCase().replace(/[a-z]/g, letter => map[letter] || letter);
+}
+function isNewsletter(jid) { return typeof jid === 'string' && jid.endsWith('@newsletter'); }
+function isGroup(jid) { return typeof jid === 'string' && jid.endsWith('@g.us'); }
+
+module.exports = {
+  commands: ['auto'],
+  async run(ctx) {
+    const { socket, from, msg, args, footer, isOwner, getUserConfig, setUserConfig } = ctx;
+    if (!isOwner) {
+      await socket.sendMessage(from, { text: redDragon('AUTO SETTINGS', ['Only the bot owner can change automation settings.'], footer) }, { quoted: msg });
+      return;
+    }
+    const current = { ...((await getUserConfig?.()) || {}) };
+    const feature = String(args[0] || '').toLowerCase();
+    const value = String(args[1] || '').toLowerCase();
+    const onOff = ['on', 'off'].includes(value);
+    const setFlag = (key, next) => { current[key] = next; };
+    let message = '';
+
+    if (feature === 'typing' && onOff) {
+      setFlag('AUTO_TYPING', value === 'on');
+      message = 'Auto typing ' + value.toUpperCase() + '.';
+    } else if (feature === 'recording' && onOff) {
+      setFlag('AUTO_RECORDING', value === 'on');
+      message = 'Auto recording presence ' + value.toUpperCase() + '.';
+    } else if (feature === 'react' && onOff) {
+      setFlag('AUTO_REACT_GROUP_CHANNEL', value === 'on');
+      message = 'Group and channel reactions ' + value.toUpperCase() + '.';
+    } else if (feature === 'vv' && onOff) {
+      // Do not silently copy another person's view-once media. Manual .vv remains available.
+      setFlag('AUTO_VV_REQUESTED', value === 'on');
+      message = value === 'on'
+        ? 'Auto VV preference saved. Automatic copying of other people’s view-once media is not enabled; use .vv on a message when its sender has agreed.'
+        : 'Auto VV preference OFF. Manual .vv remains available.';
+    } else if (feature === 'caption' && String(args[1] || '').toLowerCase() === 'profile') {
+      const caption = args.slice(2).join(' ').trim() || DEFAULT_CAPTION;
+      if (caption.length > 139) {
+        message = 'Profile About text must be 139 characters or fewer.';
+      } else if (typeof socket.updateProfileStatus !== 'function') {
+        message = 'This Baileys connection does not support profile About updates.';
+      } else {
+        await socket.updateProfileStatus(caption);
+        current.AUTO_PROFILE_CAPTION = caption;
+        message = 'WhatsApp profile About updated to:\n' + caption;
+      }
+    } else if (feature === 'show' || !feature) {
+      const profile = current.AUTO_PROFILE_CAPTION || DEFAULT_CAPTION;
+      message = [
+        'Typing: ' + (enabled(current.AUTO_TYPING) ? 'ON' : 'OFF'),
+        'Recording presence: ' + (enabled(current.AUTO_RECORDING) ? 'ON' : 'OFF'),
+        'Group/channel reactions: ' + (enabled(current.AUTO_REACT_GROUP_CHANNEL, true) ? 'ON' : 'OFF'),
+        'Auto VV: ' + (enabled(current.AUTO_VV_REQUESTED) ? 'REQUESTED (privacy-limited)' : 'OFF'),
+        'Profile caption: ' + profile,
+        'Commands: .auto typing on|off, .auto recording on|off, .auto react on|off',
+        '.auto vv on|off',
+        '.auto caption profile <text>'
+      ].join('\n');
+    } else {
+      message = [
+        'Usage:',
+        '.auto typing on|off',
+        '.auto recording on|off',
+        '.auto vv on|off',
+        '.auto react on|off',
+        '.auto caption profile <text>',
+        '.auto show'
+      ].join('\n');
+    }
+
+    if (feature !== 'show' && feature) await setUserConfig?.(current);
+    await socket.sendMessage(from, { text: redDragon('RED XMD AUTOMATION', message.split('\n'), footer) }, { quoted: msg });
+  },
+
+  async onMessage(socket, msg, userConfig = {}) {
+    const jid = msg?.key?.remoteJid;
+    if (!jid || !msg.message || jid === 'status@broadcast') return;
+    const fromMe = Boolean(msg.key.fromMe);
+    const group = isGroup(jid);
+    const channel = isNewsletter(jid);
+
+    if (!fromMe && enabled(userConfig.AUTO_REACT_GROUP_CHANNEL, true) && (group || channel)) {
+      const emojis = Array.isArray(userConfig.AUTO_REACT_EMOJIS) && userConfig.AUTO_REACT_EMOJIS.length
+        ? userConfig.AUTO_REACT_EMOJIS : DEFAULT_REACTIONS;
+      const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+      await socket.sendMessage(jid, { react: { text: emoji, key: msg.key } }).catch(error => {
+        console.warn('[AUTO REACT] Reaction failed:', error.message);
+      });
+    }
+
+    if (channel || (!group && !jid.endsWith('@s.whatsapp.net'))) return;
+    const presence = enabled(userConfig.AUTO_RECORDING) ? 'recording' :
+      enabled(userConfig.AUTO_TYPING) ? 'composing' : null;
+    if (!presence || typeof socket.sendPresenceUpdate !== 'function') return;
+
+    try {
+      await socket.sendPresenceUpdate(presence, jid);
+      const currentTimers = timers.get(socket) || new Map();
+      const old = currentTimers.get(jid);
+      if (old) clearTimeout(old);
+      const timer = setTimeout(() => {
+        socket.sendPresenceUpdate('paused', jid).catch(() => {});
+        currentTimers.delete(jid);
+      }, 2500);
+      timer.unref?.();
+      currentTimers.set(jid, timer);
+      timers.set(socket, currentTimers);
+    } catch (error) {
+      console.warn('[AUTO PRESENCE] Could not update presence:', error.message);
+    }
+  }
+};
