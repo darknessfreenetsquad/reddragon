@@ -6,6 +6,7 @@ const path = require('path');
 const { redDragon } = require('../lib/response-style');
 const localStore = require('../local-store');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
+const axios = require('axios');
 
 const DATA_DIR = localStore.DATA_DIR;
 const CONFIG_PATH = path.join(DATA_DIR, 'protection.json');
@@ -27,6 +28,7 @@ function config() {
       antilink: false,
       antilinkAction: 'delete',
       antilinkAutoKick: false,
+      antiporn: false,
       ...JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'))
     };
     cachedMtimeMs = mtimeMs;
@@ -146,7 +148,7 @@ async function run(ctx) {
     }, { quoted: msg });
   }
 
-  if (!isGroupAdmin && !isOwner) {
+  if (command === 'antiporn') {\n    if (!isGroupAdmin && !isOwner) {\n      return socket.sendMessage(from, { text: redDragon('ANTI-PORN', ['Only group admins or the bot owner can change this setting.'], footer) }, { quoted: msg });\n    }\n    const action = String(args[0] || '').toLowerCase();\n    if (!['on', 'off'].includes(action)) {\n      return socket.sendMessage(from, { text: redDragon('ANTI-PORN', [\n        `Status: ${current.antiporn ? 'ON' : 'OFF'}`,\n        'Usage: .antiporn on|off',\n        'Requires PORN_DETECTOR_API_KEY in the backend environment.'\n      ], footer) }, { quoted: msg });\n    }\n    current.antiporn = action === 'on';\n    save(current);\n    return socket.sendMessage(from, { text: redDragon('ANTI-PORN', [\n      `Automatic image-link scan ${action === 'on' ? 'enabled' : 'disabled'}.`,\n      ...(action === 'on' && !process.env.PORN_DETECTOR_API_KEY ? ['Warning: detector API key is missing; scanning will not run until configured.'] : [])\n    ], footer) }, { quoted: msg });\n  }\n\n  if (!isGroupAdmin && !isOwner) {
     return socket.sendMessage(from, {
       text: redDragon('ANTILINK', [
         'Only group admins or the owner can use this command.'
@@ -351,7 +353,7 @@ async function onRevocation(socket, update) {
   });
 }
 
-module.exports = {
+\nasync function scanAdultImageLink(socket, msg) {\n  const body = textOf(msg);\n  const match = body.match(/https?:\\/\\/\\S+/i);\n  if (!match) return;\n  const imageUrl = match[0].replace(/[),.]+$/, '');\n  const apiKey = process.env.PORN_DETECTOR_API_KEY;\n  const endpoint = process.env.PORN_DETECTOR_API_URL || 'https://api.alyachan.dev/api/porn-detector';\n  if (!apiKey) {\n    console.warn('[ANTI-PORN] Enabled but PORN_DETECTOR_API_KEY is not configured.');\n    return;\n  }\n  const head = await axios.head(imageUrl, { timeout: 10000, maxRedirects: 3, validateStatus: status => status >= 200 && status < 400 });\n  const mime = String(head.headers?.['content-type'] || '').toLowerCase();\n  if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].some(type => mime.startsWith(type))) return;\n  const { data } = await axios.get(endpoint, {\n    params: { image: imageUrl, apikey: apiKey },\n    timeout: 20000,\n    maxRedirects: 3\n  });\n  if (!(data?.status && data?.data?.isPorn)) return;\n  const group = msg.key.remoteJid;\n  try { await socket.sendMessage(group, { delete: msg.key }); }\n  catch (error) { console.warn('[ANTI-PORN] Message delete failed:', error.message); }\n  await socket.sendMessage(group, { text: redDragon('🚫 ADULT CONTENT BLOCKED', [\n    'An image link was detected as adult content and removed.',\n    'Please keep this group safe and appropriate.'\n  ], '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs') });\n}\n\nmodule.exports = {
   commands: ['antidelete', 'antilink'],
   run,
   onMessage,
