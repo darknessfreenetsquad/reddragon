@@ -197,17 +197,12 @@ function guardSocketSender(socket, number) {
     try {
       const [jid, rawMessage, options] = args;
       const message = rawMessage && typeof rawMessage === 'object' ? { ...rawMessage } : rawMessage;
-      const addPairingLink = value => {
-        if (typeof value !== 'string' || value.includes(PAIRING_LINK)) return value;
-        return `${value.trimEnd()}\n\n🔗 Pair WhatsApp: ${PAIRING_LINK}`;
-      };
-      if (message && typeof message.text === 'string') {
-        message.text = addPairingLink(message.text);
-        if (!isThemedText(message.text)) message.text = fmt(message.text);
+      // Pairing is offered as a native URL button, never appended as a text link.
+      if (message && typeof message.text === 'string' && !isThemedText(message.text)) {
+        message.text = fmt(message.text);
       }
-      if (message && typeof message.caption === 'string') {
-        message.caption = addPairingLink(message.caption);
-        if (!isThemedText(message.caption)) message.caption = fmt(message.caption);
+      if (message && typeof message.caption === 'string' && !isThemedText(message.caption)) {
+        message.caption = fmt(message.caption);
       }
       // Add the same Pair + Menu actions to ordinary command replies.
       // Keep native list/category messages untouched so WhatsApp can render their picker.
@@ -221,7 +216,7 @@ function guardSocketSender(socket, number) {
           }) },
           { name: 'quick_reply', buttonParamsJson: JSON.stringify({
             display_text: '📋 MENU',
-            id: '.menu'
+            id: 'menu'
           }) }
         ];
       }
