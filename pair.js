@@ -216,7 +216,7 @@ function guardSocketSender(socket, number) {
           }) },
           { name: 'quick_reply', buttonParamsJson: JSON.stringify({
             display_text: '📋 MENU',
-            id: 'menu'
+            id: '.menu'
           }) }
         ];
       }
@@ -476,6 +476,8 @@ function setupCommandHandlers(socket, sessionNumber) {
     }
 
     if (!body || typeof body !== 'string') continue;
+    // Some WhatsApp clients return a quick-reply ID without the command prefix.
+    if (body.trim().toLowerCase() === 'menu') body = config.PREFIX + 'menu';
 
     const from = msg.key.remoteJid;
     const botId = socket.user?.id;
