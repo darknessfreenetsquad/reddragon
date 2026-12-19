@@ -1,30 +1,10 @@
 'use strict';
 
-const axios = require('axios');
 const { redDragon, cleanFileName } = require('../lib/response-style');
-const { getYouTubeVideo } = require('../lib/youtube-downloader');
-
-const MEDIA_TIMEOUT = 60000;
-const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
-
-async function downloadVideo(url) {
-  const response = await axios.get(url, {
-    responseType: 'arraybuffer', timeout: MEDIA_TIMEOUT,
-    maxContentLength: MAX_VIDEO_BYTES, maxBodyLength: MAX_VIDEO_BYTES,
-    headers: { 'User-Agent': 'Mozilla/5.0' }
-  });
-  const buffer = Buffer.from(response.data || []);
-  const mime = String(response.headers?.['content-type'] || '').split(';')[0].trim().toLowerCase();
-  if (!buffer.length) throw new Error('The provider returned an empty video file.');
-  if (buffer.length > MAX_VIDEO_BYTES) throw new Error('Video exceeds the 50 MB limit.');
-  if (mime.includes('text/html') || mime.includes('application/json')) {
-    throw new Error('The provider returned an error page instead of a video.');
-  }
-  return buffer;
-}
+const { getDfsYouTubeVideo } = require('../lib/dfs-youtube');
 
 function clean(value) {
-  return String(value || 'Unknown').replace(/[\r\n]+/g, ' ').trim().slice(0, 180);
+  return String(value || 'Unknown').replace(/[\\r\\n]+/g, ' ').trim().slice(0, 180);
 }
 
 module.exports = {
@@ -32,7 +12,7 @@ module.exports = {
   async run(ctx) {
     const { socket, from, msg, args, footer } = ctx;
     const url = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
-    if (!/^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\//i.test(url)) {
+    if (!/^https?:\\/\\/(?:www\\.)?(?:youtube\\.com|youtu\\.be)\\//i.test(url)) {
       await socket.sendMessage(from, {
         text: redDragon('YOUTUBE VIDEO', ['Usage: .ytv1 <YouTube URL>', 'Example: .ytv1 https://youtu.be/PtFMh6Tccag'], footer)
       }, { quoted: msg });
@@ -40,15 +20,14 @@ module.exports = {
     }
     await socket.sendMessage(from, { react: { text: '📥', key: msg.key } });
     try {
-      const result = await getYouTubeVideo(url, 'ytv1');
-      const video = await downloadVideo(result.downloadUrl);
+      const result = await getDfsYouTubeVideo(url, '720');
       const caption = redDragon('YOUTUBE VIDEO', ['Title: ' + clean(result.title), 'Provider: ' + result.provider, 'Download complete.'], footer);
       try {
-        await socket.sendMessage(from, { video, mimetype: 'video/mp4', caption }, { quoted: msg });
+        await socket.sendMessage(from, { video: result.buffer, mimetype: 'video/mp4', caption }, { quoted: msg });
       } catch (sendError) {
         console.warn('[YTV1] Video message failed; sending as document:', sendError.message);
         await socket.sendMessage(from, {
-          document: video, mimetype: 'video/mp4',
+          document: result.buffer, mimetype: 'video/mp4',
           fileName: cleanFileName(result.title + '.mp4', 'red-dragon-video.mp4'),
           caption
         }, { quoted: msg });
