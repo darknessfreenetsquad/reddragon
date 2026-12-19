@@ -114,33 +114,25 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   socket.ev.emit('messages.upsert', {
     messages: [{ key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.menu' } }]
   });
-  await until(() => socket.sent.some(item => Array.isArray(item.message.sections)));
-  const categoryPicker = socket.sent.find(item => Array.isArray(item.message.sections)).message;
-  assert.equal(categoryPicker.buttonText, 'Select');
-  assert.match(categoryPicker.text, /RED XMD[\s\S]*Choose a command category/);
-  assert.ok(categoryPicker.sections[0].rows.some(row => row.title === 'DOWNLOADER'));
-  await until(() => socket.sent.some(item => item.message.interactiveButtons?.length === 2));
-  const quickActions = socket.sent.find(item => item.message.interactiveButtons?.length === 2).message;
-  assert.equal(JSON.parse(quickActions.interactiveButtons[0].buttonParamsJson).url, 'https://panel.reddragonrsa.com/pair');
-  assert.equal(JSON.parse(quickActions.interactiveButtons[1].buttonParamsJson).id, '.menu');
+  const buttonId = (button) => JSON.parse(button.buttonParamsJson).id;
+  await until(() => socket.sent.some(item => item.message.interactiveButtons?.some(button => buttonId(button) === '.menu category DOWNLOADER')));
+  const categoryMenu = socket.sent.find(item => item.message.interactiveButtons?.some(button => buttonId(button) === '.menu category DOWNLOADER')).message;
+  assert.match(categoryMenu.text, /Choose a command category/);
+  assert.ok(categoryMenu.interactiveButtons.some(button => buttonId(button) === '.menu category DOWNLOADER'));
+  assert.equal(categoryMenu.sections, undefined, 'category choices must be visible reply buttons, not list-picker rows');
 
   socket.ev.emit('messages.upsert', {
     messages: [{
       key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true },
       message: {
-        listResponseMessage: {
-          singleSelectReply: { selectedRowId: '.menu category DOWNLOADER' }
-        }
+        buttonsResponseMessage: { selectedButtonId: '.menu category DOWNLOADER' }
       }
     }]
   });
-  await until(() => socket.sent.some(item => Array.isArray(item.message.sections) &&
-    item.message.sections[0].rows.some(row => row.rowId === '.download')
-  ));
-  const downloaderPicker = socket.sent.find(item => Array.isArray(item.message.sections) &&
-    item.message.sections[0].rows.some(row => row.rowId === '.download')
-  ).message;
-  assert.equal(downloaderPicker.title, 'DOWNLOADER');
+  await until(() => socket.sent.some(item => item.message.interactiveButtons?.some(button => buttonId(button) === '.download')));
+  const downloaderMenu = socket.sent.find(item => item.message.interactiveButtons?.some(button => buttonId(button) === '.download')).message;
+  assert.equal(downloaderMenu.title, 'DOWNLOADER');
+  assert.ok(downloaderMenu.interactiveButtons.some(button => buttonId(button) === '.movie'));
 
   socket.ev.emit('messages.upsert', {
     messages: [

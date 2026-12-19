@@ -2,6 +2,7 @@
 
 const { loadPlugins } = require('../plugin-loader');
 const { getActiveImageTheme } = require('../lib/image-themes');
+const { sendQuickReplyButtons } = require('../lib/interactive-buttons');
 
 const CATEGORIES = [
   { name: 'AI', commands: ['ai', 'chatgpt', 'gemini', 'gpt', 'imagine'] },
@@ -27,7 +28,7 @@ const CATEGORIES = [
 ];
 
 const HIDDEN = new Set(['menu', 'musicaudio', 'musicdoc', 'to-url', 'todoc', 'tomusic', 'tosticker', 'ttstalk', 'igstalk', 'githubstalk', 'imageblur']);
-// WhatsApp list messages allow at most 10 rows total, including navigation rows.
+// Keep under WhatsApp's 10-reply-button limit, including pagination/back buttons.
 const CATEGORY_PAGE_SIZE = 8;
 const COMMAND_PAGE_SIZE = 7;
 
@@ -61,38 +62,31 @@ function categoryPage(page = 1) {
   return { categories: all.slice((current - 1) * CATEGORY_PAGE_SIZE, current * CATEGORY_PAGE_SIZE), page: current, totalPages };
 }
 
-function addQuickActions(socket, jid, ctx) {
-  return socket.sendMessage(jid, { text: 'Quick actions: Pair WhatsApp or return to Menu.' }, { quoted: ctx.msg });
-}
-
 async function sendCategoryList(socket, jid, ctx, page = 1) {
   const data = categoryPage(page);
   const prefix = ctx.prefix || '.';
-  const rows = data.categories.map(category => ({
-    title: category.name,
-    description: 'There are ' + category.commands.length + ' commands',
-    rowId: prefix + 'menu category ' + encodeURIComponent(category.name)
+  const buttons = data.categories.map(category => ({
+    label: category.name,
+    id: prefix + 'menu category ' + encodeURIComponent(category.name)
   }));
-  if (data.page > 1) rows.push({
-    title: '← PREVIOUS CATEGORIES',
-    description: 'Go to page ' + (data.page - 1),
-    rowId: prefix + 'menu page ' + (data.page - 1)
+  if (data.page > 1) buttons.push({
+    label: '← PREV CATEGORIES',
+    id: prefix + 'menu page ' + (data.page - 1)
   });
-  if (data.page < data.totalPages) rows.push({
-    title: 'NEXT CATEGORIES →',
-    description: 'Go to page ' + (data.page + 1),
-    rowId: prefix + 'menu page ' + (data.page + 1)
+  if (data.page < data.totalPages) buttons.push({
+    label: 'NEXT CATEGORIES →',
+    id: prefix + 'menu page ' + (data.page + 1)
   });
+
   const theme = getActiveImageTheme()?.name || 'RedDragon';
-  const text = ['RED XMD', 'IMAGE THEME: ' + theme, 'Choose a command category below.'].join('\n');
-  await socket.sendMessage(jid, {
-    text,
-    footer: '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs',
+  await sendQuickReplyButtons(socket, jid, {
+    text: `Choose a command category • Page ${data.page}/${data.totalPages}\nImage theme: ${theme}`,
     title: 'RED XMD MENU',
-    buttonText: 'Select',
-    sections: [{ title: 'COMMAND CATEGORIES', rows }]
-  }, { quoted: ctx.msg });
-  await addQuickActions(socket, jid, ctx);
+    subtitle: 'Tap a category',
+    footer: '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs',
+    buttons,
+    quoted: ctx.msg
+  });
 }
 
 async function sendCommandList(socket, jid, ctx, categoryName, requestedPage = 1) {
@@ -105,31 +99,25 @@ async function sendCommandList(socket, jid, ctx, categoryName, requestedPage = 1
   const start = (page - 1) * COMMAND_PAGE_SIZE;
   const commands = category.commands.slice(start, start + COMMAND_PAGE_SIZE);
   const encodedCategory = encodeURIComponent(category.name);
-  const rows = commands.map(command => ({
-    title: prefix + command,
-    description: 'Run command',
-    rowId: prefix + command
-  }));
-  if (page > 1) rows.push({
-    title: '← PREVIOUS COMMANDS',
-    description: 'Go to page ' + (page - 1),
-    rowId: prefix + 'menu category ' + encodedCategory + ' ' + (page - 1)
+  const buttons = commands.map(command => ({ label: prefix + command, id: prefix + command }));
+  if (page > 1) buttons.push({
+    label: '← PREV COMMANDS',
+    id: prefix + 'menu category ' + encodedCategory + ' ' + (page - 1)
   });
-  if (page < totalPages) rows.push({
-    title: 'NEXT COMMANDS →',
-    description: 'Go to page ' + (page + 1),
-    rowId: prefix + 'menu category ' + encodedCategory + ' ' + (page + 1)
+  if (page < totalPages) buttons.push({
+    label: 'NEXT COMMANDS →',
+    id: prefix + 'menu category ' + encodedCategory + ' ' + (page + 1)
   });
-  rows.push({ title: '← BACK TO CATEGORIES', description: 'Return to menu', rowId: prefix + 'menu' });
+  buttons.push({ label: '← MENU CATEGORIES', id: prefix + 'menu' });
 
-  await socket.sendMessage(jid, {
-    text: 'Category: ' + category.name + '\nSelect a command to run.',
-    footer: category.commands.length + ' commands • Page ' + page + '/' + totalPages,
+  await sendQuickReplyButtons(socket, jid, {
+    text: `${category.name} commands • Page ${page}/${totalPages}\nTap a command to run it.`,
     title: category.name,
-    buttonText: 'Select',
-    sections: [{ title: category.name, rows }]
-  }, { quoted: ctx.msg });
-  await addQuickActions(socket, jid, ctx);
+    subtitle: `${category.commands.length} commands`,
+    footer: 'RED XMD',
+    buttons,
+    quoted: ctx.msg
+  });
 }
 
 module.exports = {
