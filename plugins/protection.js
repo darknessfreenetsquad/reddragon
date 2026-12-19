@@ -215,13 +215,17 @@ async function onMessage(socket, msg) {
     // arrive hours later, after WhatsApp's media URL/directPath has expired.
     // Keep the recovery in-memory and bounded; the original caption stays
     // attached to image/video/document media in recoverDeletedMedia().
-    if (!isStatus) {
-      recoverDeletedMedia(msg).then(media => {
-        if (media && store.has(msg.key.id)) saved.recoveredMedia = media;
-      }).catch(error => {
+    if (!isStatus && ['imageMessage', 'videoMessage', 'audioMessage', 'documentMessage', 'stickerMessage'].some(type => unwrap(msg.message)?.[type])) {
+      // Keep a small memory budget: only cache a few media payloads at once.
+      // Oversized media can still be attempted when the revoke event arrives.
+      if ([...store.values()].filter(item => item.recoveredMedia).length < 4) {
+        recoverDeletedMedia(msg).then(media => {
+          if (media && store.has(msg.key.id)) saved.recoveredMedia = media;
+        }).catch(error => {
         saved.mediaRecoveryError = error.message;
-        console.warn('[ANTIDELETE] Pre-cache media failed:', error.message);
-      });
+          console.warn('[ANTIDELETE] Pre-cache media failed:', error.message);
+        });
+      }
     }
   }
 
