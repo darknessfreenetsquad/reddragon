@@ -55,7 +55,7 @@ function categoryPage(page = 1) {
   return { categories: all.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE), page: current, totalPages };
 }
 
-function sendCategoryList(socket, jid, ctx, page = 1) {
+async function sendCategoryList(socket, jid, ctx, page = 1) {
   const data = categoryPage(page);
   const rows = data.categories.map(category => ({
     title: category.name,
@@ -69,16 +69,17 @@ function sendCategoryList(socket, jid, ctx, page = 1) {
   });
   const theme = getActiveImageTheme()?.name || 'RedDragon';
   const text = ['RED XMD', '🎨 IMAGE THEME: ' + theme, 'Choose a command category below.'].join('\n');
-  return socket.sendMessage(jid, {
+  await socket.sendMessage(jid, {
     text,
     footer: '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs',
     title: 'Next Page',
     buttonText: 'Select',
     sections: [{ title: 'COMMAND CATEGORIES', rows }]
   }, { quoted: ctx.msg });
+  await socket.sendMessage(jid, { text: 'Quick actions: Pair WhatsApp or return to Menu.' }, { quoted: ctx.msg });
 }
 
-function sendCommandList(socket, jid, ctx, categoryName) {
+async function sendCommandList(socket, jid, ctx, categoryName) {
   const category = getCategories().find(item => item.name.toLowerCase() === categoryName.toLowerCase());
   if (!category) return sendCategoryList(socket, jid, ctx, 1);
   const rows = category.commands.slice(0, 10).map(command => ({
@@ -87,13 +88,14 @@ function sendCommandList(socket, jid, ctx, categoryName) {
     rowId: ctx.prefix + command
   }));
   rows.push({ title: '← BACK TO CATEGORIES', description: 'Return to menu', rowId: ctx.prefix + 'menu' });
-  return socket.sendMessage(jid, {
+  await socket.sendMessage(jid, {
     text: 'Category: ' + category.name + '\nSelect a command to run.',
     footer: 'RED XMD • ' + category.commands.length + ' commands',
     title: category.name,
     buttonText: 'Select',
     sections: [{ title: category.name, rows }]
   }, { quoted: ctx.msg });
+  await socket.sendMessage(jid, { text: 'Quick actions: Pair WhatsApp or return to Menu.' }, { quoted: ctx.msg });
 }
 
 module.exports = {
