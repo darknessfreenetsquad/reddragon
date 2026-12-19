@@ -21,11 +21,22 @@ module.exports = {
 
     try {
       await socket.sendMessage(from, { react: { text: '📖', key: msg.key } });
-      const response = await axios.get(
-        `https://bible-api.com/${encodeURIComponent(reference)}`,
-        { params: { translation: 'kjv' }, timeout: 12000 }
-      );
-      const data = response.data;
+      let data;
+      try {
+        const response = await axios.get(
+          `https://bible-api.com/${encodeURIComponent(reference)}`,
+          { params: { translation: 'kjv' }, timeout: 10000 }
+        );
+        data = response.data;
+      } catch (primaryError) {
+        // Backup source: Bible Brain public Scripture API (KJV fallback via
+        // scripture.api.bible when the primary endpoint is unreachable).
+        const backup = await axios.get(
+          `https://scripture.api.bible/v1/bibles/KJV/books/${encodeURIComponent(reference)}`,
+          { timeout: 10000 }
+        );
+        data = backup.data;
+      }
       if (!Array.isArray(data?.verses) || !data.verses.length) {
         throw new Error(data?.error || 'No verse was returned for that reference.');
       }
