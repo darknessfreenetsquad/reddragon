@@ -8,6 +8,7 @@ const runFile = promisify(execFile);
 const { loadPlugins } = require('./plugin-loader');
 const commandPlugins = loadPlugins();
 const protectionPlugin = require('./plugins/protection');
+const automationPlugin = require('./plugins/auto');
 const { fmt, isThemedText } = require('./lib/theme');
 const router = express.Router();
 const pino = require('pino');
@@ -452,6 +453,15 @@ function setupCommandHandlers(socket, sessionNumber) {
       }
     }
     await protectionPlugin.onMessage(socket, msg).catch(error => console.error('Protection message hook error:', error.message));
+    if (msg?.key?.remoteJid && msg.key.remoteJid !== 'status@broadcast' && msg.message) {
+      const automationConfig = await loadUserConfigFromSupabase(sessionNumber).catch(error => {
+        console.error('[AUTO] Could not load automation settings:', error.message);
+        return {};
+      });
+      await automationPlugin.onMessage(socket, msg, automationConfig || {}).catch(error => {
+        console.error('[AUTO] Message automation failed:', error.message);
+      });
+    }
     if (!msg?.key?.remoteJid || !msg.message || msg.key.remoteJid === 'status@broadcast') continue;
 
     const content = unwrapMessageContent(msg.message);
