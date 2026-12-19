@@ -91,6 +91,30 @@ module.exports = {
     if (!jid || !msg.message || jid === 'status@broadcast') return;
     const fromMe = Boolean(msg.key.fromMe);
     const group = isGroup(jid);
+
+    // Auto VV only archives view-once media sent by the bot owner themselves.
+    // It deliberately does not copy another person's view-once message.
+    if (fromMe && enabled(userConfig.AUTO_VV_REQUESTED)) {
+      try {
+        const viewOnce = require('./view-once');
+        const envelope = viewOnce.unwrap(msg.message);
+        if (envelope.isViewOnce) {
+          const media = await viewOnce.downloadSource(socket, { key: msg.key, message: msg.message });
+          if (media?.buffer?.length) {
+            const caption = media.payload?.caption || 'Saved from your own view-once message.';
+            let outgoing;
+            if (media.kind === 'imageMessage') outgoing = { image: media.buffer, mimetype: media.payload.mimetype || 'image/jpeg', caption };
+            else if (media.kind === 'videoMessage') outgoing = { video: media.buffer, mimetype: media.payload.mimetype || 'video/mp4', caption };
+            else if (media.kind === 'audioMessage') outgoing = { audio: media.buffer, mimetype: media.payload.mimetype || 'audio/ogg; codecs=opus', ptt: Boolean(media.payload.ptt) };
+            else if (media.kind === 'stickerMessage') outgoing = { sticker: media.buffer };
+            else outgoing = { document: media.buffer, mimetype: media.payload.mimetype || 'application/octet-stream', fileName: media.payload.fileName || 'saved-view-once', caption };
+            await socket.sendMessage(jid, outgoing);
+          }
+        }
+      } catch (error) {
+        console.warn('[AUTO VV] Could not archive owner-sent view-once media:', error.message);
+      }
+    }
     const channel = isNewsletter(jid);
 
     if (!fromMe && enabled(userConfig.AUTO_REACT_GROUP_CHANNEL, true) && (group || channel)) {
