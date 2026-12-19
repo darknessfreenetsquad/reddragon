@@ -25,12 +25,8 @@ function context({ args = [], isOwner = true, initial = {}, prefix = '.' } = {})
   };
 }
 
-function menuButtons(ctx) {
-  return ctx.socket.sent.find(message => Array.isArray(message.interactiveButtons));
-}
-
-function choices(message) {
-  return message.interactiveButtons.map(button => JSON.parse(button.buttonParamsJson));
+function picker(ctx) {
+  return ctx.socket.sent.find(message => Array.isArray(message.sections));
 }
 
 test('button plugin is loaded and is owner-only', async () => {
@@ -56,37 +52,37 @@ test('button toggle persists the global setting and mirrors the legacy menu key'
   assert.equal((await on.getUserConfig()).MENU_BUTTONS_ENABLED, true);
 });
 
-test('menu opens visible category reply buttons instead of a list picker or extra status card', async () => {
+test('menu opens the native Open menu category sheet with titled, counted rows', async () => {
   const ctx = context();
   await menu.run(ctx);
-  const categoryMenu = menuButtons(ctx);
-  assert.ok(categoryMenu, 'menu must send actual tap-to-select buttons');
-  assert.equal(categoryMenu.title, 'RED XMD MENU');
-  assert.match(categoryMenu.text, /Choose a command category/);
-  assert.equal(categoryMenu.sections, undefined, 'do not send the unsupported list-picker format');
-  assert.equal(ctx.socket.sent.length, 1, 'menu should not add a separate status/quick-actions card');
-  const items = choices(categoryMenu);
-  assert.ok(items.length > 1 && items.length <= 10);
-  assert.ok(items.some(item => item.display_text === 'DOWNLOADER'));
-  assert.ok(items.every(item => item.id.startsWith('.menu ')));
+  const categoryMenu = picker(ctx);
+  assert.ok(categoryMenu, 'menu must send a native WhatsApp list picker');
+  assert.equal(categoryMenu.buttonText, 'Open menu');
+  assert.match(categoryMenu.text, /Choose a menu category/);
+  const section = categoryMenu.sections[0];
+  assert.equal(section.title, '❌ CATEGORIES');
+  assert.ok(section.rows.length > 1 && section.rows.length <= 10);
+  assert.ok(section.rows.some(row => /^DOWNLOADER \(\d+\)$/.test(row.title)));
+  assert.ok(section.rows.every(row => row.rowId.startsWith('.menu ')));
+  assert.ok(section.rows.some(row => row.title === 'NEXT CATEGORIES →'));
 });
 
-test('selecting a category sends real command buttons plus pagination and a menu button', async () => {
+test('selecting a category sends a native command list for that category', async () => {
   const ctx = context({ args: ['category', 'DOWNLOADER'] });
   await menu.run(ctx);
-  const commandMenu = menuButtons(ctx);
+  const commandMenu = picker(ctx);
   assert.ok(commandMenu);
-  assert.equal(commandMenu.title, 'DOWNLOADER');
-  assert.match(commandMenu.text, /Tap a command to run it/);
-  const items = choices(commandMenu);
-  assert.ok(items.length <= 10);
-  assert.ok(items.some(item => item.id === '.download'));
-  assert.ok(items.some(item => item.id === '.movie'));
-  assert.equal(items.at(-1).id, '.menu');
-  assert.ok(items.some(item => item.display_text === 'NEXT COMMANDS →'));
+  assert.equal(commandMenu.buttonText, 'Open commands');
+  assert.equal(commandMenu.sections[0].title, 'DOWNLOADER COMMANDS');
+  const rows = commandMenu.sections[0].rows;
+  assert.ok(rows.length <= 10);
+  assert.ok(rows.some(row => row.rowId === '.download'));
+  assert.ok(rows.some(row => row.rowId === '.movie'));
+  assert.equal(rows.at(-1).rowId, '.menu');
+  assert.ok(rows.some(row => row.title === 'NEXT COMMANDS →'));
 });
 
-test('every category command is reachable over button pages without exceeding the limit', async () => {
+test('every category command is reachable over native list pages without exceeding the row limit', async () => {
   const downloader = menu.getCategories().find(category => category.name === 'DOWNLOADER');
   assert.ok(downloader);
   const selected = [];
@@ -94,13 +90,13 @@ test('every category command is reachable over button pages without exceeding th
   for (let page = 1; page <= Math.ceil(downloader.commands.length / 7); page += 1) {
     const ctx = context({ args: ['category', 'DOWNLOADER', String(page)] });
     await menu.run(ctx);
-    const commandMenu = menuButtons(ctx);
+    const commandMenu = picker(ctx);
     assert.ok(commandMenu);
-    const items = choices(commandMenu);
-    assert.ok(items.length <= 10);
-    selected.push(...items.filter(item => /^\.[a-z]/.test(item.id) && item.id !== '.menu' && !item.id.startsWith('.menu ')).map(item => item.id.slice(1)));
+    const rows = commandMenu.sections[0].rows;
+    assert.ok(rows.length <= 10);
+    selected.push(...rows.filter(row => row.description === 'Run command').map(row => row.rowId.slice(1)));
     if (page < Math.ceil(downloader.commands.length / 7)) {
-      assert.ok(items.some(item => item.display_text === 'NEXT COMMANDS →'));
+      assert.ok(rows.some(row => row.title === 'NEXT COMMANDS →'));
     }
   }
 
@@ -110,7 +106,7 @@ test('every category command is reachable over button pages without exceeding th
 test('category pagination uses the configured command prefix', async () => {
   const ctx = context({ args: ['page', '2'], prefix: '!' });
   await menu.run(ctx);
-  const categoryMenu = menuButtons(ctx);
+  const categoryMenu = picker(ctx);
   assert.ok(categoryMenu);
-  assert.ok(choices(categoryMenu).every(item => item.id.startsWith('!menu ')));
+  assert.ok(categoryMenu.sections[0].rows.every(row => row.rowId.startsWith('!menu ')));
 });

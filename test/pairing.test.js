@@ -114,25 +114,31 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   socket.ev.emit('messages.upsert', {
     messages: [{ key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.menu' } }]
   });
-  const buttonId = (button) => JSON.parse(button.buttonParamsJson).id;
-  await until(() => socket.sent.some(item => item.message.interactiveButtons?.some(button => buttonId(button) === '.menu category DOWNLOADER')));
-  const categoryMenu = socket.sent.find(item => item.message.interactiveButtons?.some(button => buttonId(button) === '.menu category DOWNLOADER')).message;
-  assert.match(categoryMenu.text, /Choose a command category/);
-  assert.ok(categoryMenu.interactiveButtons.some(button => buttonId(button) === '.menu category DOWNLOADER'));
-  assert.equal(categoryMenu.sections, undefined, 'category choices must be visible reply buttons, not list-picker rows');
+  await until(() => socket.sent.some(item => Array.isArray(item.message.sections)));
+  const categoryMenu = socket.sent.find(item => Array.isArray(item.message.sections)).message;
+  assert.equal(categoryMenu.buttonText, 'Open menu');
+  assert.match(categoryMenu.text, /Choose a menu category/);
+  assert.equal(categoryMenu.sections[0].title, '❌ CATEGORIES');
+  assert.ok(categoryMenu.sections[0].rows.some(row => /^DOWNLOADER \(\d+\)$/.test(row.title)));
 
   socket.ev.emit('messages.upsert', {
     messages: [{
       key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true },
       message: {
-        buttonsResponseMessage: { selectedButtonId: '.menu category DOWNLOADER' }
+        listResponseMessage: {
+          singleSelectReply: { selectedRowId: '.menu category DOWNLOADER' }
+        }
       }
     }]
   });
-  await until(() => socket.sent.some(item => item.message.interactiveButtons?.some(button => buttonId(button) === '.download')));
-  const downloaderMenu = socket.sent.find(item => item.message.interactiveButtons?.some(button => buttonId(button) === '.download')).message;
-  assert.equal(downloaderMenu.title, 'DOWNLOADER');
-  assert.ok(downloaderMenu.interactiveButtons.some(button => buttonId(button) === '.movie'));
+  await until(() => socket.sent.some(item => Array.isArray(item.message.sections) &&
+    item.message.sections[0].rows.some(row => row.rowId === '.download')
+  ));
+  const downloaderMenu = socket.sent.find(item => Array.isArray(item.message.sections) &&
+    item.message.sections[0].rows.some(row => row.rowId === '.download')
+  ).message;
+  assert.equal(downloaderMenu.buttonText, 'Open commands');
+  assert.ok(downloaderMenu.sections[0].rows.some(row => row.rowId === '.movie'));
 
   socket.ev.emit('messages.upsert', {
     messages: [
