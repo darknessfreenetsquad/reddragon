@@ -26,6 +26,7 @@ function config() {
       antidelete: false,
       antilink: false,
       antilinkAction: 'delete',
+      antilinkAutoKick: false,
       ...JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'))
     };
     cachedMtimeMs = mtimeMs;
@@ -33,7 +34,8 @@ function config() {
     cachedConfig ||= {
       antidelete: false,
       antilink: false,
-      antilinkAction: 'delete'
+      antilinkAction: 'delete',
+      antilinkAutoKick: false
     };
   }
 
@@ -156,6 +158,8 @@ async function run(ctx) {
 
   if (action === 'on' || action === 'off') {
     current.antilink = action === 'on';
+  } else if (action === 'kick' || action === 'nokick') {
+    current.antilinkAutoKick = action === 'kick';
   } else if (
     action === 'set' &&
     ['delete', 'warn'].includes(String(args[1] || '').toLowerCase())
@@ -166,8 +170,10 @@ async function run(ctx) {
       text: redDragon('ANTILINK', [
         `Status: ${current.antilink ? 'ON' : 'OFF'}`,
         `Action: ${current.antilinkAction}`,
+        `Auto-kick: ${current.antilinkAutoKick ? 'ON' : 'OFF'}`,
         'Usage: .antilink on|off',
-        '.antilink set delete|warn'
+        '.antilink set delete|warn',
+        '.antilink kick|nokick'
       ], footer)
     }, { quoted: msg });
   }
@@ -244,6 +250,14 @@ async function onMessage(socket, msg) {
       });
     } catch (error) {
       console.error('Antilink delete failed:', error.message);
+    }
+
+    if (current.antilinkAutoKick) {
+      try {
+        await socket.groupParticipantsUpdate(msg.key.remoteJid, [msg.key.participant].filter(Boolean), 'remove');
+      } catch (error) {
+        console.error('[ANTILINK] Auto-kick failed:', error.message);
+      }
     }
 
     if (current.antilinkAction === 'warn') {
