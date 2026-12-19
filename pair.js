@@ -209,6 +209,22 @@ function guardSocketSender(socket, number) {
         message.caption = addPairingLink(message.caption);
         if (!isThemedText(message.caption)) message.caption = fmt(message.caption);
       }
+      // Add the same Pair + Menu actions to ordinary command replies.
+      // Keep native list/category messages untouched so WhatsApp can render their picker.
+      if (message && (typeof message.text === 'string' || typeof message.caption === 'string') &&
+          !message.sections && !message.buttons && !message.interactiveButtons &&
+          !message.templateButtons && !message.listMessage) {
+        message.interactiveButtons = [
+          { name: 'cta_url', buttonParamsJson: JSON.stringify({
+            display_text: '🔗 PAIR WHATSAPP',
+            url: PAIRING_LINK
+          }) },
+          { name: 'quick_reply', buttonParamsJson: JSON.stringify({
+            display_text: '📋 MENU',
+            id: '.menu'
+          }) }
+        ];
+      }
       return await sendMessage(jid, message, options);
     } catch (error) {
       if (isTransientConnectionError(error)) {
@@ -530,7 +546,8 @@ function setupCommandHandlers(socket, sessionNumber) {
           console.error('group metadata lookup failed:', error.message);
         }
       }
-      const plugin = commandPlugins.get(command);
+      const plugin = commandPlugins.get(command) ||
+        (command === 'menu' || command === 'help' ? require('./plugins/menu') : null);
       if (plugin) {
         await plugin.run({
           socket,
