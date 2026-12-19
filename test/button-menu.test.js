@@ -25,6 +25,10 @@ function context({ args = [], isOwner = true, initial = {}, prefix = '.' } = {})
   };
 }
 
+function picker(ctx) {
+  return ctx.socket.sent.find(message => Array.isArray(message.sections));
+}
+
 test('button plugin is loaded and is owner-only', async () => {
   assert.ok(loadPlugins().has('button'));
   const denied = context({ args: ['off'], isOwner: false });
@@ -48,38 +52,63 @@ test('button toggle persists the global setting and mirrors the legacy menu key'
   assert.equal((await on.getUserConfig()).MENU_BUTTONS_ENABLED, true);
 });
 
-test('menu opens a native WhatsApp category picker with live command counts', async () => {
+test('menu opens a native WhatsApp category picker with live command counts and safe row count', async () => {
   const ctx = context();
   await menu.run(ctx);
-  const picker = ctx.socket.sent.find(message => Array.isArray(message.sections));
-  assert.ok(picker, 'menu must send a native list picker, not plain text');
-  assert.equal(picker.title, 'Next Page');
-  assert.equal(picker.buttonText, 'Select');
-  assert.match(picker.text, /RED XMD/);
-  assert.match(picker.text, /Choose a command category/);
-  const rows = picker.sections[0].rows;
+  const categoryPicker = picker(ctx);
+  assert.ok(categoryPicker, 'menu must send a native list picker, not plain text');
+  assert.equal(categoryPicker.title, 'RED XMD MENU');
+  assert.equal(categoryPicker.buttonText, 'Select');
+  assert.match(categoryPicker.text, /RED XMD/);
+  assert.match(categoryPicker.text, /Choose a command category/);
+  const rows = categoryPicker.sections[0].rows;
   assert.ok(rows.length > 1);
+  assert.ok(rows.length <= 10, 'category picker must stay within WhatsApp\'s 10-row limit');
   assert.ok(rows.some(row => row.title === 'DOWNLOADER'));
-  assert.ok(rows.every(row => /There are \d+ commands/.test(row.description) || row.title === 'NEXT PAGE →'));
+  assert.ok(rows.every(row => /There are \d+ commands/.test(row.description) || /CATEGORIES/.test(row.title)));
   assert.ok(rows.every(row => row.rowId.startsWith('.menu ')));
 });
 
-test('selecting a category shows its real commands and a back-to-categories row', async () => {
+test('selecting a category shows executable commands and a back-to-categories row', async () => {
   const ctx = context({ args: ['category', 'DOWNLOADER'] });
   await menu.run(ctx);
-  const picker = ctx.socket.sent.find(message => Array.isArray(message.sections));
-  assert.ok(picker);
-  assert.equal(picker.title, 'DOWNLOADER');
-  const rows = picker.sections[0].rows;
+  const commandPicker = picker(ctx);
+  assert.ok(commandPicker);
+  assert.equal(commandPicker.title, 'DOWNLOADER');
+  const rows = commandPicker.sections[0].rows;
+  assert.ok(rows.length <= 10);
   assert.ok(rows.some(row => row.rowId === '.download'));
   assert.ok(rows.some(row => row.rowId === '.movie'));
   assert.equal(rows.at(-1).rowId, '.menu');
+  assert.ok(rows.some(row => row.title === 'NEXT COMMANDS →'));
 });
 
-test('category pagination uses the configured command prefix', async () => {
+test('every category command is reachable over pages without exceeding the row limit', async () => {
+  const downloader = menu.getCategories().find(category => category.name === 'DOWNLOADER');
+  assert.ok(downloader);
+  const selected = [];
+
+  for (let page = 1; page <= Math.ceil(downloader.commands.length / 7); page += 1) {
+    const ctx = context({ args: ['category', 'DOWNLOADER', String(page)] });
+    await menu.run(ctx);
+    const commandPicker = picker(ctx);
+    assert.ok(commandPicker);
+    const rows = commandPicker.sections[0].rows;
+    assert.ok(rows.length <= 10);
+    selected.push(...rows.filter(row => row.description === 'Run command').map(row => row.rowId.slice(1)));
+    if (page < Math.ceil(downloader.commands.length / 7)) {
+      assert.ok(rows.some(row => row.title === 'NEXT COMMANDS →'));
+    }
+  }
+
+  assert.deepEqual(selected, downloader.commands);
+});
+
+test('category pagination uses the configured command prefix and stays within the row limit', async () => {
   const ctx = context({ args: ['page', '2'], prefix: '!' });
   await menu.run(ctx);
-  const picker = ctx.socket.sent.find(message => Array.isArray(message.sections));
-  assert.ok(picker);
-  assert.ok(picker.sections[0].rows.every(row => row.rowId.startsWith('!menu ')));
+  const categoryPicker = picker(ctx);
+  assert.ok(categoryPicker);
+  assert.ok(categoryPicker.sections[0].rows.length <= 10);
+  assert.ok(categoryPicker.sections[0].rows.every(row => row.rowId.startsWith('!menu ')));
 });
