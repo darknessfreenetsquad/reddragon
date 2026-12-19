@@ -69,7 +69,8 @@ module.exports = {
         caption: redDragon('APK DOWNLOAD COMPLETE', ['App: ' + clean(details.name), 'Provider: Aptoide', 'Package: ' + pkg], footer)
       }, { quoted: msg });
     } catch (error) {
-      console.error('[APK] Download/search operation failed:', error.message);\n      await socket.sendMessage(from, { text: redDragon('APK REQUEST FAILED', ['Could not complete that app request. Check the app name and try again later.'], footer) }, { quoted: msg });
+      console.error('[APK] Download/search operation failed:', error.message);
+      await socket.sendMessage(from, { text: redDragon('APK REQUEST FAILED', ['Could not complete that app request. Check the app name and try again later.'], footer) }, { quoted: msg });
     }
   }
 };
