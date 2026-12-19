@@ -1,7 +1,8 @@
 'use strict';
 
 const { loadPlugins } = require('../plugin-loader');
-const { getActiveImageTheme } = require('../lib/image-themes');
+const { getHeader, getFooter } = require('../lib/theme');
+const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 
 const CATEGORIES = [
   { name: 'AI', commands: ['ai', 'chatgpt', 'gemini', 'gpt', 'imagine'] },
@@ -30,6 +31,8 @@ const HIDDEN = new Set(['menu', 'musicaudio', 'musicdoc', 'to-url', 'todoc', 'to
 // WhatsApp list messages allow at most 10 rows total, including navigation rows.
 const CATEGORY_PAGE_SIZE = 8;
 const COMMAND_PAGE_SIZE = 7;
+const MENU_BRAND = 'RED DRAGON DFS';
+const MENU_TAGLINE = 'MAKE THINGS COOL';
 
 function getAvailable() {
   const names = new Set(loadPlugins().keys());
@@ -61,12 +64,67 @@ function categoryPage(page = 1) {
   return { categories: all.slice((current - 1) * CATEGORY_PAGE_SIZE, current * CATEGORY_PAGE_SIZE), page: current, totalPages };
 }
 
+function singleSelectButton(title, sectionTitle, rows) {
+  return {
+    name: 'single_select',
+    buttonParamsJson: JSON.stringify({
+      title,
+      sections: [{ title: sectionTitle, rows }]
+    })
+  };
+}
+
+function themedCaption(prefix, themeName, heading, prompt) {
+  return [
+    heading,
+    MENU_BRAND,
+    MENU_TAGLINE,
+    `🎨 IMAGE THEME: ${themeName}`,
+    '',
+    ...getHeader(prefix),
+    '',
+    ...getFooter(prefix),
+    '',
+    prompt
+  ].join('\n');
+}
+
+async function sendThemedMenuPicker(socket, jid, ctx, options) {
+  const { prefix = '.', title, pickerTitle, sectionTitle, rows, prompt } = options;
+  const theme = getActiveImageTheme() || { name: 'Redragon' };
+  const imageUrl = getImageUrl('menu', theme.name);
+  const interactiveButtons = [singleSelectButton(pickerTitle, sectionTitle, rows)];
+  const caption = themedCaption(prefix, theme.name, title, prompt);
+  const footer = '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
+
+  if (imageUrl) {
+    try {
+      await socket.sendMessage(jid, {
+        image: { url: imageUrl },
+        caption,
+        title: 'RED XMD MENU',
+        subtitle: `IMAGE THEME: ${theme.name}`,
+        footer,
+        interactiveButtons
+      }, { quoted: ctx.msg });
+      return;
+    } catch (error) {
+      console.warn('Themed menu image failed; sending the same native menu as text:', error.message);
+    }
+  }
+
+  await socket.sendMessage(jid, {
+    text: caption,
+    footer,
+    interactiveButtons
+  }, { quoted: ctx.msg });
+}
+
 async function sendCategoryList(socket, jid, ctx, page = 1) {
   const data = categoryPage(page);
   const prefix = ctx.prefix || '.';
   const rows = data.categories.map(category => ({
     title: `${category.name} (${category.commands.length})`,
-    description: 'Select category',
     rowId: prefix + 'menu category ' + encodeURIComponent(category.name)
   }));
   if (data.page > 1) rows.push({
@@ -80,13 +138,15 @@ async function sendCategoryList(socket, jid, ctx, page = 1) {
     rowId: prefix + 'menu page ' + (data.page + 1)
   });
 
-  const theme = getActiveImageTheme()?.name || 'RedDragon';
-  await socket.sendMessage(jid, {
-    text: `RED XMD • Choose a menu category • Page ${data.page}/${data.totalPages}\nImage theme: ${theme}`,
-    footer: '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs',
-    buttonText: 'Open menu',
-    sections: [{ title: '❌ CATEGORIES', rows }]
-  }, { quoted: ctx.msg });
+  const theme = getActiveImageTheme()?.name || 'Redragon';
+  await sendThemedMenuPicker(socket, jid, ctx, {
+    prefix,
+    title: 'RED XMD MENU',
+    pickerTitle: 'Open menu',
+    sectionTitle: '❌ CATEGORIES',
+    rows,
+    prompt: `Choose a menu category • Page ${data.page}/${data.totalPages} • Image theme: ${theme}`
+  });
 }
 
 async function sendCommandList(socket, jid, ctx, categoryName, requestedPage = 1) {
@@ -116,12 +176,15 @@ async function sendCommandList(socket, jid, ctx, categoryName, requestedPage = 1
   });
   rows.push({ title: '← BACK TO CATEGORIES', description: 'Return to categories', rowId: prefix + 'menu' });
 
-  await socket.sendMessage(jid, {
-    text: `${category.name} commands • Page ${page}/${totalPages}\nChoose a command to run.`,
-    footer: category.commands.length + ' commands',
-    buttonText: 'Open commands',
-    sections: [{ title: category.name.toUpperCase() + ' COMMANDS', rows }]
-  }, { quoted: ctx.msg });
+  const theme = getActiveImageTheme()?.name || 'Redragon';
+  await sendThemedMenuPicker(socket, jid, ctx, {
+    prefix,
+    title: `${category.name.toUpperCase()} COMMANDS`,
+    pickerTitle: 'Open commands',
+    sectionTitle: `${category.name.toUpperCase()} COMMANDS`,
+    rows,
+    prompt: `Choose a command • Page ${page}/${totalPages} • ${category.commands.length} commands • Image theme: ${theme}`
+  });
 }
 
 module.exports = {
