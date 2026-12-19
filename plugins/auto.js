@@ -2,7 +2,7 @@
 
 const { redDragon } = require('../lib/response-style');
 
-const DEFAULT_CAPTION = 'ʙᴇ ᴡɪsᴇ ɪᴛ ᴛɪᴍᴇ ɪɴ ᴇᴠᴇʀʏᴛɪᴍᴇ sᴏ ɢᴇᴛ ᴜᴘ⚠️';
+const DEFAULT_CAPTION = 'BE WISE IT TIME IN EVERYTIME SO GET UP⚠️';
 const DEFAULT_REACTIONS = ['👑', '🔮'];
 const timers = new WeakMap();
 
@@ -48,7 +48,7 @@ module.exports = {
         ? 'Auto VV preference saved. Automatic copying of other people’s view-once media is not enabled; use .vv on a message when its sender has agreed.'
         : 'Auto VV preference OFF. Manual .vv remains available.';
     } else if (feature === 'caption' && String(args[1] || '').toLowerCase() === 'profile') {
-      const caption = args.slice(2).join(' ').trim() || DEFAULT_CAPTION;
+      const caption = smallCaps(args.slice(2).join(' ').trim() || DEFAULT_CAPTION);
       if (caption.length > 139) {
         message = 'Profile About text must be 139 characters or fewer.';
       } else if (typeof socket.updateProfileStatus !== 'function') {
