@@ -4,7 +4,7 @@ const dfsApi = require('../lib/dfs-api');
 const { redDragon, cleanFileName } = require('../lib/response-style');
 
 function clean(value, max = 150) {
-  return String(value || 'Unknown').replace(/[\r\n]+/g, ' ').trim().slice(0, max);
+  return String(value || 'Unknown').replace(/[\\r\\n]+/g, ' ').trim().slice(0, max);
 }
 
 function packageArg(args) {
@@ -34,7 +34,7 @@ module.exports = {
         const payload = await dfsApi.get('/api/v1/apk/search', { q: value, limit: 8 });
         const apps = Array.isArray(payload.results) ? payload.results : [];
         const lines = apps.length ? apps.map((app, index) =>
-          `${index + 1}. *${clean(app.name, 80)}*\nPackage: ${clean(app.package, 100)}\nVersion: ${clean(app.version)} | Size: ${clean(app.size)}\nDeveloper: ${clean(app.developer)}`
+          `${index + 1}. *${clean(app.name, 80)}*\\nPackage: ${clean(app.package, 100)}\\nVersion: ${clean(app.version)} | Size: ${clean(app.size)}\\nDeveloper: ${clean(app.developer)}`
         ) : ['No Aptoide apps found.'];
         lines.push('Use .apkinfo <package.name> for details or .apkdownload <package.name> to download.');
         await socket.sendMessage(from, {
@@ -62,10 +62,9 @@ module.exports = {
       }
 
       const details = await dfsApi.get('/api/v1/apk/details', { package: value });
-      if (!details.downloadUrl) throw new Error('Aptoide did not provide an APK download route.');
-      const route = new URL(details.downloadUrl, 'https://dfs-api.invalid');
-      const params = Object.fromEntries(route.searchParams.entries());
-      const file = await dfsApi.getBinary(route.pathname, params, {
+      const pkg = clean(details.package, 100);
+      if (pkg === 'Unknown') throw new Error('Aptoide did not return the package name.');
+      const file = await dfsApi.getBinary('/api/v1/apk/download', { package: pkg }, {
         timeout: 120000,
         maxBytes: 200 * 1024 * 1024
       });
@@ -76,7 +75,7 @@ module.exports = {
         caption: redDragon('APK DOWNLOAD COMPLETE', [
           'App: ' + clean(details.name),
           'Provider: Aptoide',
-          'Package: ' + clean(details.package, 100)
+          'Package: ' + pkg
         ], footer)
       }, { quoted: msg });
     } catch (error) {
