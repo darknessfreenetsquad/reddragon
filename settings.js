@@ -20,5 +20,7 @@ module.exports = {
   mediaApiUrl: process.env.MEDIA_API_URL || process.env.KNIGHT_API_URL || 'https://knightbotapi.stream',
   mediaApiKey: process.env.MEDIA_API_KEY || '',
   princeApiUrl: process.env.PRINCE_API_URL || 'https://api.princetechn.com',
-  princeApiKey: process.env.PRINCE_API_KEY || ''
+  princeApiKey: process.env.PRINCE_API_KEY || '',
+  dfsApiUrl: process.env.DFS_API_URL || '',
+  dfsApiKey: process.env.DFS_BOT_API_KEY || ''
 };
