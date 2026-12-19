@@ -114,36 +114,33 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   socket.ev.emit('messages.upsert', {
     messages: [{ key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.menu' } }]
   });
-  await until(() => socket.sent.some(item => item.message.interactiveButtons?.length === 4));
-  const menuButtons = socket.sent.find(item => item.message.interactiveButtons?.length === 4).message;
-  assert.ok(menuButtons.image);
-  assert.equal(socket.sent.filter(item => item.message.image).length, 1);
-  assert.match(menuButtons.caption, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs[\s\S]*ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ/);
-  assert.match(menuButtons.caption, /Downloaders[\s\S]*Music & Audio[\s\S]*Other Tools/);
-  assert.match(menuButtons.caption, /BUTTON PAGE 1\/\d+ · COMMANDS 1-3 OF/);
-  assert.match(menuButtons.caption, /• \.download[\s\S]*• \.movie[\s\S]*• \.movies/);
-  assert.equal(JSON.parse(menuButtons.interactiveButtons[0].buttonParamsJson).id, '.download');
-  assert.equal(JSON.parse(menuButtons.interactiveButtons[3].buttonParamsJson).id, '.menu page 2');
+  await until(() => socket.sent.some(item => Array.isArray(item.message.sections)));
+  const categoryPicker = socket.sent.find(item => Array.isArray(item.message.sections)).message;
+  assert.equal(categoryPicker.buttonText, 'Select');
+  assert.match(categoryPicker.text, /RED XMD[\s\S]*Choose a command category/);
+  assert.ok(categoryPicker.sections[0].rows.some(row => row.title === 'DOWNLOADER'));
+  await until(() => socket.sent.some(item => item.message.interactiveButtons?.length === 2));
+  const quickActions = socket.sent.find(item => item.message.interactiveButtons?.length === 2).message;
+  assert.equal(JSON.parse(quickActions.interactiveButtons[0].buttonParamsJson).url, 'https://panel.reddragonrsa.com/pair');
+  assert.equal(JSON.parse(quickActions.interactiveButtons[1].buttonParamsJson).id, '.menu');
 
   socket.ev.emit('messages.upsert', {
     messages: [{
       key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true },
       message: {
-        interactiveResponseMessage: {
-          nativeFlowResponseMessage: { paramsJson: JSON.stringify({ id: '.menu page 2' }) }
+        listResponseMessage: {
+          singleSelectReply: { selectedRowId: '.menu category DOWNLOADER' }
         }
       }
     }]
   });
-  await until(() => socket.sent.some(item => item.message.interactiveButtons?.some(button =>
-    JSON.parse(button.buttonParamsJson).id === '.clip'
-  )));
-  const pageTwo = socket.sent.find(item => item.message.interactiveButtons?.some(button =>
-    JSON.parse(button.buttonParamsJson).id === '.clip'
-  )).message;
-  assert.ok(pageTwo.image);
-  assert.match(pageTwo.caption, /BUTTON PAGE 2\/\d+ · COMMANDS 4-6 OF/);
-  assert.equal(JSON.parse(pageTwo.interactiveButtons[0].buttonParamsJson).id, '.clip');
+  await until(() => socket.sent.some(item => Array.isArray(item.message.sections) &&
+    item.message.sections[0].rows.some(row => row.rowId === '.download')
+  ));
+  const downloaderPicker = socket.sent.find(item => Array.isArray(item.message.sections) &&
+    item.message.sections[0].rows.some(row => row.rowId === '.download')
+  ).message;
+  assert.equal(downloaderPicker.title, 'DOWNLOADER');
 
   socket.ev.emit('messages.upsert', {
     messages: [
