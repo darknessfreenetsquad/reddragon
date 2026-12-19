@@ -60,12 +60,12 @@ function sendCategoryList(socket, jid, ctx, page = 1) {
   const rows = data.categories.map(category => ({
     title: category.name,
     description: 'There are ' + category.commands.length + ' commands',
-    rowId: '.menu category ' + encodeURIComponent(category.name)
+    rowId: (ctx.prefix || '.') + 'menu category ' + encodeURIComponent(category.name)
   }));
   if (data.page < data.totalPages) rows.push({
     title: 'NEXT PAGE →',
     description: 'More command categories',
-    rowId: '.menu page ' + (data.page + 1)
+    rowId: (ctx.prefix || '.') + 'menu page ' + (data.page + 1)
   });
   const theme = getActiveImageTheme()?.name || 'RedDragon';
   const text = ['RED XMD', '🎨 IMAGE THEME: ' + theme, 'Choose a command category below.'].join('\n');
