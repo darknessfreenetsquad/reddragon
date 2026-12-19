@@ -24,7 +24,8 @@
     "moment-timezone": "^0.5.45",
     "pino": "^8.17.0",
     "sharp": "^0.35.5",
-    "link-preview-js": "^3.2.0"
+    "link-preview-js": "^3.2.0",
+    "yt-search": "^2.12.1"
   },
   "engines": {
     "node": ">=22"
