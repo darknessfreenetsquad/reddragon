@@ -341,7 +341,8 @@ async function onRevocation(socket, update) {
       saved.isStatus
         ? `Deleted WhatsApp status from @${senderNumber}`
         : `Deleted message from @${senderNumber}`,
-      deletedText || 'Original media/text was recovered above when supported.',\n      saved.mediaRecoveryError && !saved.recoveredMedia ? `Media cache note: ${saved.mediaRecoveryError}` : '',
+      deletedText || 'Original media/text was recovered above when supported.',
+      saved.mediaRecoveryError && !saved.recoveredMedia ? `Media cache note: ${saved.mediaRecoveryError}` : '',
       saved.isStatus ? 'Type: WhatsApp Status' : `Chat: ${saved.from}`
     ], '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs'),
     mentions: sender ? [sender] : []
