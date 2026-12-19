@@ -158,6 +158,8 @@ async function run(ctx) {
 
   if (action === 'on' || action === 'off') {
     current.antilink = action === 'on';
+  } else if (action === 'kick' && ['on', 'off'].includes(String(args[1] || '').toLowerCase())) {
+    current.antilinkAutoKick = String(args[1]).toLowerCase() === 'on';
   } else if (action === 'kick' || action === 'nokick') {
     current.antilinkAutoKick = action === 'kick';
   } else if (
@@ -173,7 +175,7 @@ async function run(ctx) {
         `Auto-kick: ${current.antilinkAutoKick ? 'ON' : 'OFF'}`,
         'Usage: .antilink on|off',
         '.antilink set delete|warn',
-        '.antilink kick|nokick'
+        '.antilink kick on|off'
       ], footer)
     }, { quoted: msg });
   }
