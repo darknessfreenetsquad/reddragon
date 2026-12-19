@@ -387,11 +387,27 @@ module.exports = {
         return;
       }
 
-      const result = await socket.groupParticipantsUpdate(from, alreadyInRole, action);
-      const failed = Array.isArray(result) ? result.filter(item => item.status && Number(item.status) >= 400) : [];
+      let result;
+      try {
+        result = await socket.groupParticipantsUpdate(from, alreadyInRole, action);
+      } catch (error) {
+        console.error(`[GROUP ROLE] WhatsApp ${action} failed:`, error);
+        await socket.sendMessage(from, { text: redDragon(action.toUpperCase() + ' FAILED', [
+          error?.message || 'WhatsApp rejected the group role change.',
+          'Check that the bot is a group admin and try again.'
+        ], footer) }, { quoted: msg });
+        return;
+      }
+
+      // Baileys returns per-participant status codes; report partial failures honestly.
+      const failed = Array.isArray(result) ? result.filter(item =>
+        item?.status && ![200, 202].includes(Number(item.status))
+      ) : [];
+      const successCount = alreadyInRole.length - failed.length;
       await socket.sendMessage(from, { text: redDragon(action === 'promote' ? 'PROMOTE' : 'DEMOTE', [
-        `${action === 'promote' ? 'Promoted' : 'Demoted'} ${alreadyInRole.length - failed.length} participant(s).`,
-        ...(failed.length ? [`${failed.length} participant(s) could not be updated by WhatsApp.`] : [])
+        `${action === 'promote' ? 'Promoted' : 'Demoted'} ${successCount} participant(s).`,
+        ...(failed.length ? [`${failed.length} participant(s) failed: ${failed.map(item => item.jid || item.id || 'unknown').join(', ')}`] : []),
+        ...(!Array.isArray(result) ? ['WhatsApp accepted the request; verify the updated group roles.'] : [])
       ], footer) }, { quoted: msg });
       return;
     }
