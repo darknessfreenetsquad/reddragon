@@ -25,7 +25,7 @@ module.exports = {
     }
     await socket.sendMessage(from, { react: { text: '📦', key: msg.key } }).catch(() => {});
     try {
-      if (command === 'apk') {
+      if (command === 'apk' || directDownload) {
         const payload = await dfsApi.get('/api/v1/apk/search', { q: value, limit: 8 });
         const apps = Array.isArray(payload.results) ? payload.results : [];
         if (directDownload) {\n          const selected = apps[0];\n          if (!selected?.package) throw new Error('No matching app was found. Try a more exact app name.');\n          const details = await dfsApi.get('/api/v1/apk/details', { package: selected.package });\n          const pkg = clean(details.package, 100);\n          if (pkg === 'Unknown') throw new Error('App details were unavailable.');\n          const file = await dfsApi.getBinary('/api/v1/apk/download', { package: pkg }, { timeout: 120000, maxBytes: 200 * 1024 * 1024 });\n          await socket.sendMessage(from, { document: file.buffer, mimetype: 'application/vnd.android.package-archive', fileName: cleanFileName(clean(details.name || selected.name, 80) + '.apk', 'application.apk'), caption: redDragon('APK DOWNLOAD COMPLETE', ['App: ' + clean(details.name || selected.name), 'Package: ' + pkg, 'File size: ' + Math.round(file.buffer.length / 1024 / 1024) + ' MB'], footer) }, { quoted: msg });\n          return;\n        }\n        const lines = apps.length ? apps.map((app, index) =>
