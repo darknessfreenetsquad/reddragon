@@ -7,57 +7,65 @@ module.exports = {
   commands: ['bible', 'verse', 'scripture', 'kjv'],
   async run(ctx) {
     const { socket, from, msg, args, footer } = ctx;
-    const reference = args.join(' ').trim();
+    const reference = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
+
     if (!reference) {
-      await socket.sendMessage(from, {
-        text: redDragon('BIBLE VERSE', [
-          'Usage: .bible John 3:16',
-          'Examples: .bible Psalm 23:1',
-          '.bible Romans 8:28'
+      return socket.sendMessage(from, {
+        text: redDragon('BIBLE VERSE • KJV', [
+          'Usage: .bible <Book> <Chapter>:<Verse>',
+          '',
+          'Examples:',
+          '.bible John 3:16',
+          '.bible Psalm 23:1',
+          '.bible Romans 8:28',
+          '.bible Genesis 1:1',
+          '.bible Proverbs 3:5-6'
         ], footer)
       }, { quoted: msg });
-      return;
     }
 
     try {
-      await socket.sendMessage(from, { react: { text: '📖', key: msg.key } });
-      let data;
-      try {
-        const response = await axios.get(
-          `https://bible-api.com/${encodeURIComponent(reference)}`,
-          { params: { translation: 'kjv' }, timeout: 10000 }
-        );
-        data = response.data;
-      } catch (primaryError) {
-        // Backup source: Bible Brain public Scripture API (KJV fallback via
-        // scripture.api.bible when the primary endpoint is unreachable).
-        const backup = await axios.get(
-          `https://scripture.api.bible/v1/bibles/KJV/books/${encodeURIComponent(reference)}`,
-          { timeout: 10000 }
-        );
-        data = backup.data;
+      await socket.sendMessage(from, { react: { text: '⏳', key: msg.key } });
+
+      const url = 'https://bible-api.com/' + encodeURIComponent(reference) + '?translation=kjv';
+      const response = await axios.get(url, { timeout: 15000 });
+      const data = response.data;
+
+      if (data?.error || !Array.isArray(data?.verses) || !data.verses.length) {
+        await socket.sendMessage(from, {
+          text: redDragon('VERSE NOT FOUND', [
+            'Verse not found: ' + reference,
+            'Check the book name and reference format.'
+          ], footer)
+        }, { quoted: msg });
+        await socket.sendMessage(from, { react: { text: '❌', key: msg.key } });
+        return;
       }
-      if (!Array.isArray(data?.verses) || !data.verses.length) {
-        throw new Error(data?.error || 'No verse was returned for that reference.');
-      }
-      const verseText = data.verses
-        .map(verse => `[${verse.chapter}:${verse.verse}] ${String(verse.text || '').trim()}`)
+
+      const verses = data.verses
+        .map(v => '[' + v.chapter + ':' + v.verse + '] ' + String(v.text || '').trim())
         .join('\n');
-      const output = redDragon('BIBLE • KJV', [
-        data.reference || reference,
-        verseText
-      ], footer);
-      await socket.sendMessage(from, { text: output }, { quoted: msg });
-    } catch (error) {
-      const detail = error.response?.status
-        ? `Bible API returned HTTP ${error.response.status}.`
-        : (error.code === 'ECONNABORTED' ? 'The Bible API timed out.' : error.message);
+
       await socket.sendMessage(from, {
-        text: redDragon('BIBLE ERROR', [
-          detail,
-          'Try another reference, for example .bible John 3:16'
+        text: redDragon('BIBLE • KJV', [
+          '📖 ' + (data.reference || reference),
+          '',
+          verses,
+          '',
+          'KJV Bible'
         ], footer)
       }, { quoted: msg });
+
+      await socket.sendMessage(from, { react: { text: '✅', key: msg.key } });
+    } catch (error) {
+      console.error('BIBLE plugin error:', error);
+      await socket.sendMessage(from, {
+        text: redDragon('BIBLE ERROR', [
+          'Could not fetch verse. Check the reference and try again.',
+          error.code === 'ECONNABORTED' ? 'Bible API timed out.' : ''
+        ].filter(Boolean), footer)
+      }, { quoted: msg });
+      await socket.sendMessage(from, { react: { text: '❌', key: msg.key } });
     }
   }
 };
