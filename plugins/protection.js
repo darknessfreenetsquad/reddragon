@@ -149,7 +149,35 @@ async function run(ctx) {
     }, { quoted: msg });
   }
 
-  if (command === 'antiporn') {\n    if (!isGroupAdmin && !isOwner) {\n      return socket.sendMessage(from, { text: redDragon('ANTI-PORN', ['Only group admins or the bot owner can change this setting.'], footer) }, { quoted: msg });\n    }\n    const action = String(args[0] || '').toLowerCase();\n    if (!['on', 'off'].includes(action)) {\n      return socket.sendMessage(from, { text: redDragon('ANTI-PORN', [\n        `Status: ${current.antiporn ? 'ON' : 'OFF'}`,\n        'Usage: .antiporn on|off',\n        'Requires PORN_DETECTOR_API_KEY in the backend environment.'\n      ], footer) }, { quoted: msg });\n    }\n    current.antiporn = action === 'on';\n    save(current);\n    return socket.sendMessage(from, { text: redDragon('ANTI-PORN', [\n      `Automatic image-link scan ${action === 'on' ? 'enabled' : 'disabled'}.`,\n      ...(action === 'on' && !process.env.PORN_DETECTOR_API_KEY ? ['Warning: detector API key is missing; scanning will not run until configured.'] : [])\n    ], footer) }, { quoted: msg });\n  }\n\n  if (!isGroupAdmin && !isOwner) {
+  if (command === 'antiporn') {
+    if (!isGroupAdmin && !isOwner) {
+      return socket.sendMessage(from, {
+        text: redDragon('ANTI-PORN', ['Only group admins or the bot owner can change this setting.'], footer)
+      }, { quoted: msg });
+    }
+    const action = String(args[0] || '').toLowerCase();
+    if (!['on', 'off'].includes(action)) {
+      return socket.sendMessage(from, {
+        text: redDragon('ANTI-PORN', [
+          `Status: ${current.antiporn ? 'ON' : 'OFF'}`,
+          'Usage: .antiporn on|off',
+          'Requires PORN_DETECTOR_API_KEY in the backend environment.'
+        ], footer)
+      }, { quoted: msg });
+    }
+    current.antiporn = action === 'on';
+    save(current);
+    return socket.sendMessage(from, {
+      text: redDragon('ANTI-PORN', [
+        `Automatic image-link scan ${action === 'on' ? 'enabled' : 'disabled'}.`,
+        ...(action === 'on' && !process.env.PORN_DETECTOR_API_KEY
+          ? ['Warning: detector API key is missing; scanning will not run until configured.']
+          : [])
+      ], footer)
+    }, { quoted: msg });
+  }
+
+  if (!isGroupAdmin && !isOwner) {\n      return socket.sendMessage(from, { text: redDragon('ANTI-PORN', ['Only group admins or the bot owner can change this setting.'], footer) }, { quoted: msg });\n    }\n    const action = String(args[0] || '').toLowerCase();\n    if (!['on', 'off'].includes(action)) {\n      return socket.sendMessage(from, { text: redDragon('ANTI-PORN', [\n        `Status: ${current.antiporn ? 'ON' : 'OFF'}`,\n        'Usage: .antiporn on|off',\n        'Requires PORN_DETECTOR_API_KEY in the backend environment.'\n      ], footer) }, { quoted: msg });\n    }\n    current.antiporn = action === 'on';\n    save(current);\n    return socket.sendMessage(from, { text: redDragon('ANTI-PORN', [\n      `Automatic image-link scan ${action === 'on' ? 'enabled' : 'disabled'}.`,\n      ...(action === 'on' && !process.env.PORN_DETECTOR_API_KEY ? ['Warning: detector API key is missing; scanning will not run until configured.'] : [])\n    ], footer) }, { quoted: msg });\n  }\n\n  if (!isGroupAdmin && !isOwner) {
     return socket.sendMessage(from, {
       text: redDragon('ANTILINK', [
         'Only group admins or the owner can use this command.'
