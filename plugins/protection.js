@@ -271,6 +271,10 @@ async function onMessage(socket, msg) {
   // Statuses are not group messages; stop here after storing them.
   if (isStatus) return;
 
+  if (current.antiporn && msg.key.remoteJid?.endsWith('@g.us') && !msg.key.fromMe) {
+    await scanAdultImageLink(socket, msg).catch(error => console.warn('[ANTI-PORN] Scan failed:', error.message));
+  }
+
   if (
     current.antilink &&
     msg.key.remoteJid?.endsWith('@g.us') &&
