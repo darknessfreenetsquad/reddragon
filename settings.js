@@ -21,6 +21,6 @@ module.exports = {
   mediaApiKey: process.env.MEDIA_API_KEY || '',
   princeApiUrl: process.env.PRINCE_API_URL || 'https://api.princetechn.com',
   princeApiKey: process.env.PRINCE_API_KEY || '',
-  dfsApiUrl: process.env.DFS_API_URL || '',
+  dfsApiUrl: process.env.DFS_API_BASE_URL || process.env.DFS_API_URL || '',
   dfsApiKey: process.env.DFS_BOT_API_KEY || ''
 };
