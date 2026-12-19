@@ -199,14 +199,30 @@ async function onMessage(socket, msg) {
   // Keep status updates too, so a later revoke event can be reported
   // through the same .antidelete setting as ordinary deleted messages.
   if (current.antidelete && msg.message) {
-    store.set(msg.key.id, {
+    const saved = {
       msg,
       from: isStatus ? 'WhatsApp Status' : msg.key.remoteJid,
       sender: msg.key.participant || msg.key.remoteJid,
       isStatus,
+      recoveredMedia: null,
+      mediaRecoveryError: null,
       at: Date.now()
-    });
+    };
+    store.set(msg.key.id, saved);
     cleanupStore();
+
+    // Cache media while the original message is still fresh. Revoke events may
+    // arrive hours later, after WhatsApp's media URL/directPath has expired.
+    // Keep the recovery in-memory and bounded; the original caption stays
+    // attached to image/video/document media in recoverDeletedMedia().
+    if (!isStatus) {
+      recoverDeletedMedia(msg).then(media => {
+        if (media && store.has(msg.key.id)) saved.recoveredMedia = media;
+      }).catch(error => {
+        saved.mediaRecoveryError = error.message;
+        console.warn('[ANTIDELETE] Pre-cache media failed:', error.message);
+      });
+    }
   }
 
   // Statuses are not group messages; stop here after storing them.
@@ -294,7 +310,7 @@ async function onRevocation(socket, update) {
 
   // Send the original media as media, not merely its caption/text description.
   try {
-    const recovered = await recoverDeletedMedia(saved.msg);
+    const recovered = saved.recoveredMedia || await recoverDeletedMedia(saved.msg);
     if (recovered) {
       await socket.sendMessage(target, recovered);
     }
@@ -307,7 +323,7 @@ async function onRevocation(socket, update) {
       saved.isStatus
         ? `Deleted WhatsApp status from @${senderNumber}`
         : `Deleted message from @${senderNumber}`,
-      deletedText || 'Original media/text was recovered above when supported.',
+      deletedText || 'Original media/text was recovered above when supported.',\n      saved.mediaRecoveryError && !saved.recoveredMedia ? `Media cache note: ${saved.mediaRecoveryError}` : '',
       saved.isStatus ? 'Type: WhatsApp Status' : `Chat: ${saved.from}`
     ], '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs'),
     mentions: sender ? [sender] : []
