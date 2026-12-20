@@ -34,7 +34,7 @@ module.exports = {
     }, { quoted: msg });
   },
   async onMessage(socket, msg, body, sender, fromMe) {
-    if (!body || fromMe || !sender) return;
+    if (!body || fromMe || !sender || /^\\.afk(?:\\s|$)/i.test(body.trim())) return;
     const users = getState(socket);
     const own = users.get(sender);
     if (own) {
