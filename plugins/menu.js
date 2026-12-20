@@ -9,7 +9,7 @@ const CATEGORIES = [
   ['🌐 Social Media', ['fb','facebook','instagram','ig','tiktok','tt','twitter','tw','pinterest','pin','tiktokstalk','ttstalk']],
   ['🎵 Music & Audio', ['play','music','audius','soundcloud','jamendo','spotify','applemusic']],
   ['🎬 Anime', ['animeinfo','anime2','waifu']],
-  ['🔧 Other Tools', ['tts','google','googlef','wikipedia','wiki','lyrics','qrcode','qr','calc','calculator','translate','translat','speedtest','testspeed','drivefolder','spotifysearch','lyricsgoogle','googlelyrics','tinyurl','short','acortar','ssweb','ss','readmore','leermas','cekresolution','cekreso','qualityimg']],
+  ['🔧 Other Tools', ['morse','morce','hd','remini','enhance','horario','worldtime','timezones','getbio','get-bio','inspect','superinspect','tts','google','googlef','wikipedia','wiki','lyrics','qrcode','qr','calc','calculator','translate','translat','speedtest','testspeed','drivefolder','spotifysearch','lyricsgoogle','googlelyrics','tinyurl','short','acortar','ssweb','ss','readmore','leermas','cekresolution','cekreso','qualityimg']],
   ['🖼️ Cards & Images', ['resize','imgresize','fullpp','fullppgroup','groupfullpp','wallpaper','wp']],
   ['🔧 Utilities', ['weather','country','jid','vv','converctor','converter','tourl','to-doc','to-music','to-sticker','tgstickers','update']],
   ['😄 Fun & Games', ['truth','dare','rps','afk','start','next','leave']],
