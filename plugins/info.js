@@ -44,7 +44,27 @@ const HELP = {
   tip: ['Calculate a tip and split the total between people.', '.tip <bill> <tip percent> [people]', 'Example: .tip 300 10 3'],
   average: ['Calculate the arithmetic mean of a list of numbers.', '.average <number 1> <number 2> ...', 'Example: .average 10 20 30'],
   roman: ['Convert a number to Roman numerals or a Roman numeral to a number.', '.roman <number or Roman numeral>', 'Example: .roman 2026 or .roman MMXXVI'],
-  days: ['Calculate the number of days between two dates.', '.days <YYYY-MM-DD> <YYYY-MM-DD>', 'Example: .days 2026-01-01 2026-12-31']
+  days: ['Calculate the number of days between two dates.', '.days <YYYY-MM-DD> <YYYY-MM-DD>', 'Example: .days 2026-01-01 2026-12-31'],
+slug: ['Convert text into a URL-friendly slug.', '.slug <text>', 'Example: .slug Red Dragon WhatsApp Bot'],
+  emojify: ['Replace supported words with matching emojis.', '.emojify <text>', 'Example: .emojify I love music and pizza'],
+  unemojify: ['Remove emojis from text.', '.unemojify <text>', 'Example: .unemojify Hello 😊🔥'],
+  emojicount: ['Count emojis in text and list unique emojis.', '.emojicount <text>', 'Example: .emojicount Hi 😎🔥😎'],
+  censor: ['Replace selected words or phrases with asterisks.', '.censor <word, phrase> | <text>', 'Example: .censor secret, bad | This secret is bad'],
+  spoiler: ['Wrap text in WhatsApp spoiler markers.', '.spoiler <text>', 'Example: .spoiler The surprise is ready'],
+  ascii: ['Encode text as decimal character codes or decode codes.', '.ascii encode <text> or .ascii decode <codes>', 'Example: .ascii encode Hello'],
+  hextext: ['Convert text to hexadecimal code points and back.', '.hextext encode <text> or .hextext decode <codes>', 'Example: .hextext encode Hello'],
+  octal: ['Convert text to octal code points and back.', '.octal encode <text> or .octal decode <codes>', 'Example: .octal encode Hello'],
+  unicode: ['Show Unicode code points for each character.', '.unicode <text>', 'Example: .unicode RED'],
+  '8ball': ['Ask the Magic 8-Ball a question.', '.8ball <question>', 'Example: .8ball Will I pass my exam?'],
+  joke: ['Send a random clean joke stored locally.', '.joke', 'No API key required.'],
+  riddle: ['Send a riddle and its answer.', '.riddle', 'The answer is included in the same reply.'],
+  trivia: ['Send a general-knowledge question and answer.', '.trivia', 'The answer is included in the same reply.'],
+  fact: ['Send a random interesting fact.', '.fact', 'Facts are stored locally.'],
+  compliment: ['Send a positive, friendly compliment.', '.compliment', 'Compliments are stored locally.'],
+  roast: ['Send a light, harmless roast.', '.roast', 'Playful jokes only.'],
+  fortune: ['Send a random positive fortune.', '.fortune', 'Fortunes are stored locally.'],
+  countdown: ['Calculate time remaining until a date or date/time.', '.countdown <YYYY-MM-DD or ISO date/time>', 'Example: .countdown 2027-01-01'],
+  stopwatch: ['Run a per-user stopwatch in memory.', '.stopwatch start|stop|status|reset', 'Example: .stopwatch start. Stopwatch data resets if the bot restarts.']
 };
 
 module.exports = {
