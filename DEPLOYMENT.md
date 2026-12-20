@@ -18,30 +18,16 @@ The `data/` directory and `.env` on the panel are runtime state and configuratio
 
 ### Ready-to-upload panel settings
 
-The bot now has a built-in DFS API fallback, so the backend address does not have to be entered separately if you deploy this exact repository version. The fallback is:
-
-```text
-DFS_API_BASE_URL=http://93.177.64.145:6988
-PORT=1312
-```
-
-If your panel uses environment variables, these are the recommended values (do not overwrite an existing working session folder):
+The bot does not require the separate SourceAPI backend. Configure only the bot's own runtime settings below.
 
 ```env
 PORT=1312
-DFS_API_BASE_URL=http://93.177.64.145:6988
-DFS_BOT_API_KEY=
 DATA_DIR=./data
 IMAGE_THEME=Redragon
 COMMAND_MODE=public
 OWNER_NUMBER=
 ```
 
-- Keep `OWNER_NUMBER` blank unless you want to configure the bot owner number; enter it in international digits format if needed.
-- Leave `DFS_BOT_API_KEY` blank when the SourceAPI backend has no key configured. If the backend has a key, set the same secret on the bot panel. Never commit the key to GitHub.
-- `TMDB_API_READ_ACCESS_TOKEN` belongs on the **SourceAPI backend panel**, not in the bot's environment.
-- The panel's assigned listening port may override `PORT`; use the panel's allocated port if it requires one. Keep the bot's configured port unchanged otherwise.
-- Node.js 22 or newer is required. Startup command: `npm start`.
 
 # Manual update using the panel file manager
 
