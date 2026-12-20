@@ -25,9 +25,8 @@ module.exports = {
         responseType: 'text', maxRedirects: 3
       });
       const source = String(html || '').replace(/\\u003d/g, '=').replace(/\\u0026/g, '&').replace(/\\\//g, '/');
-      const ids = [...new Set([...source.matchAll(/https?:\\?\/\\?\/drive\\.google\\.com\\?\/(?:file\\?\/\\?\/d\\?\/|drive\\?\/folders\\?\/)([A-Za-z0-9_-]{10,})/g)].map(m => m[0].replace(/\\\\/g, '')))].slice(0, 40);
-      const folderIds = [...new Set([...source.matchAll(/(?:drive\\.google\\.com\\/drive\\/folders\\/)([A-Za-z0-9_-]{10,})/g)].map(m => m[1]))];
-      const fileIds = [...new Set([...source.matchAll(/(?:drive\\.google\\.com\\/file\\/d\\/)([A-Za-z0-9_-]{10,})/g)].map(m => m[1]))];
+      const folderIds = [...new Set([...source.matchAll(/drive\\.google\\.com\\/drive\\/folders\\/([A-Za-z0-9_-]{10,})/g)].map(match => match[1]))];
+      const fileIds = [...new Set([...source.matchAll(/drive\\.google\\.com\\/file\\/d\\/([A-Za-z0-9_-]{10,})/g)].map(match => match[1]))];
       const links = [
         ...folderIds.map(id => 'Folder: https://drive.google.com/drive/folders/' + id),
         ...fileIds.map(id => 'File: https://drive.google.com/file/d/' + id + '/view')
