@@ -95,23 +95,20 @@ async function uploadToUrl(media) {
 }
 
 module.exports = {
-  commands: ['converctor', 'converter', 'to-url', 'tourl', 'to-doc', 'todoc', 'to-music', 'tomusic', 'to-sticker', 'tosticker'],
+  commands: ['converctor', 'converter', 'to-doc', 'todoc', 'to-music', 'tomusic', 'to-sticker', 'tosticker'],
   async run(ctx) {
     const { socket, from, msg, command, footer } = ctx;
     if (command === 'converctor' || command === 'converter') {
       await socket.sendMessage(from, { text: redDragon('CONVERTER', [
-        'Reply to media with .to-url, .to-doc, .to-music, or .to-sticker.',
-        'Aliases: .tourl .todoc .tomusic .tosticker'
+        'Reply to media with .to-doc, .to-music, or .to-sticker.',
+        'Aliases: .todoc .tomusic .tosticker'
       ], footer) }, { quoted: msg });
       return;
     }
 
     try {
       const media = await readMedia(msg);
-      if (command === 'to-url' || command === 'tourl') {
-        const url = await uploadToUrl(media);
-        await socket.sendMessage(from, { text: redDragon('MEDIA URL', [url], footer) }, { quoted: msg });
-      } else if (command === 'to-doc' || command === 'todoc') {
+      if (command === 'to-doc' || command === 'todoc') {
         await socket.sendMessage(from, { document: media.buffer, mimetype: media.mime, fileName: cleanFileName(media.fileName), caption: redDragon('DOCUMENT', ['Converted successfully.'], footer) }, { quoted: msg });
       } else if (command === 'to-music' || command === 'tomusic') {
         const audio = await toMp3(media);
