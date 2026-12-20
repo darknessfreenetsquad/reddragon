@@ -10,24 +10,24 @@ const CATEGORIES = [
   { name: 'CHANNEL', commands: ['channelid', 'newsletter', 'followchannel', 'unfollowchannel'] },
   { name: 'CODING', commands: ['github', 'npm', 'paste', 'repo', 'termux'] },
   { name: 'COMMUNITY', commands: ['groupinfo', 'tagall', 'tagme', 'poll', 'welcome'] },
-  { name: 'CONVERTER', commands: ['sticker', 'toimage', 'toaudio', 'tovideo', 'tourl', 'to-doc', 'to-music', 'to-sticker', 'converter', 'converctor'] },
+  { name: 'CONVERTER', commands: ['sticker', 'toimage', 'toaudio', 'tovideo', 'to-doc', 'to-music', 'to-sticker', 'converter', 'converctor'] },
   { name: 'DEV', commands: ['alive', 'ping', 'stats', 'update', 'jid'] },
   { name: 'DOWNLOADER', commands: ['download', 'movie', 'movies', 'apk', 'apkinfo', 'apkdownload', 'clip', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw'] },
   { name: 'EDUCATION', commands: ['bible', 'quran'] },
   { name: 'FUN', commands: ['joke', 'meme', 'roast', 'flirt', 'truth', 'dare', 'trivia', 'riddle', 'rps'] },
-  { name: 'GROUP', commands: ['add', 'kick', 'kickall', 'promote', 'demote', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
+  { name: 'GROUP', commands: ['add', 'kick', 'kickall', 'promote', 'demote', 'groupstatus', 'gstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
   { name: 'IMAGE', commands: ['img', 'fullpp', 'fullppgroup', 'groupfullpp', 'resize', 'imgresize', 'waifu'] },
   { name: 'STALKER', commands: ['stalktiktok', 'stalkinstagram', 'stalkgithub'] },
   { name: 'STATUS', commands: ['status', 'statusview'] },
   { name: 'STICKER', commands: ['sticker', 's', 'take', 'steal'] },
   { name: 'SYSTEM', commands: ['mode', 'auto', 'setting', 'button', 'imagetheme', 'setimage', 'owner', 'sudo'] },
   { name: 'TOOLS', commands: ['weather', 'translate', 'define', 'wiki', 'currency', 'calc', 'calculator', 'time', 'worldtime', 'short', 'pair', 'country'] },
-  { name: 'UPLOADER', commands: ['upload', 'tourl', 'to-url', 'paste'] },
+  { name: 'UPLOADER', commands: ['upload', 'tourl', 'geturl', 'uguu', 'paste'] },
   { name: 'UTILITY', commands: ['vv', 'viewonce', 'vo', 'once', 'rvo', 'profile', 'help'] },
   { name: 'WA-BUSINESS', commands: ['business', 'catalog', 'product', 'cart'] }
 ];
 
-const HIDDEN = new Set(['menu', 'musicaudio', 'musicdoc', 'to-url', 'todoc', 'tomusic', 'tosticker', 'ttstalk', 'igstalk', 'githubstalk', 'imageblur']);
+const HIDDEN = new Set(['menu', 'musicaudio', 'musicdoc', 'todoc', 'tomusic', 'tosticker', 'ttstalk', 'igstalk', 'githubstalk', 'imageblur']);
 // WhatsApp list messages allow at most 10 rows total, including navigation rows.
 const CATEGORY_PAGE_SIZE = 8;
 const COMMAND_PAGE_SIZE = 7;
