@@ -1,6 +1,6 @@
 'use strict';
 const {redDragon}=require('../lib/response-style');
-const commands=['unslugify','caesar','atbash','htmlencode','htmldecode','base32encode','base32decode','urlparse','queryencode','querydecode','utf8bytes','lettercount','wordposition','findword','removeblanklines','numberwords','ordinal','numberbase','decimalbinary','decimalhex','hexdecimal','dateadd','loanestimate','tictactoe'];
+const commands=['unslugify','caesar','atbash','htmlencode','htmldecode','base32encode','base32decode','urlparse','utf8bytes','lettercount','wordposition','findword','removeblanklines','numberwords','ordinal','numberbase','decimalbinary','decimalhex','hexdecimal','dateadd','loanestimate','tictactoe'];
 const games=new Map(),abc='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const send=(c,t,a)=>c.socket.sendMessage(c.from,{text:redDragon(t,a,c.footer)},{quoted:c.msg}),bad=m=>{throw Error(m);};
 function enc32(s){let bits=0,v=0,o='';for(const b of Buffer.from(s)){v=(v<<8)|b;bits+=8;while(bits>=5){o+=abc[(v>>>(bits-5))&31];bits-=5;}}if(bits)o+=abc[(v<<(5-bits))&31];return o;}
