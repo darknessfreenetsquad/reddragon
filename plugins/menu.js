@@ -294,7 +294,7 @@ async function sendCommandList(socket, jid, ctx, categoryName, requestedPage = 1
 }
 
 module.exports = {
-  commands: ['menu', 'help'],
+  commands: ['menu', 'help', 'list'],
   getCategories,
   async run(ctx) {
     const { socket, from, args = [] } = ctx;
