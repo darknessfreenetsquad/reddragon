@@ -11,7 +11,7 @@ const DECODE = Object.fromEntries(Object.entries(ENCODE).map(([k,v]) => [v.trim(
 module.exports = {
   commands: ['morse','morce'],
   async run(ctx) {
-    const { socket, from, msg, args = [], text = '', command, footer } = ctx;
+    const { socket, from, msg, args = [], footer } = ctx;
     const mode = String(args[0] || '').toLowerCase();
     const body = String(text).replace(/^\S+\s*/, '').trim();
     let output;
