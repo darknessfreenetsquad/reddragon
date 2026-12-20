@@ -407,29 +407,16 @@ async function onRevocation(socket, update) {
 
 
 async function scanAdultImageLink(socket, msg) {
+  // Key-free URL heuristic only. This cannot inspect image pixels or identify
+  // adult imagery in a neutral-looking URL; it blocks obvious adult URLs.
   const body = textOf(msg);
   const match = body.match(/https?:\/\/\S+/i);
   if (!match) return;
   const imageUrl = match[0].replace(/[),.]+$/, '');
-  const apiKey = process.env.PORN_DETECTOR_API_KEY;
-  const endpoint = process.env.PORN_DETECTOR_API_URL || 'https://api.alyachan.dev/api/porn-detector';
-  if (!apiKey) {
-    console.warn('[ANTI-PORN] Enabled but PORN_DETECTOR_API_KEY is not configured.');
-    return;
-  }
-  const head = await axios.head(imageUrl, {
-    timeout: 10000,
-    maxRedirects: 3,
-    validateStatus: status => status >= 200 && status < 400
-  });
-  const mime = String(head.headers?.['content-type'] || '').toLowerCase();
-  if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].some(type => mime.startsWith(type))) return;
-  const { data } = await axios.get(endpoint, {
-    params: { image: imageUrl, apikey: apiKey },
-    timeout: 20000,
-    maxRedirects: 3
-  });
-  if (!(data?.status && data?.data?.isPorn)) return;
+  let parsed;
+  try { parsed = new URL(imageUrl); } catch (_) { return; }
+  const adultUrlPattern = /(?:\b(?:porn|porno|xxx|nsfw|sex|nude|nudes|adult|hentai|onlyfans|rule34|xvideos|xnxx|pornhub|redtube|youporn)\b)/i;
+  if (!adultUrlPattern.test(parsed.hostname + parsed.pathname + parsed.search)) return;
   const group = msg.key.remoteJid;
   try {
     await socket.sendMessage(group, { delete: msg.key });
@@ -437,9 +424,9 @@ async function scanAdultImageLink(socket, msg) {
     console.warn('[ANTI-PORN] Message delete failed:', error.message);
   }
   await socket.sendMessage(group, {
-    text: redDragon('🚫 ADULT CONTENT BLOCKED', [
-      'An image link was detected as adult content and removed.',
-      'Please keep this group safe and appropriate.'
+    text: redDragon('🚫 ADULT LINK BLOCKED', [
+      'An obvious adult-content link was detected and removed.',
+      'Key-free mode checks URL text only. It does not classify image contents.'
     ], '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs')
   });
 }
