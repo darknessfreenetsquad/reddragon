@@ -3,7 +3,7 @@
 const { redDragon } = require('../lib/response-style');
 
 const DEFAULT_CAPTION = 'BE WISE IT TIME IN EVERYTIME SO GET UP⚠️';
-const DEFAULT_REACTIONS = ['👑', '🔮'];
+const DEFAULT_REACTIONS = ['❤️', '🔥', '😂', '😍', '👏', '👍', '💯', '🎉', '🥰', '🤩', '🙏', '💚', '💙', '🫡', '⚡', '👑'];
 const timers = new WeakMap();
 
 function enabled(value, fallback = false) {
@@ -118,9 +118,11 @@ module.exports = {
     const channel = isNewsletter(jid);
 
     if (!fromMe && enabled(userConfig.AUTO_REACT_GROUP_CHANNEL, true) && (group || channel)) {
-      const emojis = Array.isArray(userConfig.AUTO_REACT_EMOJIS) && userConfig.AUTO_REACT_EMOJIS.length
-        ? userConfig.AUTO_REACT_EMOJIS : DEFAULT_REACTIONS;
-      const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+      const savedEmojis = Array.isArray(userConfig.AUTO_REACT_EMOJIS) ? userConfig.AUTO_REACT_EMOJIS : [];
+      // Remove the retired crystal-ball reaction from old saved preferences.
+      const emojis = [...new Set(savedEmojis.filter(emoji => emoji && emoji !== '🔮'));
+      const reactionPool = emojis.length ? emojis : DEFAULT_REACTIONS;
+      const emoji = reactionPool[Math.floor(Math.random() * reactionPool.length)];
       await socket.sendMessage(jid, { react: { text: emoji, key: msg.key } }).catch(error => {
         console.warn('[AUTO REACT] Reaction failed:', error.message);
       });
