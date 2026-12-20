@@ -5,8 +5,8 @@ const { redDragon } = require('../lib/response-style');
 module.exports = {
   commands: ['getbio','get-bio'],
   async run(ctx) {
-    const { socket, from, msg, sender, mentionedJid = [], quotedSender, text = '', footer } = ctx;
-    const target = mentionedJid[0] || quotedSender || sender;
+    const { socket, from, msg, sender, footer } = ctx;
+    const target = msg?.mentionUser?.[0] || msg?.quoted?.sender || sender;
     if (typeof socket.fetchStatus !== 'function') {
       await socket.sendMessage(from, { text: redDragon('GET BIO', ['This Baileys connection does not expose fetchStatus, so WhatsApp status lookup is unavailable.'], footer) }, { quoted: msg });
       return;
