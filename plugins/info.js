@@ -225,6 +225,7 @@ const HELP = {
   wouldyourather: ["Send a Would You Rather question.",".wouldyourather","Choose between the two options in the question."],
   randomname: ["Generate a random first name.",".randomname","Names are selected from a local list."],
   slogan: ["Generate a short slogan for a topic.",".slogan <topic>","Example: .slogan RedDragon"],
+  favicon: ["Retrieve a website favicon image.",".favicon <domain>","Example: .favicon example.com. Requires internet access."],
 };
 
 module.exports = {
