@@ -8,7 +8,7 @@ const MAX_SIZE = 64 * 1024 * 1024;
 const YOUTUBE_URL = /^https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)/i;
 
 module.exports = {
-  commands: ['ymp4', 'ytmp4', 'ytvideo'],
+  commands: ['ymp4', 'ytmp4', 'ytvideo', 'ytdl', 'ytv1'],
   async run(ctx) {
     const { socket, from, msg, args } = ctx;
     const input = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
