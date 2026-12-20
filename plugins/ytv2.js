@@ -12,8 +12,14 @@ module.exports = {
   async run(ctx) {
     const { socket, from, msg, args, footer } = ctx;
     const url = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
-    if (!/^https:\/\/(?:(?:www\.|m\.|music\.)?youtube\.com|youtu\.be|(?:www\.)?youtube-nocookie\.com)\\//i.test(url)) {
+    let parsedUrl;
+    try { parsedUrl = new URL(url); } catch (_) { parsedUrl = null; }
+    const allowedHosts = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'youtube-nocookie.com', 'www.youtube-nocookie.com'];
+    if (!parsedUrl || parsedUrl.protocol !== 'https:' || !allowedHosts.includes(parsedUrl.hostname.toLowerCase())) {
       await socket.sendMessage(from, { text: redDragon('YOUTUBE AUDIO', ['Usage: .ytaudio <YouTube URL>', 'Example: .ytaudio https://youtu.be/VIDEO_ID'], footer) }, { quoted: msg });
+      return;
+    }
+    await socket.sendMessage(from, { text: redDragon('YOUTUBE AUDIO', ['Usage: .ytaudio <YouTube URL>', 'Example: .ytaudio https://youtu.be/VIDEO_ID'], footer) }, { quoted: msg });
       return;
     }
     await socket.sendMessage(from, { react: { text: '🎵', key: msg.key } }).catch(() => {});
