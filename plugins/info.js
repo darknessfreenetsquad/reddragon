@@ -226,6 +226,7 @@ const HELP = {
   randomname: ["Generate a random first name.",".randomname","Names are selected from a local list."],
   slogan: ["Generate a short slogan for a topic.",".slogan <topic>","Example: .slogan RedDragon"],
   favicon: ["Retrieve a website favicon image.",".favicon <domain>","Example: .favicon example.com. Requires internet access."],
+  qrcode: ["Generate a QR code containing text or a link.",".qrcode <text>","Example: .qrcode https://reddragonrsa.com"],
 };
 
 module.exports = {
