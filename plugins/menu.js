@@ -129,7 +129,7 @@ async function sendThemedMenuPicker(socket, jid, ctx, options) {
         image: { url: imageUrl },
         caption,
         title: 'ʀᴇᴅ xᴍᴅ ᴍᴇɴᴜ',
-        subtitle: `ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${theme.name}`,
+        subtitle: 'ʀᴇᴅ xᴍᴅ',
         footer,
         interactiveButtons,
         contextInfo
