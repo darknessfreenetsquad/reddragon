@@ -78,9 +78,9 @@ function singleSelectButton(title, sectionTitle, rows) {
   };
 }
 
-function themedCaption(prefix, themeName, heading, prompt) {
+function themedCaption(prefix, themeName, heading, prompt, senderNumber) {
   return [
-    `👋 ${greeting()}`, 
+    `👋 ${greeting()}${senderNumber ? ` @${senderNumber}` : ''}`,
     heading,
     `🎨 ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${themeName}`,
     '',
@@ -96,26 +96,29 @@ async function sendThemedMenuPicker(socket, jid, ctx, options) {
   const { prefix = '.', title, pickerTitle, sectionTitle, rows, prompt } = options;
   const theme = getActiveImageTheme() || { name: 'Redragon' };
   const imageUrl = getImageUrl('menu', theme.name);
+  const openMenuButton = { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: '• OPEN MENU', id: `${prefix}menu` }) };
   const interactiveButtons = [
     { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🔗 PAIR WHATSAPP', url: 'https://panel.reddragonrsa.com/pair' }) },
+    openMenuButton,
     singleSelectButton(pickerTitle, sectionTitle, rows)
   ];
-  const caption = themedCaption(prefix, theme.name, title, prompt);
+  const caption = themedCaption(prefix, theme.name, title, prompt, ctx.senderNumber);
+  const contextInfo = ctx.sender ? { mentionedJid: [ctx.sender] } : undefined;
   const footer = '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
   const fallbackText = [caption, '', 'ᴍᴇɴᴜ ᴄᴀᴛᴇɢᴏʀɪᴇs:', ...rows.map((row, i) => `${i + 1}. ${row.title}  →  ${row.rowId}`)].join('\\n');
 
   if (imageUrl) {
     try {
-      await socket.sendMessage(jid, { image: { url: imageUrl }, caption, title: 'ʀᴇᴅ xᴍᴅ ᴍᴇɴᴜ', subtitle: `ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${theme.name}`, footer, interactiveButtons }, { quoted: ctx.msg });
+      await socket.sendMessage(jid, { image: { url: imageUrl }, caption, title: 'ʀᴇᴅ xᴍᴅ ᴍᴇɴᴜ', subtitle: `ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${theme.name}`, footer, interactiveButtons, contextInfo }, { quoted: ctx.msg });
       return;
     } catch (error) {
       console.warn('Themed menu picker failed; trying a plain text menu:', error.message);
-      try { await socket.sendMessage(jid, { image: { url: imageUrl }, caption: fallbackText, footer }, { quoted: ctx.msg }); return; }
+      try { await socket.sendMessage(jid, { image: { url: imageUrl }, caption: fallbackText, footer, interactiveButtons: [openMenuButton], contextInfo }, { quoted: ctx.msg }); return; }
       catch (imageError) { console.warn('Menu image fallback failed:', imageError.message); }
     }
   }
-  try { await socket.sendMessage(jid, { text: caption, footer, interactiveButtons }, { quoted: ctx.msg }); }
-  catch (error) { console.warn('Native menu picker failed; sending command-list fallback:', error.message); await socket.sendMessage(jid, { text: fallbackText, footer }, { quoted: ctx.msg }); }
+  try { await socket.sendMessage(jid, { text: caption, footer, interactiveButtons, contextInfo }, { quoted: ctx.msg }); }
+  catch (error) { console.warn('Native menu picker failed; sending command-list fallback:', error.message); await socket.sendMessage(jid, { text: fallbackText, footer, interactiveButtons: [openMenuButton], contextInfo }, { quoted: ctx.msg }); }
 }
 
 async function sendCategoryList(socket, jid, ctx, page = 1) {
