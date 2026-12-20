@@ -7,7 +7,7 @@ const { getImageUrl } = require('../lib/image-themes');
 const CATEGORIES = [
   ['⚡ Electrical Engineering', ['ohmslaw','voltagecalc','currentcalc','resistancecalc','electricpower','resistorcode','resistorvalue','seriesresistance','parallelresistance','kwhcost']],
   ['📚 Study & Education', ['gradecalc','marksneeded','gpa','attendance','studyplan','examplanner','timetable','flashcard','flashquiz','quizscore']],
-  ['🌐 Website & Network', ['headers','metatags','ogpreview','sitemap','redirectcheck','emailcheck','mxlookup','ipv4validate','ipv6validate']],
+  ['🌐 Website & Network', ['headers','metatags','ogpreview','sitemap','redirectcheck','favicon','emailcheck','mxlookup','ipv4validate','ipv6validate']],
   ['🎨 QR & Colour Studio', ['qrtext','wifiqr','vcardqr','colorhex','hexrgb','rgbhex','colorpalette','gradient','contrast']],
   ['📖 Language & Fun', ['define','synonyms','antonyms','rhymes','syllables','spellcheck','tonguetwister','wouldyourather','randomname','slogan']],
   ['⬇️ Downloaders', ['download','movie','movies','clip','vlipsy','ytsearch','ytv1','tiktoksearch','ttsearch','mediafire','mediafiredl','dlmediafire','gitclone','clonerepo','repoclonar','threads','thread','threaddl']],
