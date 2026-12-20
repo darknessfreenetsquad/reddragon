@@ -1,7 +1,8 @@
 'use strict';
 
 const { loadPlugins } = require('../plugin-loader');
-const { getHeader, getFooter, getActiveThemeName } = require('../lib/theme');
+const { getHeader, getActiveThemeName } = require('../lib/theme');
+const { getImageUrl } = require('../lib/image-themes');
 
 const CATEGORIES = [
   ['⬇️ Downloaders', ['download','movie','movies','clip','vlipsy','ytsearch','ytv1','ytv2']],
@@ -56,8 +57,9 @@ async function sendMenu(socket, jid, ctx) {
   lines.push('');
   lines.push('© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs');
 
-  await socket.sendMessage(jid, {
-    text: lines.join('\n'),
+  const menuImage = getImageUrl('menu');
+  const message = {
+    caption: lines.join('\n'),
     footer: 'RED XMD',
     templateButtons: [{
       index: 0,
@@ -67,7 +69,16 @@ async function sendMenu(socket, jid, ctx) {
       }
     }],
     contextInfo: ctx.sender ? { mentionedJid: [ctx.sender] } : undefined
-  }, { quoted: ctx.msg });
+  };
+
+  if (menuImage) {
+    message.image = { url: menuImage };
+  } else {
+    message.text = message.caption;
+    delete message.caption;
+  }
+
+  await socket.sendMessage(jid, message, { quoted: ctx.msg });
 }
 
 module.exports = {
