@@ -105,7 +105,7 @@ async function sendThemedMenuPicker(socket, jid, ctx, options) {
   const caption = themedCaption(prefix, theme.name, title, prompt, ctx.senderNumber);
   const contextInfo = ctx.sender ? { mentionedJid: [ctx.sender] } : undefined;
   const footer = '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
-  const fallbackText = [caption, '', 'ᴍᴇɴᴜ ᴄᴀᴛᴇɢᴏʀɪᴇs:', ...rows.map((row, i) => `${i + 1}. ${row.title}  →  ${row.rowId}`)].join('\\n');
+  const fallbackText = [caption, '', 'ᴍᴇɴᴜ ᴄᴀᴛᴇɢᴏʀɪᴇs:', ...rows.map((row, i) => `${i + 1}. ${row.title}  →  ${row.rowId}`)].join('\n');
 
   if (imageUrl) {
     try {
