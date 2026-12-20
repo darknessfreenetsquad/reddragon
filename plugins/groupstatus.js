@@ -54,7 +54,7 @@ module.exports = {
       let color = COLORS.green;
 
       if (!inGroup) {
-        const raw = args.join(' ').trim();
+        const raw = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
         const commaParts = raw.split(',').map(part => part.trim());
         if (quoted) {
           groupId = args[0] || '';
@@ -75,7 +75,7 @@ module.exports = {
           if (COLORS[colorName]) color = COLORS[colorName];
         }
       } else {
-        messageText = args.join(' ').trim();
+        messageText = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
       }
 
       if (!/^[0-9]+-[0-9]+@g\.us$/.test(groupId)) {
