@@ -9,6 +9,8 @@ const { loadPlugins } = require('./plugin-loader');
 const commandPlugins = loadPlugins();
 const protectionPlugin = require('./plugins/protection');
 const automationPlugin = require('./plugins/auto');
+const afkPlugin = require('./plugins/afk');
+const anonymousPlugin = require('./plugins/anonymous');
 const { fmt, isThemedText } = require('./lib/theme');
 const router = express.Router();
 const pino = require('pino');
@@ -498,6 +500,14 @@ function setupCommandHandlers(socket, sessionNumber) {
     const senderNumber = identityNumbers[0] || phoneNumberFromJid(sender) || sender.split('@')[0].split(':')[0];
     const isGroup = from.endsWith('@g.us');
     const prefix = config.PREFIX;
+
+    // AFK notifications and anonymous-chat text relay run for ordinary incoming messages.
+    await afkPlugin.onMessage(socket, msg, body, sender, Boolean(msg.key.fromMe)).catch(error => {
+      console.error('[AFK] Message hook failed:', error.message);
+    });
+    await anonymousPlugin.onMessage(socket, msg, body, sender, Boolean(msg.key.fromMe), FOOTER).catch(error => {
+      console.error('[ANONYMOUS CHAT] Message hook failed:', error.message);
+    });
     const isCmd = body.startsWith(prefix);
     const command = isCmd ? body.slice(prefix.length).trim().split(' ').shift().toLowerCase() : null;
     const args = body.trim().split(/ +/).slice(1);
