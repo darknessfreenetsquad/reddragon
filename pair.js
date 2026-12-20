@@ -207,7 +207,18 @@ function guardSocketSender(socket, number) {
       if (message && typeof message.caption === 'string' && !isThemedText(message.caption)) {
         message.caption = fmt(message.caption);
       }
-      // Add the same Pair + Menu actions to ordinary command replies.
+      // Put the pairing website on every ordinary text/caption reply, with a
+      // native Pair button as well. Avoid repeating the URL when a plugin already
+      // included it (for example, the menu).
+      if (message && (typeof message.text === 'string' || typeof message.caption === 'string')) {
+        const pairingLine = '\n\n🔗 Pair WhatsApp: ' + PAIRING_LINK;
+        if (typeof message.text === 'string' && !message.text.includes(PAIRING_LINK)) {
+          message.text += pairingLine;
+        }
+        if (typeof message.caption === 'string' && !message.caption.includes(PAIRING_LINK)) {
+          message.caption += pairingLine;
+        }
+      }
       // Keep native list/category messages untouched so WhatsApp can render their picker.
       if (message && (typeof message.text === 'string' || typeof message.caption === 'string') &&
           !message.sections && !message.buttons && !message.interactiveButtons &&
