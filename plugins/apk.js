@@ -70,7 +70,7 @@ module.exports = {
       }, { quoted: msg });
     } catch (error) {
       console.error('[APK] Download/search operation failed:', error.message);
-      await socket.sendMessage(from, { text: redDragon('APK REQUEST FAILED', ['Could not complete that app request. Check the app name and try again later.'], footer) }, { quoted: msg });
+      await socket.sendMessage(from, { text: redDragon('APK REQUEST FAILED', [String(error.message || 'Unknown error').replace(/[\\r\\n]+/g, ' ').slice(0, 180), 'Check DFS_API_BASE_URL, backend route status, and app/package name.'], footer) }, { quoted: msg });
     }
   }
 };
