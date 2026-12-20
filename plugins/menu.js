@@ -5,12 +5,12 @@ const { getHeader, getActiveThemeName } = require('../lib/theme');
 const { getImageUrl } = require('../lib/image-themes');
 
 const CATEGORIES = [
-  ['⬇️ Downloaders', ['download','movie','movies','clip','vlipsy','ytsearch','ytv1','ytv2','tiktoksearch','ttsearch']],
-  ['🌐 Social Media', ['fb','facebook','instagram','ig','tiktok','tt','twitter','tw']],
+  ['⬇️ Downloaders', ['download','movie','movies','clip','vlipsy','ytsearch','ytv1','ytv2','tiktoksearch','ttsearch','mediafire','mediafiredl','dlmediafire','gitclone','clonerepo','repoclonar']],
+  ['🌐 Social Media', ['fb','facebook','instagram','ig','tiktok','tt','twitter','tw','pinterest','pin','tiktokstalk','ttstalk']],
   ['🎵 Music & Audio', ['play','music','audius','soundcloud','jamendo','spotify','applemusic']],
   ['🎬 Anime', ['animeinfo','anime2','waifu']],
   ['🔧 Other Tools', ['tts','google','googlef','wikipedia','wiki','lyrics','qrcode','qr','calc','calculator','translate','translat','speedtest','testspeed','drivefolder','spotifysearch','lyricsgoogle','googlelyrics']],
-  ['🖼️ Cards & Images', ['resize','imgresize','fullpp','fullppgroup','groupfullpp']],
+  ['🖼️ Cards & Images', ['resize','imgresize','fullpp','fullppgroup','groupfullpp','wallpaper','wp']],
   ['🔧 Utilities', ['weather','country','jid','vv','converctor','converter','tourl','to-doc','to-music','to-sticker','tgstickers','update']],
   ['😄 Fun & Games', ['truth','dare','rps','afk','start','next','leave']],
   ['🕌 Religion', ['bible']],
