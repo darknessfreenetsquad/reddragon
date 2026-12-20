@@ -9,7 +9,7 @@ const CATEGORIES = [
   ['🌐 Social Media', ['fb','facebook','instagram','ig','tiktok','tt','twitter','tw']],
   ['🎵 Music & Audio', ['play','music','audius','soundcloud','jamendo','spotify','applemusic']],
   ['🎬 Anime', ['animeinfo','anime2','waifu']],
-  ['🔧 Other Tools', ['tts','google','googlef','speedtest','testspeed','drivefolder','spotifysearch','lyricsgoogle','googlelyrics']],
+  ['🔧 Other Tools', ['tts','google','googlef','wikipedia','wiki','lyrics','qrcode','qr','calc','calculator','translate','translat','speedtest','testspeed','drivefolder','spotifysearch','lyricsgoogle','googlelyrics']],
   ['🖼️ Cards & Images', ['resize','imgresize','fullpp','fullppgroup','groupfullpp']],
   ['🔧 Utilities', ['weather','country','jid','vv','converctor','converter','tourl','to-doc','to-music','to-sticker','tgstickers','update']],
   ['😄 Fun & Games', ['truth','dare','rps','afk','start','next','leave']],
