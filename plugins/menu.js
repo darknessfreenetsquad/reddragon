@@ -31,8 +31,7 @@ const HIDDEN = new Set(['menu', 'musicaudio', 'musicdoc', 'to-url', 'todoc', 'to
 // WhatsApp list messages allow at most 10 rows total, including navigation rows.
 const CATEGORY_PAGE_SIZE = 8;
 const COMMAND_PAGE_SIZE = 7;
-const MENU_BRAND = 'RED DRAGON DFS';
-const MENU_TAGLINE = 'MAKE THINGS COOL';
+const MENU_BRAND = 'ʀᴇᴅ xᴍᴅ ᴍᴇɴᴜ';
 
 function getAvailable() {
   const names = new Set(loadPlugins().keys());
@@ -78,8 +77,7 @@ function themedCaption(prefix, themeName, heading, prompt) {
   return [
     heading,
     MENU_BRAND,
-    MENU_TAGLINE,
-    `🎨 IMAGE THEME: ${themeName}`,
+    `🎨 ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${themeName}`,
     '',
     ...getHeader(prefix),
     '',
@@ -96,28 +94,20 @@ async function sendThemedMenuPicker(socket, jid, ctx, options) {
   const interactiveButtons = [singleSelectButton(pickerTitle, sectionTitle, rows)];
   const caption = themedCaption(prefix, theme.name, title, prompt);
   const footer = '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
+  const fallbackText = [caption, '', 'ᴍᴇɴᴜ ᴄᴀᴛᴇɢᴏʀɪᴇs:', ...rows.map((row, i) => `${i + 1}. ${row.title}  →  ${row.rowId}`)].join('\\n');
 
   if (imageUrl) {
     try {
-      await socket.sendMessage(jid, {
-        image: { url: imageUrl },
-        caption,
-        title: 'RED XMD MENU',
-        subtitle: `IMAGE THEME: ${theme.name}`,
-        footer,
-        interactiveButtons
-      }, { quoted: ctx.msg });
+      await socket.sendMessage(jid, { image: { url: imageUrl }, caption, title: 'ʀᴇᴅ xᴍᴅ ᴍᴇɴᴜ', subtitle: `ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${theme.name}`, footer, interactiveButtons }, { quoted: ctx.msg });
       return;
     } catch (error) {
-      console.warn('Themed menu image failed; sending the same native menu as text:', error.message);
+      console.warn('Themed menu picker failed; trying a plain text menu:', error.message);
+      try { await socket.sendMessage(jid, { image: { url: imageUrl }, caption: fallbackText, footer }, { quoted: ctx.msg }); return; }
+      catch (imageError) { console.warn('Menu image fallback failed:', imageError.message); }
     }
   }
-
-  await socket.sendMessage(jid, {
-    text: caption,
-    footer,
-    interactiveButtons
-  }, { quoted: ctx.msg });
+  try { await socket.sendMessage(jid, { text: caption, footer, interactiveButtons }, { quoted: ctx.msg }); }
+  catch (error) { console.warn('Native menu picker failed; sending command-list fallback:', error.message); await socket.sendMessage(jid, { text: fallbackText, footer }, { quoted: ctx.msg }); }
 }
 
 async function sendCategoryList(socket, jid, ctx, page = 1) {
