@@ -14,7 +14,8 @@ function formatDate(value) {
 module.exports = {
   commands: ['inspect','superinspect'],
   async run(ctx) {
-    const { socket, from, msg, text = '', footer } = ctx;
+    const { socket, from, msg, args = [], footer } = ctx;
+    const text = args.join(' ');
     const groupCode = String(text).match(GROUP_LINK)?.[1];
     const channelCode = String(text).match(CHANNEL_LINK)?.[1];
     if (!groupCode && !channelCode) {
