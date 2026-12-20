@@ -116,8 +116,6 @@ const HELP = {
   base32encode: ["Encode text as Base32.",".base32encode <text>","Example: .base32encode RedDragon"],
   base32decode: ["Decode Base32 text.",".base32decode <Base32>","Example: .base32decode KRSXG5A="],
   urlparse: ["Inspect the components of an absolute HTTP or HTTPS URL.",".urlparse <URL>","Example: .urlparse https://example.com/path?q=1"],
-  queryencode: ["Percent-encode text for a URL query value.",".queryencode <text>","Example: .queryencode hello world & friends"],
-  querydecode: ["Decode percent-encoded URL query text.",".querydecode <encoded text>","Example: .querydecode hello%20world"],
   utf8bytes: ["Count UTF-8 bytes and compare character/code-unit counts.",".utf8bytes <text>","Example: .utf8bytes Hello 🌍"],
   lettercount: ["Count letters while excluding spaces, digits and symbols.",".lettercount <text>","Example: .lettercount Red Dragon 2026!"],
   wordposition: ["List words in order with their position numbers.",".wordposition <sentence>","Example: .wordposition Red Dragon is online"],
