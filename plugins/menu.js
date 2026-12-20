@@ -54,11 +54,18 @@ async function sendMenu(socket, jid, ctx) {
   lines.push('╰┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╯');
   lines.push('╰─ׁ━❍─↻𝙍𝙀𝘿 𝙓𝙈𝘿↺─❍━╯');
   lines.push('');
-  lines.push('🔗 Pair WhatsApp: https://panel.reddragonrsa.com/pair');
   lines.push('© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs');
 
   await socket.sendMessage(jid, {
     text: lines.join('\n'),
+    footer: 'RED XMD',
+    templateButtons: [{
+      index: 0,
+      urlButton: {
+        displayText: 'Pair',
+        url: 'https://panel.reddragonrsa.com/pair'
+      }
+    }],
     contextInfo: ctx.sender ? { mentionedJid: [ctx.sender] } : undefined
   }, { quoted: ctx.msg });
 }
