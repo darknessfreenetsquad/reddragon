@@ -38,8 +38,15 @@ module.exports = {
     } else if (feature === 'recording' && onOff) {
       setFlag('AUTO_RECORDING', value === 'on');
       message = 'Auto recording presence ' + value.toUpperCase() + '.';
+    } else if ((feature === 'reactgroup' || feature === 'groupreact') && onOff) {
+      setFlag('AUTO_REACT_GROUP', value === 'on');
+      message = 'Automatic group reactions ' + value.toUpperCase() + '.';
+    } else if ((feature === 'reactchannel' || feature === 'channelreact') && onOff) {
+      setFlag('AUTO_REACT_CHANNEL', value === 'on');
+      message = 'Automatic channel reactions ' + value.toUpperCase() + '.';
     } else if (feature === 'react' && onOff) {
-      setFlag('AUTO_REACT_GROUP_CHANNEL', value === 'on');
+      setFlag('AUTO_REACT_GROUP', value === 'on');
+      setFlag('AUTO_REACT_CHANNEL', value === 'on');
       message = 'Group and channel reactions ' + value.toUpperCase() + '.';
     } else if (feature === 'vv' && onOff) {
       // Do not silently copy another person's view-once media. Manual .vv remains available.
@@ -63,10 +70,13 @@ module.exports = {
       message = [
         'Typing: ' + (enabled(current.AUTO_TYPING) ? 'ON' : 'OFF'),
         'Recording presence: ' + (enabled(current.AUTO_RECORDING) ? 'ON' : 'OFF'),
-        'Group/channel reactions: ' + (enabled(current.AUTO_REACT_GROUP_CHANNEL, true) ? 'ON' : 'OFF'),
+        'Group reactions: ' + (enabled(current.AUTO_REACT_GROUP, true) ? 'ON' : 'OFF'),
+        'Channel reactions: ' + (enabled(current.AUTO_REACT_CHANNEL, true) ? 'ON' : 'OFF'),
         'Auto VV: ' + (enabled(current.AUTO_VV_REQUESTED) ? 'REQUESTED (privacy-limited)' : 'OFF'),
         'Profile caption: ' + profile,
-        'Commands: .auto typing on|off, .auto recording on|off, .auto react on|off',
+        'Commands: .auto typing on|off, .auto recording on|off',
+        '.auto reactgroup on|off, .auto reactchannel on|off',
+        '.auto react on|off (controls both)',
         '.auto vv on|off',
         '.auto caption profile <text>'
       ].join('\n');
@@ -77,6 +87,8 @@ module.exports = {
         '.auto recording on|off',
         '.auto vv on|off',
         '.auto react on|off',
+        '.auto reactgroup on|off',
+        '.auto reactchannel on|off',
         '.auto caption profile <text>',
         '.auto show'
       ].join('\n');
@@ -117,7 +129,9 @@ module.exports = {
     }
     const channel = isNewsletter(jid);
 
-    if (!fromMe && enabled(userConfig.AUTO_REACT_GROUP_CHANNEL, true) && (group || channel)) {
+    const reactGroup = enabled(userConfig.AUTO_REACT_GROUP, enabled(userConfig.AUTO_REACT_GROUP_CHANNEL, true));
+    const reactChannel = enabled(userConfig.AUTO_REACT_CHANNEL, enabled(userConfig.AUTO_REACT_GROUP_CHANNEL, true));
+    if (!fromMe && ((group && reactGroup) || (channel && reactChannel))) {
       const savedEmojis = Array.isArray(userConfig.AUTO_REACT_EMOJIS) ? userConfig.AUTO_REACT_EMOJIS : [];
       // Remove the retired crystal-ball reaction from old saved preferences.
       const emojis = [...new Set(savedEmojis.filter(emoji => emoji && emoji !== '🔮'))];
