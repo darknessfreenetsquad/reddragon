@@ -4,7 +4,7 @@ const dfsApi = require('../lib/dfs-api');
 const { redDragon } = require('../lib/response-style');
 
 function clean(value, max = 180) {
-  return String(value || '').replace(/[\\r\\n]+/g, ' ').trim().slice(0, max);
+  return String(value || '').replace(/[\r\n]+/g, ' ').trim().slice(0, max);
 }
 function formatResults(results) {
   return (results || []).slice(0, 5).map((movie, index) => {
