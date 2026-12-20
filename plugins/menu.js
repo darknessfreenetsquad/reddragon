@@ -5,6 +5,7 @@ const { generateWAMessageFromContent, proto } = require('@whiskeysockets/baileys
 const { loadPlugins } = require('../plugin-loader');
 const { getHeader, getFooter } = require('../lib/theme');
 const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
+const { isInteractiveButtonsEnabled } = require('../lib/button-config');
 
 const CATEGORIES = [
   { name: 'AI', commands: ['ai', 'chatgpt', 'gemini', 'gpt', 'imagine'] },
@@ -196,6 +197,35 @@ async function sendThemedMenuPicker(socket, jid, ctx, options) {
   }
 }
 
+async function sendBasicTextMenu(socket, jid, ctx) {
+  const prefix = ctx.prefix || '.';
+  const categories = getCategories();
+  const commands = categories.reduce((total, category) => total + category.commands.length, 0);
+  const lines = [
+    `👋 ${greeting()}${ctx.senderNumber ? ' @' + ctx.senderNumber : ''}`,
+    '╭━━━〔 RED XMD MENU 〕━━━╮',
+    `┃ 👑 Commands: ${commands}`,
+    `┃ 📦 Categories: ${categories.length}`,
+    '╰━━━━━━━━━━━━━━━━━━━━━━╯',
+    ''
+  ];
+  for (const category of categories) {
+    lines.push('┏━〔 ' + category.name + ' 〕');
+    lines.push(category.commands.map(command => prefix + command).join('  •  '));
+    lines.push('');
+  }
+  lines.push('╭━━〔 QUICK LINKS 〕━━╮');
+  lines.push('┃ Pair WhatsApp: https://panel.reddragonrsa.com/pair');
+  lines.push('┃ Use ' + prefix + 'menu to show this command list.');
+  lines.push('╰━━━━━━━━━━━━━━━━━━━━╯');
+  lines.push('');
+  lines.push(...getFooter(prefix));
+  await socket.sendMessage(jid, {
+    text: lines.join('\\n'),
+    contextInfo: ctx.sender ? { mentionedJid: [ctx.sender] } : undefined
+  }, { quoted: ctx.msg });
+}
+
 async function sendCategoryList(socket, jid, ctx, page = 1) {
   const data = categoryPage(page);
   const prefix = ctx.prefix || '.';
@@ -268,6 +298,10 @@ module.exports = {
   getCategories,
   async run(ctx) {
     const { socket, from, args = [] } = ctx;
+    const userConfig = await ctx.getUserConfig?.() || {};
+    if (!isInteractiveButtonsEnabled(userConfig)) {
+      return sendBasicTextMenu(socket, from, ctx);
+    }
     if (String(args[0] || '').toLowerCase() === 'category') {
       let categoryName = String(args[1] || '');
       try {
