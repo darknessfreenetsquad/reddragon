@@ -109,7 +109,7 @@ module.exports = {
       }
       if (command === 'random') {
         const min = Number(args[0]), max = Number(args[1]);
-        if (args.length !== 2 || !Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min > max || max - min >= 2 ** 48) return send('RANDOM NUMBER', ['Usage: ' + prefix + 'random <minimum> <maximum>', 'Example: .random 1 100']);
+        if (args.length !== 2 || !Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min > max || max >= Number.MAX_SAFE_INTEGER || max - min >= 2 ** 48) return send('RANDOM NUMBER', ['Usage: ' + prefix + 'random <minimum> <maximum>', 'Example: .random 1 100']);
         return send('RANDOM NUMBER 🎲', ['Result: ' + crypto.randomInt(min, max + 1)]);
       }
       if (command === 'quote') return send('DAILY MOTIVATION ✨', [QUOTES[crypto.randomInt(0, QUOTES.length)], 'Original RedDragon motivation']);
