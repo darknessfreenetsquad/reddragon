@@ -13,7 +13,7 @@ module.exports = {
   async run(ctx) {
     const { socket, from, msg, args = [], footer } = ctx;
     const mode = String(args[0] || '').toLowerCase();
-    const body = String(text).replace(/^\S+\s*/, '').trim();
+    const body = args.slice(1).join(' ').trim();
     let output;
     if (!body) {
       output = 'Usage:\n.morse encode Hello world\n.morse decode •••• • •-•• •-•• --- / •-- --- •-• •-•• -••';
