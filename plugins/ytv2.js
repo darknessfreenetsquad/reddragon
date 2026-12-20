@@ -4,7 +4,7 @@ const dfsApi = require('../lib/dfs-api');
 const { redDragon, cleanFileName } = require('../lib/response-style');
 
 function clean(value) {
-  return String(value || 'Unknown').replace(/[\\r\\n]+/g, ' ').trim().slice(0, 180);
+  return String(value || 'Unknown').replace(/[\r\n]+/g, ' ').trim().slice(0, 180);
 }
 
 module.exports = {
@@ -12,7 +12,7 @@ module.exports = {
   async run(ctx) {
     const { socket, from, msg, args, footer } = ctx;
     const url = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
-    if (!/^https:\/\/(?:(?:www\\.|m\\.|music\\.)?youtube\\.com|youtu\\.be|(?:www\\.)?youtube-nocookie\\.com)\\//i.test(url)) {
+    if (!/^https:\/\/(?:(?:www\.|m\.|music\.)?youtube\.com|youtu\.be|(?:www\.)?youtube-nocookie\.com)\\//i.test(url)) {
       await socket.sendMessage(from, { text: redDragon('YOUTUBE AUDIO', ['Usage: .ytaudio <YouTube URL>', 'Example: .ytaudio https://youtu.be/VIDEO_ID'], footer) }, { quoted: msg });
       return;
     }
