@@ -9,10 +9,10 @@ const CATEGORIES = [
   ['🌐 Social Media', ['fb','facebook','instagram','ig','tiktok','tt','twitter','tw','pinterest','pin','tiktokstalk','ttstalk']],
   ['🎵 Music & Audio', ['play','music','audius','soundcloud','jamendo','spotify','applemusic']],
   ['🎬 Anime', ['animeinfo','anime2','waifu']],
-  ['🔧 Other Tools', ['morse','morce','hd','remini','enhance','horario','worldtime','timezones','getbio','get-bio','inspect','superinspect','tts','google','googlef','wikipedia','wiki','lyrics','qrcode','qr','calc','calculator','translate','translat','speedtest','testspeed','drivefolder','spotifysearch','lyricsgoogle','googlelyrics','tinyurl','short','acortar','ssweb','ss','readmore','leermas','cekresolution','cekreso','qualityimg','bininfo','binlookup','githubstalk','ghstalk','toimg','sticker2img','tovn','toptt','tovoice','audioeffect','bass','deep','nightcore','slow','fast','reverse','robot','blown','smooth','tupai']],
-  ['🖼️ Cards & Images', ['resize','imgresize','fullpp','fullppgroup','groupfullpp','wallpaper','wp']],
-  ['🔧 Utilities', ['weather','country','jid','vv','converctor','converter','tourl','to-doc','to-music','to-sticker','tgstickers','update']],
-  ['😄 Fun & Games', ['truth','dare','rps','afk','start','next','leave']],
+  ['🔧 Other Tools', ['morse','morce','hd','remini','enhance','horario','worldtime','timezones','getbio','get-bio','inspect','superinspect','tts','google','googlef','wikipedia','wiki','lyrics','qrcode','qr','calc','calculator','translate','translat','speedtest','testspeed','drivefolder','spotifysearch','lyricsgoogle','googlelyrics','tinyurl','short','acortar','ssweb','ss','readmore','leermas','cekresolution','cekreso','qualityimg','bininfo','binlookup','githubstalk','ghstalk','toimg','sticker2img','tovn','toptt','tovoice','audioeffect','bass','deep','nightcore','slow','fast','reverse','robot','blown','smooth','tupai','password','hash','base64','uuid','info']],
+  ['🖼️ Cards & Images', ['resize','imgresize','fullpp','fullppgroup','groupfullpp','wallpaper','wp','brat','ytcomment']],
+  ['🔧 Utilities', ['weather','country','jid','vv','converctor','converter','tourl','to-doc','to-music','to-sticker','tovideo','tgstickers','update']],
+  ['😄 Fun & Games', ['truth','dare','rps','afk','start','next','leave','dice','flip','choose']],
   ['🕌 Religion', ['bible']],
   ['👥 Group', ['add','kick','kickall','promote','demote','groupstatus','mute','open','adddescription','addstgroup','addstchannel']],
   ['📊 Bot Info', ['alive','ping','mode','imagetheme','setimage','statusview']],
@@ -50,7 +50,7 @@ async function sendMenu(socket, jid, ctx) {
   }
 
   lines.push('╭┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╮');
-  lines.push('┃  💡 `' + prefix + 'help <cmd>`');
+  lines.push('┃  💡 `' + prefix + 'info <command>`');
   lines.push('┃  © ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs');
   lines.push('╰┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╯');
   lines.push('╰─ׁ━❍─↻𝙍𝙀𝘿 𝙓𝙈𝘿↺─❍━╯');
