@@ -37,7 +37,7 @@ const { loadPlugins } = require('./plugin-loader');
 const { listImageThemes, getActiveImageTheme } = require('./lib/image-themes');
 
 const COMMAND_GROUPS = [
-    { name: 'Downloaders', icon: '⬇️', commands: ['download', 'movie', 'movies', 'apk', 'apkinfo', 'apkdownload', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'ytdl', 'ytvideo', 'ytaudio', 'ytv1', 'ytv2'] },
+    { name: 'Downloaders', icon: '⬇️', commands: ['download', 'movie', 'movies', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw', 'ytdl', 'ytvideo', 'ytv1'] },
     { name: 'Music & Audio', icon: '🎵', commands: ['play', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija'] },
     { name: 'Anime', icon: '🎬', commands: ['anime', 'waifu', 'crunchyroll'] },
     { name: 'Tools', icon: '🔧', commands: ['img', 'fullpp', 'fullppgroup', 'groupfullpp', 'weather', 'google', 'translate', 'calc', 'short', 'jid', 'sticker', 'pair', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'tgstickers', 'update'] },
