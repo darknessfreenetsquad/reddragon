@@ -24,7 +24,27 @@ const HELP = {
   wordcount: ['Count words, characters, sentences and lines.', '.wordcount <text>', 'Example: .wordcount RedDragon is online!'],
   color: ['Convert HEX or RGB color values and show HSL.', '.color <HEX or RGB>', 'Examples: .color #12ABEF or .color rgb(18,171,239)'],
   random: ['Generate a cryptographically random whole number in a range.', '.random <minimum> <maximum>', 'Example: .random 1 100'],
-  quote: ['Send a random original RedDragon motivational quote.', '.quote', 'Quotes are stored locally.']
+  quote: ['Send a random original RedDragon motivational quote.', '.quote', 'Quotes are stored locally.'],
+  textreverse: ['Reverse the order of characters in text.', '.textreverse <text>', 'Example: .textreverse RED XMD'],
+  uppercase: ['Convert text to uppercase.', '.uppercase <text>', 'Example: .uppercase hello red dragon'],
+  lowercase: ['Convert text to lowercase.', '.lowercase <text>', 'Example: .lowercase HELLO RED DRAGON'],
+  titlecase: ['Capitalize the first letter of each word.', '.titlecase <text>', 'Example: .titlecase red dragon bot'],
+  sentencecase: ['Capitalize the beginning of sentences.', '.sentencecase <text>', 'Example: .sentencecase hello. welcome back!'],
+  replace: ['Replace every occurrence of one phrase with another.', '.replace <old> | <new> | <source text>', 'Example: .replace cat | dog | cat is here'],
+  removewords: ['Remove selected words or phrases from text.', '.removewords <word, phrase> | <source text>', 'Example: .removewords bad, ugly | this is bad'],
+  repeat: ['Repeat text between 1 and 20 times.', '.repeat <1-20> <text>', 'Example: .repeat 3 RED XMD'],
+  sortlist: ['Sort items alphabetically. Separate items with | or new lines.', '.sortlist <item 1> | <item 2> | ...', 'Example: .sortlist banana | apple | cherry'],
+  shufflelist: ['Shuffle a list of items randomly.', '.shufflelist <item 1> | <item 2> | ...', 'Example: .shufflelist red | blue | green'],
+  dedupe: ['Remove duplicate items from a list.', '.dedupe <item 1> | <item 2> | ...', 'Example: .dedupe apple | pear | apple'],
+  wrap: ['Wrap text into lines of a chosen width.', '.wrap <10-200 width> <text>', 'Example: .wrap 30 RedDragon makes things cool'],
+  extractlinks: ['Extract HTTP and HTTPS links from text.', '.extractlinks <text>', 'Example: .extractlinks Visit https://example.com'],
+  extractemails: ['Find email addresses in text.', '.extractemails <text>', 'Example: .extractemails Contact team@example.com'],
+  extractnumbers: ['Extract integer and decimal numbers from text.', '.extractnumbers <text>', 'Example: .extractnumbers Order 12 costs 45.50'],
+  discount: ['Calculate savings and final price after a discount.', '.discount <price> <percent>', 'Example: .discount 250 15'],
+  tip: ['Calculate a tip and split the total between people.', '.tip <bill> <tip percent> [people]', 'Example: .tip 300 10 3'],
+  average: ['Calculate the arithmetic mean of a list of numbers.', '.average <number 1> <number 2> ...', 'Example: .average 10 20 30'],
+  roman: ['Convert a number to Roman numerals or a Roman numeral to a number.', '.roman <number or Roman numeral>', 'Example: .roman 2026 or .roman MMXXVI'],
+  days: ['Calculate the number of days between two dates.', '.days <YYYY-MM-DD> <YYYY-MM-DD>', 'Example: .days 2026-01-01 2026-12-31']
 };
 
 module.exports = {
