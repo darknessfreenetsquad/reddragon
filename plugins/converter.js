@@ -6,8 +6,6 @@ const path = require('path');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const ffmpegPath = require('ffmpeg-static');
-const axios = require('axios');
-const FormData = require('form-data');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const { redDragon, cleanFileName } = require('../lib/response-style');
 const { toSticker: convertToSticker } = require('../lib/sticker');
@@ -80,19 +78,6 @@ async function toSticker(media) {
   return convertToSticker(media.buffer, media.mime);
 }
 
-async function uploadToUrl(media) {
-  const form = new FormData();
-  form.append('reqtype', 'fileupload');
-  form.append('fileToUpload', media.buffer, { filename: cleanFileName(media.fileName), contentType: media.mime });
-  const { data } = await axios.post(process.env.MEDIA_UPLOAD_URL || 'https://catbox.moe/user/api.php', form, {
-    timeout: 60000,
-    headers: form.getHeaders(),
-    maxBodyLength: 20 * 1024 * 1024
-  });
-  const url = String(data || '').trim();
-  if (!/^https:\/\//i.test(url)) throw new Error('The media host did not return a public URL.');
-  return url;
-}
 
 module.exports = {
   commands: ['converctor', 'converter', 'to-doc', 'todoc', 'to-music', 'tomusic', 'to-sticker', 'tosticker'],
@@ -136,4 +121,3 @@ module.exports = {
 module.exports.readMedia = readMedia;
 module.exports.toMp3 = toMp3;
 module.exports.toSticker = toSticker;
-module.exports.uploadToUrl = uploadToUrl;
