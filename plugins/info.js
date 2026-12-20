@@ -129,7 +129,7 @@ const HELP = {
   hexdecimal: ["Convert a hexadecimal integer into decimal.",".hexdecimal <hex integer>","Example: .hexdecimal FF returns 255"],
   dateadd: ["Add or subtract days, weeks or months from a date.",".dateadd <YYYY-MM-DD> <amount> <days|weeks|months>","Example: .dateadd 2026-12-20 3 days"],
   loanestimate: ["Estimate fixed monthly loan repayments from amount, annual rate and term.",".loanestimate <amount> <annual rate %> <months>","Example: .loanestimate 10000 12 24. Excludes fees and insurance."],
-  tictactoe: ["Play Tic-Tac-Toe against RedDragon. You are X; the bot is O.",".tictactoe start, .tictactoe <1-9>, or .tictactoe quit","Game state resets when the bot restarts."],,
+  tictactoe: ["Play Tic-Tac-Toe against RedDragon. You are X; the bot is O.",".tictactoe start, .tictactoe <1-9>, or .tictactoe quit","Game state resets when the bot restarts."],
   dnslookup: ["Look up DNS records for a domain.",".dnslookup <domain>","Example: .dnslookup example.com"],
   domaininfo: ["Show DNS address information for a domain.",".domaininfo <domain>","Example: .domaininfo example.com"],
   iplookup: ["Show approximate public IP geolocation and network details.",".iplookup <public IP>","Example: .iplookup 8.8.8.8"],
