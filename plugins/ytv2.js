@@ -19,9 +19,6 @@ module.exports = {
       await socket.sendMessage(from, { text: redDragon('YOUTUBE AUDIO', ['Usage: .ytaudio <YouTube URL>', 'Example: .ytaudio https://youtu.be/VIDEO_ID'], footer) }, { quoted: msg });
       return;
     }
-    await socket.sendMessage(from, { text: redDragon('YOUTUBE AUDIO', ['Usage: .ytaudio <YouTube URL>', 'Example: .ytaudio https://youtu.be/VIDEO_ID'], footer) }, { quoted: msg });
-      return;
-    }
     await socket.sendMessage(from, { react: { text: '🎵', key: msg.key } }).catch(() => {});
     try {
       const info = await dfsApi.get('/api/v1/youtube', { url, action: 'info' });
