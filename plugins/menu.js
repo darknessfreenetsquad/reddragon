@@ -96,7 +96,10 @@ async function sendThemedMenuPicker(socket, jid, ctx, options) {
   const { prefix = '.', title, pickerTitle, sectionTitle, rows, prompt } = options;
   const theme = getActiveImageTheme() || { name: 'Redragon' };
   const imageUrl = getImageUrl('menu', theme.name);
-  const interactiveButtons = [\n    { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🔗 PAIR WHATSAPP', url: 'https://panel.reddragonrsa.com/pair' }) },\n    singleSelectButton(pickerTitle, sectionTitle, rows)\n  ];
+  const interactiveButtons = [
+    { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: '🔗 PAIR WHATSAPP', url: 'https://panel.reddragonrsa.com/pair' }) },
+    singleSelectButton(pickerTitle, sectionTitle, rows)
+  ];
   const caption = themedCaption(prefix, theme.name, title, prompt);
   const footer = '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
   const fallbackText = [caption, '', 'ᴍᴇɴᴜ ᴄᴀᴛᴇɢᴏʀɪᴇs:', ...rows.map((row, i) => `${i + 1}. ${row.title}  →  ${row.rowId}`)].join('\\n');
