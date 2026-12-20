@@ -88,7 +88,7 @@ const HELP = {
   caseflip: ["Switch uppercase letters to lowercase and lowercase letters to uppercase.",".caseflip <text>","Example: .caseflip RedDragon"],
   alternatingcase: ["Convert letters into alternating uppercase and lowercase.",".alternatingcase <text>","Example: .alternatingcase red dragon"],
   emojiinfo: ["Show emojis found in text and their Unicode code points.",".emojiinfo <text>","Example: .emojiinfo Hello 🔥"],
-  paragraphcount: ["Count paragraphs separated by blank lines.",".paragraphcount <text>","Example: .paragraphcount First paragraph | Second paragraph"],
+  paragraphcount: ["Count paragraphs separated by blank lines.",".paragraphcount <text>","Separate paragraphs with a blank line in your message."],
   removeaccents: ["Remove accent marks from letters.",".removeaccents <text>","Example: .removeaccents café déjà vu"],
   duplicatewords: ["Find words repeated in a piece of text.",".duplicatewords <text>","Example: .duplicatewords red dragon red"],
   uniqueletters: ["List each distinct letter used in text.",".uniqueletters <text>","Example: .uniqueletters banana"],
