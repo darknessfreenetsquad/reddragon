@@ -221,7 +221,7 @@ async function sendBasicTextMenu(socket, jid, ctx) {
   lines.push('');
   lines.push(...getFooter(prefix));
   await socket.sendMessage(jid, {
-    text: lines.join('\\n'),
+    text: lines.join('\n'),
     contextInfo: ctx.sender ? { mentionedJid: [ctx.sender] } : undefined
   }, { quoted: ctx.msg });
 }
