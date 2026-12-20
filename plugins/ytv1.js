@@ -8,7 +8,7 @@ function clean(value) {
 }
 
 module.exports = {
-  commands: ['ytv1'],
+  commands: ['ytv1', 'ytdl', 'ytvideo'],
   async run(ctx) {
     const { socket, from, msg, args, footer } = ctx;
     const url = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
