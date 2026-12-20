@@ -31,7 +31,7 @@ const HIDDEN = new Set(['menu', 'musicaudio', 'musicdoc', 'to-url', 'todoc', 'to
 // WhatsApp list messages allow at most 10 rows total, including navigation rows.
 const CATEGORY_PAGE_SIZE = 8;
 const COMMAND_PAGE_SIZE = 7;
-const MENU_BRAND = 'ʀᴇᴅ xᴍᴅ ᴍᴇɴᴜ';
+function greeting() {\n  const hour = Number(new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', hour: '2-digit', hour12: false }).format(new Date()));\n  if (hour < 12) return 'ɢᴏᴏᴅ ᴍᴏʀɴɪɴɢ';\n  if (hour < 17) return 'ɢᴏᴏᴅ ᴀꜰᴛᴇʀɴᴏᴏɴ';\n  return 'ɢᴏᴏᴅ ᴇᴠᴇɴɪɴɢ';\n}
 
 function getAvailable() {
   const names = new Set(loadPlugins().keys());
@@ -75,9 +75,7 @@ function singleSelectButton(title, sectionTitle, rows) {
 
 function themedCaption(prefix, themeName, heading, prompt) {
   return [
-    heading,
-    MENU_BRAND,
-    `🎨 ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${themeName}`,
+    `👋 ${greeting()}`,\n    heading,\n    `🎨 ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${themeName}`,
     '',
     ...getHeader(prefix),
     '',
