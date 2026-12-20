@@ -151,25 +151,6 @@ async function run(ctx) {
 
   if (command === 'antiporn') {
     if (!isGroupAdmin && !isOwner) {
-      return socket.sendMessage(from, { text: redDragon('ANTI-PORN', ['Only group admins or the bot owner can change this setting.'], footer) }, { quoted: msg });
-    }
-    const action = String(args[0] || '').toLowerCase();
-    if (!['on', 'off'].includes(action)) {
-      return socket.sendMessage(from, { text: redDragon('ANTI-PORN', [
-        'Status: ' + (current.antiporn ? 'ON' : 'OFF'),
-        'Usage: .antiporn on|off',
-        'No API key is required for the built-in URL/image scan.'
-      ], footer) }, { quoted: msg });
-    }
-    current.antiporn = action === 'on';
-    save(current);
-    return socket.sendMessage(from, { text: redDragon('ANTI-PORN', [
-      'Image-link scanning ' + action.toUpperCase() + '.',
-      ...(action === 'on' ? ['Only linked images are checked. Uploaded media and stickers are not scanned.'] : [])
-    ], footer) }, { quoted: msg });
-  }
-
-  if (!isGroupAdmin && !isOwner) {
       return socket.sendMessage(from, {
         text: redDragon('ANTI-PORN', ['Only group admins or the bot owner can change this setting.'], footer)
       }, { quoted: msg });
