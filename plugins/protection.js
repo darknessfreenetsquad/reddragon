@@ -129,7 +129,7 @@ function targetFromContext(ctx) {
   const raw = mentioned || quoted || ctx.args?.[0];
   if (!raw) return null;
   if (String(raw).includes('@')) return String(raw);
-  const digits = String(raw).replace(/\\D/g, '');
+  const digits = String(raw).replace(/\D/g, '');
   return digits.length >= 8 ? digits + '@s.whatsapp.net' : null;
 }
 
@@ -369,6 +369,32 @@ async function onMessage(socket, msg) {
 
   // Statuses are not group messages; stop here after storing them.
   if (isStatus) return;
+
+  // Block configured words/phrases in groups and record a warning.
+  if (msg.key.remoteJid?.endsWith('@g.us') && !msg.key.fromMe) {
+    const body = textOf(msg).toLowerCase();
+    const blocked = (current.blockedWords || []).find(word => {
+      const escaped = word.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\  // Statuses are not group messages; stop here after storing them.
+  if (isStatus) return;
+
+  if (current.antiporn');
+      return new RegExp('(^|[^a-z0-9])' + escaped + '($|[^a-z0-9])', 'i').test(body);
+    });
+    if (blocked) {
+      try { await socket.sendMessage(msg.key.remoteJid, { delete: msg.key }); }
+      catch (error) { console.warn('[MODERATION] Blocked-word delete failed:', error.message); }
+      const participant = msg.key.participant;
+      if (participant) {
+        const count = incrementWarning(current, msg.key.remoteJid, participant);
+        save(current);
+        await socket.sendMessage(msg.key.remoteJid, {
+          text: redDragon('BLOCKED WORD', ['A blocked word or phrase was detected and removed.', '@' + participant.split('@')[0] + ' now has ' + count + ' warning(s).'], '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs'),
+          mentions: [participant]
+        });
+      }
+      return;
+    }
+  }
 
   if (current.antiporn && msg.key.remoteJid?.endsWith('@g.us') && !msg.key.fromMe) {
     await scanAdultImageLink(socket, msg).catch(error => console.warn('[ANTI-PORN] Scan failed:', error.message));
