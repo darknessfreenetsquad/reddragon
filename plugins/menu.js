@@ -7,7 +7,7 @@ const { getImageUrl } = require('../lib/image-themes');
 const CATEGORIES = [
   ['🔐 Security & Developer', ['passwordstrength','passphrase','hashcheck','securekey','uuidcheck','privacycheck','redact','countrycode','androidversion','markdownpreview','htmlstrip','jsondiff','jsonschema','regexreplace','mimetype']],
   ['🎮 New Challenges', ['wordscramble','quizbattle','reactiontest','numberbattle','emojiquiz','memorychallenge','riddlebattle']],
-  ['⚡ Electrical Engineering', ['ohmslaw','voltagecalc','currentcalc','resistancecalc','electricpower','resistorcode','resistorvalue','seriesresistance','parallelresistance','kwhcost']],
+  ['⚡ Electrical Engineering', ["capacitorseries","capacitorparallel","capacitivereactance","inductivereactance","impedance","powerfactor","singlephasepower","threephasepower","transformerratio","transformerprimary","transformersecondary","frequencyperiod","angularfrequency","rmsvoltage","rmscurrent","peakvoltage","peakcurrent","energyjoules","wattstojoules","conductance","ohmslaw","voltagecalc","currentcalc","resistancecalc","electricpower","resistorcode","resistorvalue","seriesresistance","parallelresistance","kwhcost"]],
   ['📚 Study & Education', ['gradecalc','marksneeded','gpa','attendance','studyplan','examplanner','timetable','flashcard','flashquiz','quizscore']],
   ['🌐 Website & Network', ['headers','metatags','ogpreview','sitemap','redirectcheck','favicon','emailcheck','mxlookup','ipv4validate','ipv6validate']],
   ['🎨 QR & Colour Studio', ['qrtext','wifiqr','vcardqr','colorhex','hexrgb','rgbhex','colorpalette','gradient','contrast']],
