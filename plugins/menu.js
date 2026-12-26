@@ -5,6 +5,8 @@ const { getHeader, getActiveThemeName } = require('../lib/theme');
 const { getImageUrl } = require('../lib/image-themes');
 
 const CATEGORIES = [
+  ['🔐 Security & Developer', ['passwordstrength','passphrase','hashcheck','securekey','uuidcheck','privacycheck','redact','countrycode','androidversion','markdownpreview','htmlstrip','jsondiff','jsonschema','regexreplace','mimetype']],
+  ['🎮 New Challenges', ['wordscramble','quizbattle','reactiontest','numberbattle','emojiquiz','memorychallenge','riddlebattle']],
   ['⚡ Electrical Engineering', ['ohmslaw','voltagecalc','currentcalc','resistancecalc','electricpower','resistorcode','resistorvalue','seriesresistance','parallelresistance','kwhcost']],
   ['📚 Study & Education', ['gradecalc','marksneeded','gpa','attendance','studyplan','examplanner','timetable','flashcard','flashquiz','quizscore']],
   ['🌐 Website & Network', ['headers','metatags','ogpreview','sitemap','redirectcheck','favicon','emailcheck','mxlookup','ipv4validate','ipv6validate']],
