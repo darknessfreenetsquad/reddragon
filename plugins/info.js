@@ -226,7 +226,7 @@ const HELP = {
   randomname: ["Generate a random first name.",".randomname","Names are selected from a local list."],
   slogan: ["Generate a short slogan for a topic.",".slogan <topic>","Example: .slogan RedDragon"],
   favicon: ["Retrieve a website favicon image.",".favicon <domain>","Example: .favicon example.com. Requires internet access."],
-  qrcode: ["Generate a QR code containing text or a link.",".qrcode <text>","Example: .qrcode https://reddragonrsa.com"],,
+  qrcode: ["Generate a QR code containing text or a link.",".qrcode <text>","Example: .qrcode https://reddragonrsa.com"]
   passwordstrength: ['Estimate password strength using local length and character checks. Your password is not stored.', '.passwordstrength <password>', 'Example: .passwordstrength MyLongPassword!'],
   passphrase: ['Generate a random multi-word passphrase locally.', '.passphrase [3-8]', 'Example: .passphrase 5'],
   hashcheck: ['Compare text with an MD5, SHA-1, SHA-256 or SHA-512 hash.', '.hashcheck <text> | <hash>', 'Example: .hashcheck hello | 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'],
