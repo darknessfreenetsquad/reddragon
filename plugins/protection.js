@@ -373,13 +373,7 @@ async function onMessage(socket, msg) {
   // Block configured words/phrases in groups and record a warning.
   if (msg.key.remoteJid?.endsWith('@g.us') && !msg.key.fromMe) {
     const body = textOf(msg).toLowerCase();
-    const blocked = (current.blockedWords || []).find(word => {
-      const escaped = word.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\  // Statuses are not group messages; stop here after storing them.
-  if (isStatus) return;
-
-  if (current.antiporn');
-      return new RegExp('(^|[^a-z0-9])' + escaped + '($|[^a-z0-9])', 'i').test(body);
-    });
+    const blocked = (current.blockedWords || []).find(word => body.includes(word));
     if (blocked) {
       try { await socket.sendMessage(msg.key.remoteJid, { delete: msg.key }); }
       catch (error) { console.warn('[MODERATION] Blocked-word delete failed:', error.message); }
