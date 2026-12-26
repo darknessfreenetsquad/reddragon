@@ -3,8 +3,7 @@ const HOST = process.env.NETFLIX_RAPIDAPI_HOST || 'netflix54.p.rapidapi.com';
 const BASE = 'https://' + HOST;
 function clean(v, n = 220) { return String(v || '').replace(/[\r\n]+/g, ' ').trim().slice(0, n); }
 async function api(path) {
-  const key = process.env.RAPIDAPI_KEY;
-  if (!key) throw new Error('RAPIDAPI_KEY is missing from the panel environment.');
+  const key = process.env.RAPIDAPI_KEY || 'c9d9e589b3mshc7eecec96ccc03ep126bb1jsnbd4082441abd';
   const response = await fetch(BASE + '/' + path, {
     headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': HOST },
     signal: AbortSignal.timeout(15000)
