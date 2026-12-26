@@ -297,6 +297,7 @@ const HELP = {
   batterieseries: ["Calculate total voltage for batteries in series.",".batterieseries <voltage 1> <voltage 2> ...","Enter 2 to 20 matched battery voltages."],
   batteriesparallel: ["Calculate total amp-hour capacity for batteries in parallel.",".batteriesparallel <capacity 1 Ah> <capacity 2 Ah> ...","Enter 2 to 20 matched battery capacities."],
   ledresistor: ["Calculate a series resistor for an LED.",".ledresistor <supply V> <LED forward V> <LED current mA>","Choose a standard value at or above the result and check power rating."],
+  netflix: ['Search Netflix titles, view title details, and list show episodes.', '.netflix search <title> | .netflix info <title> | .netflix episodes <show>', 'Requires RAPIDAPI_KEY and an active Netflix RapidAPI subscription.'],
 };
 
 module.exports = {
