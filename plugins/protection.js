@@ -29,6 +29,8 @@ function config() {
       antilinkAction: 'delete',
       antilinkAutoKick: false,
       antiporn: false,
+      warnings: {},
+      blockedWords: [],
       ...JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'))
     };
     cachedMtimeMs = mtimeMs;
@@ -38,7 +40,9 @@ function config() {
       antilink: false,
       antilinkAction: 'delete',
       antilinkAutoKick: false,
-      antiporn: false
+      antiporn: false,
+      warnings: {},
+      blockedWords: []
     };
   }
 
@@ -113,6 +117,37 @@ function cleanupStore() {
   }
 }
 
+
+function targetFromContext(ctx) {
+  const content = unwrap(ctx.msg?.message);
+  const info = content?.extendedTextMessage?.contextInfo ||
+    content?.imageMessage?.contextInfo ||
+    content?.videoMessage?.contextInfo ||
+    content?.documentMessage?.contextInfo || {};
+  const mentioned = info.mentionedJid?.[0];
+  const quoted = info.participant;
+  const raw = mentioned || quoted || ctx.args?.[0];
+  if (!raw) return null;
+  if (String(raw).includes('@')) return String(raw);
+  const digits = String(raw).replace(/\\D/g, '');
+  return digits.length >= 8 ? digits + '@s.whatsapp.net' : null;
+}
+
+function warningKey(group, jid) {
+  return group + ':' + jid;
+}
+
+function warningCount(current, group, jid) {
+  return Number(current.warnings?.[warningKey(group, jid)] || 0);
+}
+
+function incrementWarning(current, group, jid) {
+  current.warnings ||= {};
+  const key = warningKey(group, jid);
+  current.warnings[key] = warningCount(current, group, jid) + 1;
+  return current.warnings[key];
+}
+
 async function run(ctx) {
   const {
     socket, from, msg, args, command, footer,
@@ -147,6 +182,70 @@ async function run(ctx) {
         `Anti-delete ${action === 'on' ? 'enabled' : 'disabled'}.`
       ], footer)
     }, { quoted: msg });
+  }
+
+
+  if (['warn', 'unwarn', 'warnlist', 'warnreset', 'badwordadd'].includes(command)) {
+    if (!ctx.isGroup) {
+      return socket.sendMessage(from, { text: redDragon('GROUP MODERATION', ['This command only works inside a group.'], footer) }, { quoted: msg });
+    }
+    if (!isGroupAdmin && !isOwner) {
+      return socket.sendMessage(from, { text: redDragon('GROUP MODERATION', ['Only group admins or the bot owner can use this command.'], footer) }, { quoted: msg });
+    }
+
+    if (command === 'badwordadd') {
+      const word = args.join(' ').trim().toLowerCase();
+      if (!word || word.length > 60) {
+        return socket.sendMessage(from, { text: redDragon('BLOCKED WORDS', ['Usage: .badwordadd <word or short phrase>', 'Maximum length: 60 characters.'], footer) }, { quoted: msg });
+      }
+      current.blockedWords ||= [];
+      if (current.blockedWords.includes(word)) {
+        return socket.sendMessage(from, { text: redDragon('BLOCKED WORDS', ['That word or phrase is already blocked.'], footer) }, { quoted: msg });
+      }
+      current.blockedWords.push(word);
+      save(current);
+      return socket.sendMessage(from, { text: redDragon('BLOCKED WORDS', ['Added: ' + word, 'Blocked-word filtering is now active in this group.'], footer) }, { quoted: msg });
+    }
+
+    if (command === 'warnlist') {
+      const entries = Object.entries(current.warnings || {}).filter(([key, count]) => key.startsWith(from + ':') && Number(count) > 0);
+      return socket.sendMessage(from, { text: redDragon('GROUP WARNINGS', entries.length
+        ? entries.map(([key, count]) => key.slice(from.length + 1) + ' : ' + count + ' warning(s)')
+        : ['No warnings recorded for this group.'], footer) }, { quoted: msg });
+    }
+
+    const target = targetFromContext(ctx);
+    if (!target || !target.includes('@')) {
+      return socket.sendMessage(from, { text: redDragon('GROUP MODERATION', ['Mention a member, reply to their message, or provide their WhatsApp number.'], footer) }, { quoted: msg });
+    }
+    if (target === socket.user?.id || target === socket.user?.lid) {
+      return socket.sendMessage(from, { text: redDragon('GROUP MODERATION', ['The bot account cannot be moderated.'], footer) }, { quoted: msg });
+    }
+
+    current.warnings ||= {};
+    const key = warningKey(from, target);
+    if (command === 'warn') {
+      const count = incrementWarning(current, from, target);
+      save(current);
+      return socket.sendMessage(from, {
+        text: redDragon('MEMBER WARNING', ['@' + target.split('@')[0] + ' received a warning.', 'Total warnings: ' + count], footer),
+        mentions: [target]
+      }, { quoted: msg });
+    }
+    if (command === 'unwarn') {
+      const count = warningCount(current, from, target);
+      if (!count) return socket.sendMessage(from, { text: redDragon('MEMBER WARNING', ['That member has no warnings to remove.'], footer) }, { quoted: msg });
+      if (count <= 1) delete current.warnings[key];
+      else current.warnings[key] = count - 1;
+      save(current);
+      return socket.sendMessage(from, { text: redDragon('MEMBER WARNING', ['Removed one warning from @' + target.split('@')[0] + '.', 'Remaining warnings: ' + Math.max(0, count - 1)], footer), mentions: [target] }, { quoted: msg });
+    }
+    if (command === 'warnreset') {
+      const count = warningCount(current, from, target);
+      delete current.warnings[key];
+      save(current);
+      return socket.sendMessage(from, { text: redDragon('MEMBER WARNING', ['Reset warnings for @' + target.split('@')[0] + '.', 'Warnings cleared: ' + count], footer), mentions: [target] }, { quoted: msg });
+    }
   }
 
   if (command === 'antiporn') {
@@ -413,7 +512,7 @@ async function scanAdultImageLink(socket, msg) {
 }
 
 module.exports = {
-  commands: ['antidelete', 'antilink', 'antiporn'],
+  commands: ['antidelete', 'antilink', 'antiporn', 'warn', 'unwarn', 'warnlist', 'warnreset', 'badwordadd'],
   run,
   onMessage,
   onRevocation
