@@ -21,7 +21,7 @@ const CATEGORIES = [
   ['🔧 Utilities', ['weather','country','jid','vv','converctor','converter','tourl','to-doc','to-music','to-sticker','tovideo','tgstickers','update']],
   ['😄 Fun & Games', ['truth','dare','rps','afk','start','next','leave','dice','flip','choose']],
   ['🕌 Religion', ['bible']],
-  ['👥 Group', ['add','kick','kickall','promote','demote','groupstatus','mute','open','adddescription','addstgroup','addstchannel']],
+  ['👥 Group', ['add','kick','kickall','promote','demote','groupstatus','mute','open','adddescription','addstgroup','addstchannel','warn','unwarn','warnlist','warnreset','badwordadd']],
   ['📊 Bot Info', ['alive','ping','mode','imagetheme','setimage','statusview']],
   ['👑 Owner', ['owner','sudo']],
   ['🔧 Other', ['age','agecalculator','calcage','verse','scripture','kjv','channelid','chatid','uptime','countryinfo','groupinfo','group-info','img','linkgc','grouplink','gclink','help','poll','antidelete','antilink','resizeimg','song','style','font','textstyle','styler','tagall','everyone','tagme','tag','texttospeech','viewonce','vo','once','rvo','forecast']]
