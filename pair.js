@@ -373,18 +373,51 @@ function isSocketTransportClosed(socket) {
 
 function monitorSocketHealth(number, socket) {
   clearSocketHealthMonitor(number);
-  const timer = setInterval(() => {
+  let probeInFlight = false;
+  let consecutiveProbeFailures = 0;
+  const timer = setInterval(async () => {
     if (activeSockets.get(number) !== socket) {
       clearSocketHealthMonitor(number);
       return;
     }
-    if (!isSocketTransportClosed(socket)) return;
-    console.warn(`[WhatsApp] Session +${number} transport is no longer open; forcing reconnect.`);
-    activeSockets.delete(number);
-    clearSocketHealthMonitor(number);
-    try { socket.end?.(new Error('WhatsApp transport is no longer open')); } catch (_) {}
-    scheduleReconnect(number, 'transport is no longer open', null);
-  }, 60000);
+
+    if (isSocketTransportClosed(socket)) {
+      console.warn(`[WhatsApp] Session +${number} transport is closed; forcing reconnect.`);
+      activeSockets.delete(number);
+      clearSocketHealthMonitor(number);
+      try { socket.end?.(new Error('WhatsApp transport is no longer open')); } catch (_) {}
+      scheduleReconnect(number, 'transport is no longer open', null);
+      return;
+    }
+
+    // A WebSocket can look open while WhatsApp has silently stopped responding.
+    // Probe the live Baileys socket so the watchdog catches stale connections,
+    // not only a fully closed TCP/WebSocket transport.
+    if (probeInFlight) return;
+    probeInFlight = true;
+    let timeout;
+    try {
+      await Promise.race([
+        socket.sendPresenceUpdate('available'),
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error('WhatsApp health probe timed out')), 25000);
+        })
+      ]);
+      consecutiveProbeFailures = 0;
+    } catch (error) {
+      consecutiveProbeFailures += 1;
+      console.warn(`[WhatsApp] Health probe failed for +${number} (${consecutiveProbeFailures}/2): ${error.message}`);
+      if (consecutiveProbeFailures >= 2 && activeSockets.get(number) === socket) {
+        activeSockets.delete(number);
+        clearSocketHealthMonitor(number);
+        try { socket.end?.(new Error('WhatsApp health probe failed twice')); } catch (_) {}
+        scheduleReconnect(number, 'WhatsApp health probe failed twice', null);
+      }
+    } finally {
+      clearTimeout(timeout);
+      probeInFlight = false;
+    }
+  }, 180000);
   timer.unref?.();
   socketHealthTimers.set(number, timer);
 }
