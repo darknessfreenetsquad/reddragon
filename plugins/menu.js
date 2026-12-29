@@ -7,7 +7,7 @@ const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 const CATEGORIES = [
   { name: 'AI', commands: ['ai', 'ask', 'chatgpt', 'gemini', 'gpt', 'imagine'] },
   { name: 'AUDIO-EDIT', commands: ['bass', 'deep', 'nightcore', 'reverse', 'slow', 'smooth', 'vaporwave'] },
-  { name: 'CHANNEL', commands: ['channelid', 'newsletter', 'followchannel', 'unfollowchannel'] },
+  { name: 'CHANNEL', commands: ['channelid', 'newsletter', 'followchannel', 'unfollowchannel', 'react'] },
   { name: 'CODING', commands: ['github', 'npm', 'paste', 'repo', 'termux'] },
   { name: 'COMMUNITY', commands: ['groupinfo', 'tagall', 'tagme', 'poll', 'welcome'] },
   { name: 'CONVERTER', commands: ['sticker', 'toimage', 'toaudio', 'tovideo', 'tourl', 'to-doc', 'to-music', 'to-sticker', 'converter', 'converctor'] },
