@@ -27,6 +27,7 @@ const defaultConfig = require('./config');
 const { getImageUrl } = require('./lib/image-themes');
 const { toSticker: convertToSticker } = require('./lib/sticker');
 const { isGroupWelcomeEnabled, buildWelcomeCaption } = require('./lib/welcome');
+const { runMappedCommand: runMappedPakidevCommand } = require('./lib/pakidev-tools');
 
 const {
   default: makeWASocket,
@@ -635,6 +636,7 @@ function setupCommandHandlers(socket, sessionNumber) {
           console.error('group metadata lookup failed:', error.message);
         }
       }
+      if (await runMappedPakidevCommand({ socket, from, msg, command, args, sender, senderNumber, footer: FOOTER })) continue;
       const plugin = commandPlugins.get(command) ||
         (command === 'menu' || command === 'help' ? require('./plugins/menu') : null);
       if (plugin) {

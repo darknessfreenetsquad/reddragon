@@ -41,6 +41,7 @@ const COMMAND_GROUPS = [
     { name: 'Music & Audio', icon: '🎵', commands: ['play', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'songsearch', 'findsong', 'trending', 'audiomacktrending', 'ceenaija'] },
     { name: 'Anime', icon: '🎬', commands: ['anime', 'waifu', 'crunchyroll'] },
     { name: 'AI', icon: '🧠', commands: ['ai', 'ask', 'aiimage', 'aivideo'] },
+    { name: 'Pakidev API Tools', icon: '🔌', commands: ['paki', 'pakidev', 'pakihelp'] },
     { name: 'Tools', icon: '🔧', commands: ['img', 'fullpp', 'fullppgroup', 'groupfullpp', 'weather', 'google', 'translate', 'calc', 'short', 'jid', 'sticker', 'pair', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'tgstickers', 'update'] },
     { name: 'Fun & Games', icon: '😄', commands: ['truth', 'dare', 'rps'] },
     { name: 'Group', icon: '👥', commands: ['add', 'kick', 'kickall', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },

@@ -1,0 +1,1314 @@
+{
+  "base_url": "https://api.pakidev.com/v1",
+  "routes": [
+    {
+      "path": "/aio",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Auto-detect a supported platform and return a unified download result.",
+      "params": [
+        "url (input link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Supported links only; private/locked sources are not bypassed. Generic sample text is not proof all routes require `url`."
+    },
+    {
+      "path": "/youtube",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download YouTube videos as MP4.",
+      "params": [
+        "url (video link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Video link input; no quality/format parameters documented on this card."
+    },
+    {
+      "path": "/ytapi",
+      "category": "Downloaders — social, video, files",
+      "purpose": "YouTube download information.",
+      "params": [
+        "url",
+        "format",
+        "quality"
+      ],
+      "response_documented": false,
+      "caution": "Directory explicitly lists the three query names; requiredness and allowed format/quality values are not given."
+    },
+    {
+      "path": "/facebook",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download Facebook videos and reels.",
+      "params": [
+        "url (post/video link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Public/accessible link expected; further options not documented."
+    },
+    {
+      "path": "/instagram",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download Instagram posts, reels and tagged /p/ videos.",
+      "params": [
+        "url (post link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Documentation says posts/reels and /p/ tagged videos; no further inputs listed."
+    },
+    {
+      "path": "/tiktok",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download TikTok videos from a link.",
+      "params": [
+        "url (video link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No quality/options listed."
+    },
+    {
+      "path": "/twitter",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download X/Twitter videos.",
+      "params": [
+        "url (post link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "The provider calls the service X/Twitter; no quality/options listed."
+    },
+    {
+      "path": "/threads",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download Threads posts.",
+      "params": [
+        "url (post link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No further parameters documented."
+    },
+    {
+      "path": "/pinterest",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download Pinterest pins and video pins.",
+      "params": [
+        "url (pin link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No further parameters documented."
+    },
+    {
+      "path": "/snapchat",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Resolve Snapchat and Snapchat+ links for downloads.",
+      "params": [
+        "url (link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Provider says auto-resolution; no specific content types/fields documented."
+    },
+    {
+      "path": "/bilibili",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download Bilibili videos.",
+      "params": [
+        "url (video link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Directory warns datacenter requests may be bot-blocked."
+    },
+    {
+      "path": "/capcut",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Resolve and download CapCut links.",
+      "params": [
+        "url (link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No additional options documented."
+    },
+    {
+      "path": "/gdrive",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Resolve Google Drive direct download links.",
+      "params": [
+        "url (Drive link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No authorization or folder behavior documented; do not assume access to private files."
+    },
+    {
+      "path": "/mediafire",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Scrape a MediaFire direct-download link.",
+      "params": [
+        "url (MediaFire link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No additional parameters documented."
+    },
+    {
+      "path": "/rednote",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download RedNote/Xiaohongshu posts.",
+      "params": [
+        "url (fresh share link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Docs say a fresh share link with `xsec_token` is needed; login wall may block it."
+    },
+    {
+      "path": "/xhs",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Alias downloader for Xiaohongshu posts.",
+      "params": [
+        "url (fresh share link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Provider explicitly says fresh share link with `xsec_token` is needed."
+    },
+    {
+      "path": "/tgdl",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download media from a public Telegram post and return post text/views.",
+      "params": [
+        "url (public t.me/channel/post link; requiredness documented by example)"
+      ],
+      "response_documented": true,
+      "caution": "Public channels/posts only; docs mention video/photo/audio download links."
+    },
+    {
+      "path": "/telegram",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Scrape Telegram channel information and recent posts.",
+      "params": [
+        "Channel/user identifier or link (parameter name not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Directory does not name the query parameter or response fields."
+    },
+    {
+      "path": "/internetarchive",
+      "category": "Downloaders — social, video, files",
+      "purpose": "Download Internet Archive books.",
+      "params": [
+        "url (item link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No additional input or access conditions listed."
+    },
+    {
+      "path": "/apple",
+      "category": "Music, audio and voice",
+      "purpose": "Apple Music track download alias.",
+      "params": [
+        "url (track link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Alias of /applemusic; no track fields/options listed."
+    },
+    {
+      "path": "/applemusic",
+      "category": "Music, audio and voice",
+      "purpose": "Download Apple Music tracks.",
+      "params": [
+        "url (track link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Directory notes download; no further options listed."
+    },
+    {
+      "path": "/audiomack",
+      "category": "Music, audio and voice",
+      "purpose": "Download Audiomack tracks.",
+      "params": [
+        "url (track link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No further options listed."
+    },
+    {
+      "path": "/spotify",
+      "category": "Music, audio and voice",
+      "purpose": "Download Spotify tracks.",
+      "params": [
+        "url (track link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No further options listed."
+    },
+    {
+      "path": "/lyrics",
+      "category": "Music, audio and voice",
+      "purpose": "Search song lyrics via LRCLIB.",
+      "params": [
+        "Search title/artist (query key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Directory does not document exact query-key names."
+    },
+    {
+      "path": "/lyrics2",
+      "category": "Music, audio and voice",
+      "purpose": "Find synced lyrics with timestamps via LRCLIB.",
+      "params": [
+        "Search title/artist (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Synced timestamp behavior is described; exact query keys are not."
+    },
+    {
+      "path": "/voices",
+      "category": "Music, audio and voice",
+      "purpose": "List 12labs voices available for TTS and cloning.",
+      "params": [],
+      "response_documented": false,
+      "caution": "No inputs documented."
+    },
+    {
+      "path": "/anydrama",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Download AnyDrama short-drama episodes.",
+      "params": [
+        "url (episode/share link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No additional parameters documented."
+    },
+    {
+      "path": "/dramabox",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Download DramaBox short-drama episodes.",
+      "params": [
+        "url (episode/share link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No additional parameters documented."
+    },
+    {
+      "path": "/dramaboxshare",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Download DramaBox share links.",
+      "params": [
+        "url (share link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No additional parameters documented."
+    },
+    {
+      "path": "/dramafren",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Download DramaFren episodes from dramafren.org book links.",
+      "params": [
+        "url (book/episode link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Provider names the source link domain; no additional inputs listed."
+    },
+    {
+      "path": "/flextv",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Download FlexTV short-drama episodes.",
+      "params": [
+        "url (episode/share link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No additional parameters documented."
+    },
+    {
+      "path": "/flickreels",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Download FlickReels episodes.",
+      "params": [
+        "url (playlist/episode link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Example is `flickreels.net/playlist/.../episode-1`; datacenter may be bot-blocked."
+    },
+    {
+      "path": "/goodshort",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Download GoodShort short-drama episodes.",
+      "params": [
+        "url (episode/share link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No additional parameters documented."
+    },
+    {
+      "path": "/moboreels",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Download MoboReels episodes.",
+      "params": [
+        "url (drama/episode link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Card says many episodes are locked/paid; do not treat the service as authorization to bypass those restrictions."
+    },
+    {
+      "path": "/reelshort",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Download ReelShort episodes, described as free episode links.",
+      "params": [
+        "url (episode/share link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Provider describes free episode links; no other inputs listed."
+    },
+    {
+      "path": "/shortmax",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Download ShortMax short-drama episodes.",
+      "params": [
+        "url (episode/share link; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "No additional parameters documented."
+    },
+    {
+      "path": "/cinesubz",
+      "category": "Short-drama and video catalogs",
+      "purpose": "CineSubz home feed of latest movies/TV with posters, years and page URLs.",
+      "params": [],
+      "response_documented": true,
+      "caution": "Feed route; no query options named."
+    },
+    {
+      "path": "/cinesubz/search",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Search CineSubz movies and series by title; results described with poster/year/type/page URL.",
+      "params": [
+        "Title/search term (parameter name not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Query key is not given in card."
+    },
+    {
+      "path": "/cinesubz/download",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Return CineSubz direct download token links and download page for movie/TV page.",
+      "params": [
+        "url (movie/TV page)",
+        "max_episodes (optional; default 2; card example 90 for all)"
+      ],
+      "response_documented": true,
+      "caution": "Large series episode counts can produce many links; bound `max_episodes` and confirm before sending bulk media."
+    },
+    {
+      "path": "/moviebox",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Search MovieBox films/series; card names id, type, year, rating, cover, description and detailPath.",
+      "params": [
+        "Title/search term (parameter name not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Directory documents named result fields but not the query key."
+    },
+    {
+      "path": "/moviebox/cartoons",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Browse MovieBox cartoon/animation series (genre Animation, subjectType 2).",
+      "params": [
+        "genre=Animation (documented filter)",
+        "subjectType=2 (documented filter)"
+      ],
+      "response_documented": false,
+      "caution": "Documented filters; no other query names listed."
+    },
+    {
+      "path": "/moviebox/detail",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Get full MovieBox metadata including stars, seasons/episode numbers, dubs, subtitles, cover and description.",
+      "params": [
+        "Content identifier (query key not stated)"
+      ],
+      "response_documented": true,
+      "caution": "Identifier parameter key not documented."
+    },
+    {
+      "path": "/moviebox/download",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Return MovieBox download links, filename and human-readable size; best resolution by default.",
+      "params": [
+        "resolution (optional; example 1080)",
+        "season (optional)",
+        "episode (optional)",
+        "language (optional)"
+      ],
+      "response_documented": true,
+      "caution": "Selection identifier/input not explicitly named; parameters above are additional options."
+    },
+    {
+      "path": "/moviebox/dubs",
+      "category": "Short-drama and video catalogs",
+      "purpose": "List audio dubs and subtitle tracks for a subject; dubs may be separate subjects with their own subjectId.",
+      "params": [
+        "Subject ID (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Directory does not provide the subject-ID key."
+    },
+    {
+      "path": "/moviebox/episodes",
+      "category": "Short-drama and video catalogs",
+      "purpose": "List season episodes and available resolutions.",
+      "params": [
+        "Season ID (query key not specified)",
+        "season (optional; defaults to 1)"
+      ],
+      "response_documented": true,
+      "caution": "Season defaults to 1; an identifier is needed but exact key is not stated."
+    },
+    {
+      "path": "/moviebox/filter",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Filter MovieBox catalog by genre/country/year/type/sort with pagination.",
+      "params": [
+        "genre",
+        "country",
+        "year",
+        "subjectType (1=movie, 2=series)",
+        "sort (latest|popular|hot|rating)",
+        "page",
+        "perPage"
+      ],
+      "response_documented": false,
+      "caution": "Allowed country/genre values and pagination limits not listed."
+    },
+    {
+      "path": "/moviebox/home",
+      "category": "Short-drama and video catalogs",
+      "purpose": "MovieBox home feed with platforms and content sections.",
+      "params": [],
+      "response_documented": true,
+      "caution": "No query parameters listed."
+    },
+    {
+      "path": "/moviebox/seasons",
+      "category": "Short-drama and video catalogs",
+      "purpose": "List seasons with episode_numbers from the resolutions array.",
+      "params": [
+        "Content identifier/subject (query key not stated)"
+      ],
+      "response_documented": true,
+      "caution": "Input ID key not documented."
+    },
+    {
+      "path": "/moviebox/similar",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Return related-title recommendations.",
+      "params": [
+        "Content identifier (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "Uses provider-described subject/recommend endpoint; input key not named."
+    },
+    {
+      "path": "/moviebox/subtitles",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Subtitle language metadata and caption URLs when the caption endpoint responds.",
+      "params": [
+        "Content identifier (query key not stated)"
+      ],
+      "response_documented": true,
+      "caution": "Docs qualify caption URL availability as conditional."
+    },
+    {
+      "path": "/moviebox/suggest",
+      "category": "Short-drama and video catalogs",
+      "purpose": "MovieBox search suggestions and trending items for autocomplete.",
+      "params": [
+        "Search prefix (query key not stated)"
+      ],
+      "response_documented": true,
+      "caution": "Search parameter name not stated."
+    },
+    {
+      "path": "/moviebox/trending",
+      "category": "Short-drama and video catalogs",
+      "purpose": "Trending/latest titles via latest sorting.",
+      "params": [
+        "sort=latest (documented behavior; requiredness not stated)"
+      ],
+      "response_documented": false,
+      "caution": "Card says latest filter; no other query parameters specified."
+    },
+    {
+      "path": "/anime",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Anime search, detail or trending; card names title/rating/episodes/poster/synopsis fields.",
+      "params": [
+        "q",
+        "id",
+        "limit"
+      ],
+      "response_documented": true,
+      "caution": "`q`, `id`, `limit` purposes/precedence not further specified."
+    },
+    {
+      "path": "/manga",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Manga search/detail/trending; title/rating/chapters/volumes/poster described.",
+      "params": [
+        "q",
+        "id",
+        "limit"
+      ],
+      "response_documented": true,
+      "caution": "`q`, `id`, `limit` purposes/precedence not further specified."
+    },
+    {
+      "path": "/books",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Search books using Open Library.",
+      "params": [
+        "Search term (key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Directory does not state query-key name or response fields."
+    },
+    {
+      "path": "/shoob",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Latest Shoob anime cards with tiers, series, makers and images.",
+      "params": [],
+      "response_documented": true,
+      "caution": "Card-game public data; no inputs named."
+    },
+    {
+      "path": "/shoob/card",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Shoob card detail by ID with tier, series, makers, claim count and owners.",
+      "params": [
+        "id (card ID from search)"
+      ],
+      "response_documented": true,
+      "caution": "Card states ID source; query key appears in path description as id."
+    },
+    {
+      "path": "/shoob/inventory",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Public Discord-user card inventory with card/version/tier/sale/trade fields and search/page.",
+      "params": [
+        "Discord user ID (query key not specified)",
+        "search",
+        "page"
+      ],
+      "response_documented": true,
+      "caution": "Directory says public inventory; user-ID key and page limits not given."
+    },
+    {
+      "path": "/shoob/search",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Search Shoob cards by character/series; tier 1–6, image, claim count and makers.",
+      "params": [
+        "Search term (query key not specified)",
+        "tier (1–6)",
+        "page"
+      ],
+      "response_documented": true,
+      "caution": "Search key not specified."
+    },
+    {
+      "path": "/shoob/series",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "List anime series for Shoob card filtering, optional query filter.",
+      "params": [
+        "query filter (parameter name not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Filter name not given."
+    },
+    {
+      "path": "/shoob/user",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Public Shoob user profile by Discord ID: username, bio, avatar, profile link.",
+      "params": [
+        "Discord user ID (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Only public profile data described; key name not given."
+    },
+    {
+      "path": "/github",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Look up a GitHub user or owner/repository.",
+      "params": [
+        "Username or owner/repo (query key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "User/repo lookup is described; query-key exact spelling not stated."
+    },
+    {
+      "path": "/github2",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Find trending GitHub repositories by day/week/month and language.",
+      "params": [
+        "Time period (key not specified; daily/weekly/monthly)",
+        "language filter (key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Exact parameter names and allowed language values are not shown."
+    },
+    {
+      "path": "/githubinfo",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "GitHub profile details including followers, repositories, gists, top repositories and creation date.",
+      "params": [
+        "Username (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Username key not stated."
+    },
+    {
+      "path": "/ttinfo",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "TikTok public profile details: followers/following/likes/videos/verified/bio link/created.",
+      "params": [
+        "Username (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Username key not stated."
+    },
+    {
+      "path": "/ytinfo",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "YouTube channel subscriber/video/view/country/joined/link details.",
+      "params": [
+        "Channel/username (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Channel identifier key not stated."
+    },
+    {
+      "path": "/xinfo",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "X profile followers/following/posts/joined/bio.",
+      "params": [
+        "Username (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Username key not stated."
+    },
+    {
+      "path": "/snapinfo",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Snapchat public profile followers/verified/avatar/bio.",
+      "params": [
+        "Username (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Username key not stated."
+    },
+    {
+      "path": "/pininfo",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Pinterest profile followers/pins/verified/website.",
+      "params": [
+        "Username (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Username key not stated."
+    },
+    {
+      "path": "/twitchinfo",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Twitch public profile followers/live status/stream/creation date.",
+      "params": [
+        "Username (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Username key not stated."
+    },
+    {
+      "path": "/tginfo",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Telegram user/group/channel info: name, type, member/subscriber counts and image.",
+      "params": [
+        "Username/link (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Query key not stated."
+    },
+    {
+      "path": "/wachannel",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "WhatsApp channel name/followers/description/image from invite link.",
+      "params": [
+        "Invite link (query key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Invite-link parameter key not stated."
+    },
+    {
+      "path": "/gameid",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Check game username by game ID for MLBB, Free Fire, Genshin or Valorant.",
+      "params": [
+        "game=mlbb (id + zone)",
+        "game=ff (ID)",
+        "game=genshin (ID)",
+        "game=valorant (name#tag)"
+      ],
+      "response_documented": false,
+      "caution": "Input format varies by game; MLBB requires ID and zone."
+    },
+    {
+      "path": "/tv",
+      "category": "Anime, books and public-profile lookup",
+      "purpose": "Search TV shows using TVMaze.",
+      "params": [
+        "Show title (query key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Directory does not name search parameter or response fields."
+    },
+    {
+      "path": "/ai",
+      "category": "AI, image and creative generation",
+      "purpose": "Ask an AI question using Pollinations.",
+      "params": [
+        "Prompt/question (query key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Directory’s generic `url` sample text is not a prompt parameter specification; exact key and length limits absent."
+    },
+    {
+      "path": "/aiimage",
+      "category": "AI, image and creative generation",
+      "purpose": "Generate text-to-image in 30 styles.",
+      "params": [
+        "style",
+        "width",
+        "height",
+        "Prompt (query key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Style examples include ghibli/pixar/cyberpunk/anime/realistic/cartoon/3d/pixel/watercolor/neon/fantasy; exact prompt key and size limits absent."
+    },
+    {
+      "path": "/aivideo",
+      "category": "AI, image and creative generation",
+      "purpose": "Generate 720p video from text; 4–12 seconds, optional first-frame image, 16:9/9:16/1:1.",
+      "params": [
+        "Prompt (query key not specified)",
+        "aspect_ratio (16:9|9:16|1:1)",
+        "image (optional first frame)"
+      ],
+      "response_documented": true,
+      "caution": "Returns job_id/poll_url then video_url when ready; card says GET despite create operation; 4–12 sec."
+    },
+    {
+      "path": "/aivideo/status",
+      "category": "AI, image and creative generation",
+      "purpose": "Poll AI-video job; completed status includes MP4 video_url.",
+      "params": [
+        "id (job ID from /aivideo)"
+      ],
+      "response_documented": true,
+      "caution": "Poll route; requires ID returned by generator."
+    },
+    {
+      "path": "/animal",
+      "category": "AI, image and creative generation",
+      "purpose": "Return a random cat/dog image.",
+      "params": [],
+      "response_documented": false,
+      "caution": "No inputs documented despite generic link example."
+    },
+    {
+      "path": "/nanoimage",
+      "category": "AI, image and creative generation",
+      "purpose": "AI image generation/editing.",
+      "params": [
+        "prompt",
+        "imageUrl (optional source image)"
+      ],
+      "response_documented": false,
+      "caution": "Image edit is URL-based per docs; no file-upload field listed."
+    },
+    {
+      "path": "/maker",
+      "category": "AI, image and creative generation",
+      "purpose": "Create quote/brat/logo/banner images.",
+      "params": [
+        "type (quote|brat|logo|banner)",
+        "text",
+        "author",
+        "bg (#hex)",
+        "color (#hex)"
+      ],
+      "response_documented": false,
+      "caution": "`type` selects maker; documented fields are query names; escaping/length limits absent."
+    },
+    {
+      "path": "/meme",
+      "category": "AI, image and creative generation",
+      "purpose": "Return a random SFW meme.",
+      "params": [],
+      "response_documented": false,
+      "caution": "SFW is explicitly stated; no inputs listed."
+    },
+    {
+      "path": "/random",
+      "category": "AI, image and creative generation",
+      "purpose": "Random image/video by category.",
+      "params": [
+        "category (neko|waifu|husbando|cat|dog|fox|nature|city)",
+        "type=video (optional)",
+        "count"
+      ],
+      "response_documented": false,
+      "caution": "Directory does not state default category/type/count ceiling."
+    },
+    {
+      "path": "/wallpaper",
+      "category": "AI, image and creative generation",
+      "purpose": "Search SFW wallpapers via Wallhaven.",
+      "params": [
+        "Search term/filter (key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "SFW scope stated; exact search/filter query keys not listed."
+    },
+    {
+      "path": "/screenshot",
+      "category": "Image/document processing and creation",
+      "purpose": "Capture a public website as PNG.",
+      "params": [
+        "url (public website; requiredness not explicitly stated)"
+      ],
+      "response_documented": false,
+      "caution": "Public site only per description; output PNG."
+    },
+    {
+      "path": "/screenrecord",
+      "category": "Image/document processing and creation",
+      "purpose": "Record a website as animated GIF, up to 5 seconds; optional scroll=1.",
+      "params": [
+        "url (public website; requiredness not explicitly stated)",
+        "seconds (up to 5; exact lower/default not stated)",
+        "scroll=1 (optional)"
+      ],
+      "response_documented": false,
+      "caution": "Creates GIF; URL safety restrictions not fully described."
+    },
+    {
+      "path": "/pdfgen",
+      "category": "Image/document processing and creation",
+      "purpose": "Generate a PDF from title and text.",
+      "params": [
+        "title",
+        "text"
+      ],
+      "response_documented": false,
+      "caution": "Creates PDF; no length/format/file-size limits listed."
+    },
+    {
+      "path": "/age",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Calculate exact age in years/months/days and next birthday.",
+      "params": [
+        "Birth date (query key/format not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Directory does not document date parameter name or accepted format."
+    },
+    {
+      "path": "/color",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Hex color shades/tints/complementary colors or image palette.",
+      "params": [
+        "Hex color or image (parameter names/input method not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Image input mechanism and exact query names not given."
+    },
+    {
+      "path": "/country",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Return country capital, currency, flag and population.",
+      "params": [
+        "Country name/code (query key not stated)"
+      ],
+      "response_documented": true,
+      "caution": "Input key and country-code conventions are not specified."
+    },
+    {
+      "path": "/currency",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Convert currency using live ExchangeRate-API rates.",
+      "params": [
+        "Amount/from/to (query names not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Provider states live conversion but gives no exact parameter names/defaults."
+    },
+    {
+      "path": "/dictionary",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Word meaning and pronunciation via DictionaryAPI.",
+      "params": [
+        "Word (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "No exact query key/response fields listed."
+    },
+    {
+      "path": "/emoji",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Search emojis by name; returns codes and groups.",
+      "params": [
+        "Search term (key not specified)"
+      ],
+      "response_documented": true,
+      "caution": "Search parameter key not stated."
+    },
+    {
+      "path": "/fancytext",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Convert text to Unicode fancy styles.",
+      "params": [
+        "Text (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "No exact text parameter or style list given."
+    },
+    {
+      "path": "/joke",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Return a random safe joke via JokeAPI.",
+      "params": [],
+      "response_documented": false,
+      "caution": "No inputs documented."
+    },
+    {
+      "path": "/qr",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Generate a QR-code PNG from text or link.",
+      "params": [
+        "Text/link (query key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Output PNG; exact input parameter and size/error limits absent."
+    },
+    {
+      "path": "/quran",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Return Quran ayah in Arabic with translation.",
+      "params": [
+        "Ayah/reference (query key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Source named as AlQuran Cloud; reference format/query key not listed."
+    },
+    {
+      "path": "/recipe",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Search recipes and ingredients via TheMealDB.",
+      "params": [
+        "Ingredient/title (query key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "No exact search parameters listed."
+    },
+    {
+      "path": "/roman",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Convert numbers to Roman numerals/words and back.",
+      "params": [
+        "Input value (query key not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Input key and limits not stated."
+    },
+    {
+      "path": "/timezone",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Convert time between timezones.",
+      "params": [
+        "Time/from/to (query names not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Exact timezone identifiers and parameter names not listed."
+    },
+    {
+      "path": "/translate",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Translate text; default English to Urdu; optional language selectors.",
+      "params": [
+        "text",
+        "to (example `es`)",
+        "from (example `en`; optional)"
+      ],
+      "response_documented": true,
+      "caution": "Provider gives example `to=es&from=en`; default English→Urdu stated."
+    },
+    {
+      "path": "/tr2",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Translate with automatic language detection.",
+      "params": [
+        "Text (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "Auto-detection stated; exact input/output keys not given."
+    },
+    {
+      "path": "/weather",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "City weather and five-day forecast via Open-Meteo.",
+      "params": [
+        "City/location (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "City input described, query key and units not specified."
+    },
+    {
+      "path": "/wikipedia",
+      "category": "General information, language, utility and generation tools",
+      "purpose": "Search/summarize Wikipedia pages.",
+      "params": [
+        "Search term (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "Query key and summary length not documented."
+    },
+    {
+      "path": "/shorten",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Create short URL and report click statistics.",
+      "params": [
+        "url (long URL; requiredness not explicitly stated)"
+      ],
+      "response_documented": true,
+      "caution": "Creates a persistent short link; docs mention api.pakidev.com/s/CODE."
+    },
+    {
+      "path": "/ssl",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Check certificate expiry, issuer and days remaining for a domain.",
+      "params": [
+        "Domain (query key not stated)"
+      ],
+      "response_documented": true,
+      "caution": "Domain parameter key not documented."
+    },
+    {
+      "path": "/subdomains",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Find subdomains in Certificate Transparency logs.",
+      "params": [
+        "Domain (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "Source is CT logs; no exact input key or result fields stated."
+    },
+    {
+      "path": "/dns",
+      "category": "Developer, web, network and security tools",
+      "purpose": "DNS record lookup via Cloudflare DoH.",
+      "params": [
+        "Domain/type (query names not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Record lookup stated; exact type options and parameter names absent."
+    },
+    {
+      "path": "/ipinfo",
+      "category": "Developer, web, network and security tools",
+      "purpose": "IP geolocation lookup via ip-api.",
+      "params": [
+        "ip (query key not shown in card)"
+      ],
+      "response_documented": false,
+      "caution": "IP geolocation; exact query schema not given."
+    },
+    {
+      "path": "/ipcheck",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Check IP type/geography or generate test IP addresses.",
+      "params": [
+        "ip (example 8.8.8.8)",
+        "mode=generate",
+        "type (ipv4|ipv6|private)",
+        "count (example 5)"
+      ],
+      "response_documented": false,
+      "caution": "Check mode uses `ip`; generate mode takes type/count; exact maximum count not specified."
+    },
+    {
+      "path": "/whois",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Domain WHOIS/RDAP registrar, registration/expiry, nameservers and status.",
+      "params": [
+        "Domain (query key not stated)"
+      ],
+      "response_documented": true,
+      "caution": "Provider says WHOIS via RDAP; exact domain parameter key not listed."
+    },
+    {
+      "path": "/emailcheck",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Check email validity, disposable/free-provider status and MX records.",
+      "params": [
+        "Email address (query key not stated)"
+      ],
+      "response_documented": true,
+      "caution": "Exact input key and definition of validity are not specified."
+    },
+    {
+      "path": "/npm",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Look up npm package information.",
+      "params": [
+        "Package name (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "No response fields/query key stated."
+    },
+    {
+      "path": "/pypi",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Look up Python package information.",
+      "params": [
+        "Package name (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "No response fields/query key stated."
+    },
+    {
+      "path": "/crypto",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Fetch cryptocurrency prices via CoinGecko.",
+      "params": [
+        "Coin/currency (query names not specified)"
+      ],
+      "response_documented": false,
+      "caution": "Price query keys, units and freshness are not stated."
+    },
+    {
+      "path": "/stats",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Public API usage stats: requests today/total and top endpoints; docs say no key needed.",
+      "params": [],
+      "response_documented": true,
+      "caution": "Public stats; no inputs listed."
+    },
+    {
+      "path": "/status",
+      "category": "Developer, web, network and security tools",
+      "purpose": "Show API status and endpoint health.",
+      "params": [],
+      "response_documented": false,
+      "caution": "No response fields or input parameters listed."
+    },
+    {
+      "path": "/cricket",
+      "category": "Sports, time, news, weather and other catalogs",
+      "purpose": "Worldwide live cricket scores/fixtures/results with innings, overs, wickets, batsmen and bowlers.",
+      "params": [
+        "live=1",
+        "format (test|odi|t20)",
+        "series (e.g. ipl|bbl|psl or available series id/name)",
+        "type (scores|fixtures|results)",
+        "date (YYYY-MM-DD)"
+      ],
+      "response_documented": true,
+      "caution": "Live-only filter is `live=1`; series may use IDs/names from available_series."
+    },
+    {
+      "path": "/football",
+      "category": "Sports, time, news, weather and other catalogs",
+      "purpose": "Worldwide football live matches across 60+ leagues; scores/fixtures/standings.",
+      "params": [
+        "league (omit or all for broad scope; codes include epl/laliga/ucl etc.)",
+        "live=1",
+        "type (scores|fixtures|standings)",
+        "date (YYYY-MM-DD)"
+      ],
+      "response_documented": true,
+      "caution": "Docs say omit league or use `league=all` for worldwide view; league codes may be discovered via available_leagues."
+    },
+    {
+      "path": "/sports",
+      "category": "Sports, time, news, weather and other catalogs",
+      "purpose": "Worldwide live scores for multiple sports.",
+      "params": [
+        "sport (football|cricket|basketball|tennis|f1|mma|golf|hockey|baseball|american-football|rugby|afl|volleyball)",
+        "league (examples nba|atp|ufc|pga|nhl|mlb)",
+        "live=1",
+        "type (scores|fixtures|results)",
+        "date (YYYY-MM-DD)"
+      ],
+      "response_documented": true,
+      "caution": "Card states all sports worldwide by default; examples do not guarantee every valid league code."
+    },
+    {
+      "path": "/news",
+      "category": "Sports, time, news, weather and other catalogs",
+      "purpose": "Retrieve BBC RSS headlines by topic.",
+      "params": [
+        "Topic (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "Provider says BBC RSS; query key/result schema not specified."
+    },
+    {
+      "path": "/prayertimes",
+      "category": "Sports, time, news, weather and other catalogs",
+      "purpose": "Daily prayer times by city via AlAdhan.",
+      "params": [
+        "City (query key not stated)"
+      ],
+      "response_documented": false,
+      "caution": "Calculation method/timezone inputs not documented."
+    },
+    {
+      "path": "/fdroid",
+      "category": "App discovery and game lookup",
+      "purpose": "Search F-Droid apps or get package info/versions with official APK links.",
+      "params": [
+        "q (search term)",
+        "package (example com.termux)"
+      ],
+      "response_documented": true,
+      "caution": "Search and package-detail modes; official download links per docs."
+    },
+    {
+      "path": "/apkversions",
+      "category": "App discovery and game lookup",
+      "purpose": "Find official old/new app versions, APK links and Play Store link.",
+      "params": [
+        "package (example com.termux)"
+      ],
+      "response_documented": false,
+      "caution": "Prefer official-source links; check the returned source before installing APK files."
+    }
+  ],
+  "excluded_routes": [
+    "/bancheck",
+    "/channelreact",
+    "/clone",
+    "/clone/status",
+    "/curl",
+    "/dev2",
+    "/devtools",
+    "/fakedata",
+    "/image",
+    "/iptv",
+    "/moviebox/stream",
+    "/ocr",
+    "/password",
+    "/pdf",
+    "/proxy",
+    "/senthamil",
+    "/silentscraper",
+    "/sitekey",
+    "/stalker",
+    "/tempmail",
+    "/tempmail/domains",
+    "/tempmail/inbox",
+    "/tempnumber",
+    "/tools",
+    "/tts",
+    "/tts2",
+    "/usage"
+  ]
+}
