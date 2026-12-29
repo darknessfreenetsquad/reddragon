@@ -1,11 +1,29 @@
 'use strict';
 
-const axios = require('axios');
 const { redDragon } = require('../lib/response-style');
+const { requestPakidev } = require('../lib/pakidev-api');
 
-const AI_URL = 'https://ab-llama-ai.abrahamdw882.workers.dev/';
 const MAX_QUESTION_LENGTH = 4000;
 const MAX_ANSWER_LENGTH = 3500;
+
+function extractAnswer(payload) {
+  let value = payload;
+  for (let depth = 0; depth < 6; depth += 1) {
+    if (typeof value === 'string') return value;
+    if (!value || typeof value !== 'object') return '';
+    value = value.response ?? value.answer ?? value.text ?? value.message ?? value.output ?? value.data ?? value.result;
+  }
+  return typeof value === 'string' ? value : '';
+}
+
+function apiError(error) {
+  if (error?.code === 'PAKIDEV_API_KEY_MISSING') return 'Set PAKIDEV_API_KEY in your hosting panel environment variables. Get a key at https://api.pakidev.com/.';
+  const status = Number(error?.response?.status);
+  if (status === 401 || status === 403) return 'Pakidev rejected PAKIDEV_API_KEY. Check that the key is correct and active.';
+  if (status === 429) return 'Pakidev rate limit reached. Try again shortly.';
+  return String(error?.response?.data?.message || error?.response?.data?.error || error?.message || 'Unknown Pakidev error.')
+    .replace(/[\r\n]+/g, ' ').slice(0, 240);
+}
 
 function unwrapMessage(message) {
   let content = message || {};
@@ -139,12 +157,8 @@ Use group IDs, sender information, admin roles, reply chains, and mentions only 
     const finalPrompt = `${instruction}\n\n${context.join('\n\n')}\n\nUSER MESSAGE:\n${userQuestion || '[User replied without extra text]'}${quotedText && !userQuestion ? `\n\nREPLIED-TO MESSAGE:\n${quotedText}` : ''}`;
 
     try {
-      const response = await axios.get(AI_URL, {
-        params: { q: finalPrompt },
-        timeout: 30000,
-        maxContentLength: 1024 * 1024
-      });
-      const answer = response.data?.response ?? response.data?.data;
+      const response = await requestPakidev('/ai', { prompt: finalPrompt });
+      const answer = extractAnswer(response);
       if (typeof answer !== 'string' || !answer.trim()) {
         await socket.sendMessage(from, {
           text: redDragon('ASK AI', ['No response from the AI service. Please try again later.'], footer)
@@ -159,8 +173,9 @@ Use group IDs, sender information, admin roles, reply chains, and mentions only 
     } catch (error) {
       console.error('[AI] Request failed:', error.message);
       await socket.sendMessage(from, {
-        text: redDragon('ASK AI ERROR', ['The AI service failed to respond. Please try again later.'], footer)
+        text: redDragon('ASK AI ERROR', [apiError(error)], footer)
       }, { quoted: msg });
     }
-  }
+  },
+  extractAnswer
 };

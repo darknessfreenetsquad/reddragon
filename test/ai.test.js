@@ -5,6 +5,13 @@ const assert = require('node:assert/strict');
 const axios = require('axios');
 const ai = require('../plugins/ai');
 const { loadPlugins } = require('../plugin-loader');
+const originalPakidevKey = process.env.PAKIDEV_API_KEY;
+
+process.env.PAKIDEV_API_KEY = 'test-pakidev-key';
+test.after(() => {
+  if (originalPakidevKey === undefined) delete process.env.PAKIDEV_API_KEY;
+  else process.env.PAKIDEV_API_KEY = originalPakidevKey;
+});
 
 function makeContext({ question = 'Explain quantum computing', isOwner = false, isGroup = true } = {}) {
   const sent = [];
@@ -73,9 +80,10 @@ test('AI sends group, quoted-message, mention, and role context to the configure
     axios.get = originalGet;
   }
 
-  assert.equal(request.url, 'https://ab-llama-ai.abrahamdw882.workers.dev/');
+  assert.equal(request.url, 'https://api.pakidev.com/v1/ai');
   assert.equal(request.options.timeout, 30000);
-  const prompt = request.options.params.q;
+  assert.equal(request.options.headers['x-api-key'], 'test-pakidev-key');
+  const prompt = request.options.params.prompt;
   assert.match(prompt, /Group Name: "Test group"/);
   assert.match(prompt, /Sender Number: 257700000000/);
   assert.match(prompt, /Quoted Text: Quoted message for context/);
@@ -119,5 +127,13 @@ test('AI handles missing questions and service errors without throwing', async (
   } finally {
     axios.get = originalGet;
   }
-  assert.match(ctx.socket.sent.at(-1).content.text, /AI service failed to respond/);
+  assert.match(ctx.socket.sent.at(-1).content.text, /offline/);
+});
+
+test('AI reports when the Pakidev key is missing', async () => {
+  delete process.env.PAKIDEV_API_KEY;
+  const ctx = makeContext({ isGroup: false });
+  await ai.run(ctx);
+  assert.match(ctx.socket.sent.at(-1).content.text, /Set PAKIDEV_API_KEY/);
+  process.env.PAKIDEV_API_KEY = 'test-pakidev-key';
 });
