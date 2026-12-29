@@ -13,6 +13,7 @@ const CATEGORIES = [
   { name: 'CONVERTER', commands: ['sticker', 'toimage', 'toaudio', 'tovideo', 'tourl', 'to-doc', 'to-music', 'to-sticker', 'converter', 'converctor'] },
   { name: 'DEV', commands: ['alive', 'ping', 'stats', 'update', 'jid'] },
   { name: 'DOWNLOADER', commands: ['download', 'movie', 'movies', 'video', 'apk', 'apkinfo', 'apkdownload', 'clip', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw'] },
+  { name: 'DECRYPTION', commands: ['hat', 'dark'] },
   { name: 'EDUCATION', commands: ['bible', 'quran'] },
   { name: 'FUN', commands: ['joke', 'meme', 'roast', 'flirt', 'truth', 'dare', 'trivia', 'riddle', 'rps'] },
   { name: 'GROUP', commands: ['add', 'kick', 'kickall', 'promote', 'demote', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
