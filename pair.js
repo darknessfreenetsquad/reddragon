@@ -26,6 +26,7 @@ const localStore = require('./local-store');
 const defaultConfig = require('./config');
 const { getImageUrl } = require('./lib/image-themes');
 const { toSticker: convertToSticker } = require('./lib/sticker');
+const { isGroupWelcomeEnabled, buildWelcomeCaption } = require('./lib/welcome');
 
 const {
   default: makeWASocket,
@@ -1400,20 +1401,42 @@ async function setupStatusHandlers(socket, sessionNumber) {
   });
 }
 
-async function setupWelcomeHandlers(socket) {
+async function setupWelcomeHandlers(socket, sessionNumber) {
   socket.ev.on('group-participants.update', async update => {
     if (!update || update.action !== 'add' || !update.id || !Array.isArray(update.participants) || !update.participants.length) return;
     try {
-      const names = update.participants.map(participant => `@${String(participant).split('@')[0].split(':')[0]}`);
-      const welcomeMessage = process.env.WELCOME_MESSAGE || 'Enjoy the group.';
-      const welcomeText = `╭─❍ WELCOME TO RED XMD ❍─╮\n┃  ⌬ ${names.join(', ')}\n┃  ⌬ ${welcomeMessage}\n╰────────────────────────╯\n\n${FOOTER}`;
+      let userConfig = {};
+      try {
+        userConfig = await loadUserConfigFromSupabase(sessionNumber) || {};
+      } catch (configError) {
+        console.warn('Welcome settings could not be loaded; keeping the default welcome enabled:', configError.message);
+      }
+      if (!isGroupWelcomeEnabled(userConfig, update.id)) return;
+
+      const participants = update.participants
+        .map(participant => typeof participant === 'string' ? participant : participant?.id || participant?.jid)
+        .filter(Boolean);
+      if (!participants.length) return;
+      let groupName = 'our group';
+      try {
+        const metadata = await socket.groupMetadata(update.id);
+        groupName = metadata?.subject || groupName;
+      } catch (_) {
+        // Keep the welcome readable even if WhatsApp metadata is temporarily unavailable.
+      }
+      const { text: welcomeText, mentions } = buildWelcomeCaption({
+        participants,
+        groupName,
+        message: process.env.WELCOME_MESSAGE,
+        footer: FOOTER
+      });
       const welcomeImageUrl = getImageUrl('welcome');
       if (typeof welcomeImageUrl === 'string' && /^https?:\/\//i.test(welcomeImageUrl)) {
         try {
           await socket.sendMessage(update.id, {
             image: { url: welcomeImageUrl },
             caption: welcomeText,
-            mentions: update.participants
+            mentions
           });
           return;
         } catch (mediaError) {
@@ -1422,7 +1445,7 @@ async function setupWelcomeHandlers(socket) {
       }
       await socket.sendMessage(update.id, {
         text: welcomeText,
-        mentions: update.participants
+        mentions
       });
     } catch (err) {
       console.error('Welcome handler error:', err.message);
@@ -1603,7 +1626,7 @@ async function EmpirePair(number, requestCode = false) {
     setupCommandHandlers(socket, number);
     setupStatusHandlers(socket, number);
     setupProtectionHandlers(socket);
-    setupWelcomeHandlers(socket);
+    setupWelcomeHandlers(socket, number);
     setupCallRejection(socket, number);
     setupNewsletterHandlers(socket, number);
 

@@ -30,10 +30,10 @@ function ctx(command, args = []) {
 
 test('plugin loader exposes migrated non-menu commands', () => {
   const registry = loadPlugins();
-  for (const command of ['play', 'song', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'anime2', 'add', 'kick', 'kickall', 'groupstatus', 'tgstickers', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel', 'vv', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'update', 'statusview', 'download', 'movie', 'movies', 'truth', 'dare', 'rps', 'facebook', 'instagram', 'tiktok', 'twitter', 'imagetheme', 'setimage']) {
+  for (const command of ['play', 'song', 'music', 'audius', 'soundcloud', 'jamendo', 'spotify', 'applemusic', 'anime2', 'add', 'kick', 'kickall', 'groupstatus', 'tgstickers', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel', 'vv', 'converctor', 'converter', 'to-url', 'to-doc', 'to-music', 'to-sticker', 'update', 'statusview', 'download', 'movie', 'movies', 'video', 'welcome', 'truth', 'dare', 'rps', 'facebook', 'instagram', 'tiktok', 'twitter', 'imagetheme', 'setimage']) {
     assert.ok(registry.has(command), command);
   }
-  for (const command of ['video', 'ytmp3', 'ytmp4', 'ytmpdoc', 'yta', 'ytv', 'play3', 'song2']) {
+  for (const command of ['ytmp3', 'ytmp4', 'ytmpdoc', 'yta', 'ytv', 'play3', 'song2']) {
     assert.equal(registry.has(command), false, `${command} should be removed`);
   }
   assert.ok(registry.has('menu'), 'existing menu plugin remains available');

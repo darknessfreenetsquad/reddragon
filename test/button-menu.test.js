@@ -98,6 +98,7 @@ test('selecting a category sends the themed native command list for that categor
   assert.equal(section.title, 'DOWNLOADER COMMANDS');
   assert.ok(section.rows.length <= 10);
   assert.ok(section.rows.some(row => row.rowId === '.download'));
+  assert.ok(section.rows.some(row => row.rowId === '.video'));
   assert.equal(section.rows.at(-1).rowId, '.menu');
   assert.ok(section.rows.some(row => row.title === 'NEXT COMMANDS →'));
 });

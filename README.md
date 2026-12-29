@@ -62,7 +62,7 @@ The menu shows canonical commands only. `.tourl` is shown as the media URL comma
 
 ## Configuration
 
-Set `OWNER_NUMBER` to an international phone number with digits only if you want instance-wide owner commands. Set `IMAGE_THEME=Redragon` to choose the default menu, ping, and welcome artwork. Set `WELCOME_MESSAGE` to customize the text sent when members join a group; it defaults to `Enjoy the group.`. Set `CONNECTION_WELCOME_MESSAGE` to customize the private notification sent when the bot connects; it defaults to `Red Mini bot is connected and ready.`. The owner can run `.imagetheme` to list themes or `.imagetheme Goku` to switch artwork during the current process. Music uses a five-provider fallback through `.music <song or artist>`: Audius, SoundCloud, Jamendo, Spotify, and Apple Music. Provider-specific commands are `.audius`, `.soundcloud`, `.jamendo`, `.spotify`, and `.applemusic`. Empty provider credentials are skipped automatically.
+Set `OWNER_NUMBER` to an international phone number with digits only if you want instance-wide owner commands. Set `IMAGE_THEME=Redragon` to choose the default menu, ping, and welcome artwork. Set `WELCOME_MESSAGE` to customize the text sent when members join a group; it defaults to a friendly group welcome. Group admins can use `.welcome on` or `.welcome off` to control welcomes separately in each group; welcomes remain on by default. Set `CONNECTION_WELCOME_MESSAGE` to customize the private notification sent when the bot connects; it defaults to `Red Mini bot is connected and ready.`. The owner can run `.imagetheme` to list themes or `.imagetheme Goku` to switch artwork during the current process. Music uses a five-provider fallback through `.music <song or artist>`: Audius, SoundCloud, Jamendo, Spotify, and Apple Music. Provider-specific commands are `.audius`, `.soundcloud`, `.jamendo`, `.spotify`, and `.applemusic`. Empty provider credentials are skipped automatically.
 
 Audius, SoundCloud, and Jamendo may return playable provider media when the response and licensing permit it. Spotify and Apple Music are catalog/link providers; they do not provide a general full-song MP3 API. The bot sends an official link or preview when full media is not available instead of pretending the download succeeded. Configure provider credentials in `.env` or your hosting environment; never commit them.
 
@@ -71,6 +71,8 @@ Group administrators can use `.add <@user|number>`, `.kick`, `.kickall`, `.mute`
 Automatic status viewing is enabled by default. The owner can run `.statusview` to inspect it, `.statusview on` or `.statusview off` to toggle viewing, `.statusview like on|off` to control reactions, and `.statusview emojis ❤️ 💗 🔥 🥰` to set the reaction list. The bot uses `❤️`, `💗`, `🔥`, and `🥰` by default. Anime search results are numbered; reply with `1`, `2`, `3`, and so on to receive the selected anime details.
 
 Movie search is available with `.movie <title>` or `.movies <title>` when `TMDB_API_KEY` is configured. Searches run in a bounded background queue with short timeouts and five-minute caching, so they do not block other commands. Results include official TMDB title pages; the bot does not download large or unauthorized movie files.
+
+`.video <movie or show title>` searches TheMovieBox through Laksidu's `GET /themoviebox/search` endpoint; it is separate from `.ytsearch`, which searches YouTube. Configure a personal Laksidu key as `LAKIYA_API_KEY` in the hosting environment. The API requires authentication; `.video` returns catalog results and does not download or stream movie files.
 
 
 
@@ -87,5 +89,4 @@ Image themes are stored in [`image-themes.json`](image-themes.json). The owner c
 ## Verification
 
 Run `npm run check` and `npm test`. The tests cover HTML parsing, pairing and reconnect routes, local/Supabase auth persistence, plugins, command smoke paths, and response formatting.
-
 
