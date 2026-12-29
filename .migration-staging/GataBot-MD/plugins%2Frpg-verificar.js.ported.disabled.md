@@ -1,0 +1,9 @@
+# Quarantined source plugin: `plugins/rpg-verificar.js`
+
+**Status:** Quarantined; no runnable port was created.
+
+This plugin implements quick and extended user registration, profile-field collection (name, age, gender, sexual orientation, hobbies, and WhatsApp status text), and a registration confirmation flow. It also performs two privacy-sensitive disclosures: it sends the selected user's full WhatsApp phone number to a remote country-lookup URL, and on completion it sends the registrant's profile fields (including age, status description, and, for extended registration, gender, orientation, and hobbies) to the configured `ch.ch1` channel. The source also fetches and attaches profile pictures. These disclosures are not appropriate to enable as part of a port without explicit consent and a privacy-safe redesign.
+
+The source declares these commands/aliases: `verify`, `verificar`, `register`, `registrar`, `reg`, `reg1`, `nombre`, `name`, `nombre2`, `name2`, `edad`, `age`, `edad2`, `age2`, `genero`, `género`, `gender`, `identidad`, `pasatiempo`, `hobby`, `identity`, `finalizar`, `pas2`, `pas3`, `pas4`, and `pas5`. The registration aliases form one registration/onboarding command family; no numbered alias was assigned because this is not a moderation-command collision. The `pas2`–`pas5` entries are declared but are not visibly handled as separate command branches in the inspected source.
+
+Additional porting concerns: the source uses ESM imports, multiple legacy globals, old connection/message APIs, and sends personal data to a separate channel on each completed registration. Keep this note in staging only; do not activate the plugin. Any future rewrite should remove the phone-number lookup and channel broadcast, collect only necessary fields with informed consent, and use the target bot's CommonJS plugin/context and response conventions.

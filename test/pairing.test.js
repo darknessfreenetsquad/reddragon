@@ -141,7 +141,6 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
     button.name === 'single_select' && getMenuList({ interactiveButtons: [button] }).sections[0].rows.some(row => row.rowId === '.download')
   )).message;
   assert.equal(getMenuList(downloaderMenu).title, 'Open commands');
-  assert.ok(getMenuList(downloaderMenu).sections[0].rows.some(row => row.rowId === '.movie'));
 
   socket.ev.emit('messages.upsert', {
     messages: [
@@ -171,6 +170,10 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   const command = (body, from, fromMe = false) => socket.ev.emit('messages.upsert', {
     messages: [{ key: { remoteJid: from, fromMe }, message: { conversation: body } }]
   });
+  command('.pair 123', '27800000000@s.whatsapp.net', true);
+  await until(() => socket.sent.some(item => item.message.text?.includes('10–15 digits')));
+  command('.pair 12345678901', '12345678901@s.whatsapp.net');
+  await until(() => socket.sent.some(item => item.message.text?.includes('Only the bot owner can request')));
   command('.admin list', '12345678901@s.whatsapp.net');
   await until(() => socket.sent.some(item => item.message.text?.includes('Owner only')));
   const beforeWorkType = socket.sent.length;

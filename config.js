@@ -32,7 +32,7 @@ module.exports = {
     OTP_EXPIRY: 300000,
     BOT_NAME: 'Red Mini',
     OWNER_NAME: 'Red Dragon',
-    BOT_VERSION: '1.0.0',
+    BOT_VERSION: '2.0.2',
     BOT_FOOTER: '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs',
     IMAGE_THEME: 'Redragon',
     CHANNEL_LINK: '',

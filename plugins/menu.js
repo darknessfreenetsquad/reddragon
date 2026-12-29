@@ -1,92 +1,207 @@
 'use strict';
 
 const { loadPlugins } = require('../plugin-loader');
-const { getHeader, getActiveThemeName } = require('../lib/theme');
-const { getImageUrl } = require('../lib/image-themes');
+const { getHeader, getFooter } = require('../lib/theme');
+const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 
 const CATEGORIES = [
-  ['🔐 Security & Developer', ['passwordstrength','passphrase','hashcheck','securekey','uuidcheck','privacycheck','redact','countrycode','androidversion','markdownpreview','htmlstrip','jsondiff','jsonschema','regexreplace','mimetype']],
-  ['🎮 New Challenges', ['wordscramble','quizbattle','reactiontest','numberbattle','emojiquiz','memorychallenge','riddlebattle']],
-  ['⚡ Electrical Engineering', ["capacitorseries","capacitorparallel","capacitivereactance","inductivereactance","impedance","powerfactor","singlephasepower","threephasepower","transformerratio","transformerprimary","transformersecondary","frequencyperiod","angularfrequency","rmsvoltage","rmscurrent","peakvoltage","peakcurrent","energyjoules","wattstojoules","conductance","ohmslaw","voltagecalc","currentcalc","resistancecalc","electricpower","resistorcode","resistorvalue","seriesresistance","parallelresistance","kwhcost","voltagedivider","currentdivider","rctimeconstant","rltimeconstant","resonancefreq","resonancecheck","bandwidth","qualityfactor","capacitorcharge","capacitorenergy","kirchhoffvoltage","kirchhoffcurrent","motorspeed","motorslip","motorefficiency","motortorque","batteryruntime","batterieseries","batteriesparallel","ledresistor" ]],
-  ['📚 Study & Education', ['gradecalc','marksneeded','gpa','attendance','studyplan','examplanner','timetable','flashcard','flashquiz','quizscore']],
-  ['🌐 Website & Network', ['headers','metatags','ogpreview','sitemap','redirectcheck','favicon','emailcheck','mxlookup','ipv4validate','ipv6validate']],
-  ['🎨 QR & Colour Studio', ['qrtext','wifiqr','vcardqr','colorhex','hexrgb','rgbhex','colorpalette','gradient','contrast']],
-  ['📖 Language & Fun', ['define','synonyms','antonyms','rhymes','syllables','spellcheck','tonguetwister','wouldyourather','randomname','slogan']],
-  ['⬇️ Downloaders', ['download','movie','movies','clip','vlipsy','ytsearch','ytv1','tiktoksearch','ttsearch','mediafire','mediafiredl','dlmediafire','gitclone','clonerepo','repoclonar','threads','thread','threaddl']],
-  ['🌐 Social Media', ['fb','facebook','instagram','ig','tiktok','tt','twitter','tw','pinterest','pin','tiktokstalk','ttstalk']],
-  ['🎵 Music & Audio', ['play','music','audius','soundcloud','jamendo','spotify','applemusic']],
-  ['🎬 Netflix', ['netflix']],
-  ['🎬 Anime', ['animeinfo','anime2','waifu']],
-  ['🔧 Other Tools', ['morse','morce','hd','remini','enhance','horario','worldtime','timezones','getbio','get-bio','inspect','superinspect','tts','google','googlef','wikipedia','wiki','lyrics','qrcode','qr','calc','calculator','translate','translat','speedtest','testspeed','drivefolder','spotifysearch','lyricsgoogle','googlelyrics','tinyurl','short','acortar','ssweb','ss','readmore','leermas','cekresolution','cekreso','qualityimg','bininfo','binlookup','githubstalk','ghstalk','toimg','sticker2img','tovn','toptt','tovoice','audioeffect','bass','deep','nightcore','slow','fast','reverse','robot','blown','smooth','tupai','password','hash','base64','uuid','json','urlencode','rot13','binary','timestamp','percentage','wordcount','color','random','quote','info','textreverse','uppercase','lowercase','titlecase','sentencecase','replace','removewords','repeat','sortlist','shufflelist','dedupe','wrap','extractlinks','extractemails','extractnumbers','discount','tip','average','roman','days','palindrome','anagram','initials','acronym','vowelcount','consonantcount','reversewords','wordfrequency','longestword','shortestword','isprime','factorial','gcd','lcm','squareroot','power','randomteam','picknumber','hangman','wordguess','slug','emojify','unemojify','emojicount','censor','spoiler','ascii','hextext','octal','unicode','8ball','joke','riddle','trivia','fact','compliment','roast','fortune','countdown','stopwatch','caseflip','alternatingcase','emojiinfo','paragraphcount','removeaccents','duplicatewords','uniqueletters','wordlength','textcompare','textclean','mirror','removevowels','keepvowels','simpleinterest','compoundinterest','splitbill','fuelcost','workhours','salarycalc','vatcalc','guessnumber','mathquiz','quickquiz','unslugify','caesar','atbash','htmlencode','htmldecode','base32encode','base32decode','urlparse','utf8bytes','lettercount','wordposition','findword','removeblanklines','numberwords','ordinal','numberbase','decimalbinary','decimalhex','hexdecimal','dateadd','loanestimate','tictactoe','dnslookup','domaininfo','iplookup','ipcalc','whois','sslcheck','httpstatus','useragent','portcheck','robots','yamljson','jsonyaml','xmljson','jsonxml','jsbeautify','jsminify','cssbeautify','cssminify','regex','jwtdecode','todo','note','remind','pomodoro','habit','checklist','dailyquote','randomfact','moviequote','tvinfo','episodeinfo','characterinfo','bookinfo','authorinfo','mangainfo','gameinfo','gamerandom','animequote','timezone','worldclock','bmi','bmr','caloriecalc','unitprice','savingsgoal','sudoku','memorygame']],
-  ['🖼️ Cards & Images', ['resize','imgresize','fullpp','fullppgroup','groupfullpp','wallpaper','wp','brat','ytcomment']],
-  ['🔧 Utilities', ['weather','country','jid','vv','converctor','converter','tourl','to-doc','to-music','to-sticker','tovideo','tgstickers','update']],
-  ['😄 Fun & Games', ['truth','dare','rps','afk','start','next','leave','dice','flip','choose']],
-  ['🕌 Religion', ['bible']],
-  ['👥 Group', ['add','kick','kickall','promote','demote','groupstatus','mute','open','adddescription','addstgroup','addstchannel','tagadmins','hidetag','staff','warn','unwarn','warnlist','warnreset','badwordadd']],
-  ['📊 Bot Info', ['alive','ping','mode','imagetheme','setimage','statusview']],
-  ['👑 Owner', ['owner','sudo']],
-  ['🔧 Other', ['age','agecalculator','calcage','verse','scripture','kjv','channelid','chatid','uptime','countryinfo','groupinfo','group-info','img','linkgc','grouplink','gclink','help','poll','antidelete','antilink','resizeimg','song','style','font','textstyle','styler','tagall','everyone','tagme','tag','texttospeech','viewonce','vo','once','rvo','forecast']]
+  { name: 'AI', commands: ['ai', 'ask', 'chatgpt', 'gemini', 'gpt', 'imagine'] },
+  { name: 'AUDIO-EDIT', commands: ['bass', 'deep', 'nightcore', 'reverse', 'slow', 'smooth', 'vaporwave'] },
+  { name: 'CHANNEL', commands: ['channelid', 'newsletter', 'followchannel', 'unfollowchannel'] },
+  { name: 'CODING', commands: ['github', 'npm', 'paste', 'repo', 'termux'] },
+  { name: 'COMMUNITY', commands: ['groupinfo', 'tagall', 'tagme', 'poll', 'welcome'] },
+  { name: 'CONVERTER', commands: ['sticker', 'toimage', 'toaudio', 'tovideo', 'tourl', 'to-doc', 'to-music', 'to-sticker', 'converter', 'converctor'] },
+  { name: 'DEV', commands: ['alive', 'ping', 'stats', 'update', 'jid'] },
+  { name: 'DOWNLOADER', commands: ['download', 'movie', 'movies', 'apk', 'apkinfo', 'apkdownload', 'clip', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw'] },
+  { name: 'EDUCATION', commands: ['bible', 'quran'] },
+  { name: 'FUN', commands: ['joke', 'meme', 'roast', 'flirt', 'truth', 'dare', 'trivia', 'riddle', 'rps'] },
+  { name: 'GROUP', commands: ['add', 'kick', 'kickall', 'promote', 'demote', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
+  { name: 'IMAGE', commands: ['img', 'fullpp', 'fullppgroup', 'groupfullpp', 'resize', 'imgresize', 'waifu'] },
+  { name: 'STALKER', commands: ['stalktiktok', 'stalkinstagram', 'stalkgithub'] },
+  { name: 'STATUS', commands: ['status', 'statusview'] },
+  { name: 'STICKER', commands: ['sticker', 's', 'take', 'steal'] },
+  { name: 'SYSTEM', commands: ['mode', 'auto', 'autojoin', 'setting', 'button', 'imagetheme', 'setimage', 'owner', 'sudo'] },
+  { name: 'TOOLS', commands: ['weather', 'translate', 'define', 'wiki', 'currency', 'calc', 'calculator', 'time', 'worldtime', 'short', 'pair', 'country'] },
+  { name: 'UPLOADER', commands: ['upload', 'tourl', 'to-url', 'paste'] },
+  { name: 'UTILITY', commands: ['vv', 'vv2', 'viewonce', 'vo', 'once', 'rvo', 'profile', 'help'] },
+  { name: 'WA-BUSINESS', commands: ['business', 'catalog', 'product', 'cart'] }
 ];
 
-function getAvailableCategories() {
-  const available = new Set(loadPlugins().keys());
-  const seen = new Set();
-  return CATEGORIES.map(([name, commands]) => ({
-    name,
-    commands: commands.filter(command => available.has(command) && !seen.has(command) && seen.add(command))
-  })).filter(category => category.commands.length);
+const HIDDEN = new Set(['menu', 'musicaudio', 'musicdoc', 'to-url', 'todoc', 'tomusic', 'tosticker', 'ttstalk', 'igstalk', 'githubstalk', 'imageblur']);
+// WhatsApp list messages allow at most 10 rows total, including navigation rows.
+const CATEGORY_PAGE_SIZE = 8;
+const COMMAND_PAGE_SIZE = 7;
+const MENU_BRAND = 'RED DRAGON DFS';
+const MENU_TAGLINE = 'MAKE THINGS COOL';
+
+function getAvailable() {
+  const names = new Set(loadPlugins().keys());
+  HIDDEN.forEach(name => names.delete(name));
+  return names;
 }
 
-async function sendMenu(socket, jid, ctx) {
-  const prefix = ctx.prefix || '.';
-  const categories = getAvailableCategories();
-  const lines = [
-    'RED XMD MENU',
-    'ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs',
-    'ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ',
-    '🎨 IMAGE THEME: ' + getActiveThemeName(),
+function getCategories() {
+  const available = getAvailable();
+  const seen = new Set();
+  const categories = CATEGORIES.map(category => ({
+    name: category.name,
+    commands: category.commands.filter(command => available.has(command) && !seen.has(command) && seen.add(command))
+  })).filter(category => category.commands.length);
+  const rest = [...available].filter(command => !seen.has(command)).sort();
+  if (rest.length) categories.push({ name: 'OTHER', commands: rest });
+  return categories;
+}
+
+function pageNumber(value) {
+  const page = Number(value);
+  return Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+}
+
+function categoryPage(page = 1) {
+  const all = getCategories();
+  const totalPages = Math.max(1, Math.ceil(all.length / CATEGORY_PAGE_SIZE));
+  const current = Math.min(pageNumber(page), totalPages);
+  return { categories: all.slice((current - 1) * CATEGORY_PAGE_SIZE, current * CATEGORY_PAGE_SIZE), page: current, totalPages };
+}
+
+function singleSelectButton(title, sectionTitle, rows) {
+  return {
+    name: 'single_select',
+    buttonParamsJson: JSON.stringify({
+      title,
+      sections: [{ title: sectionTitle, rows }]
+    })
+  };
+}
+
+function themedCaption(prefix, themeName, heading, prompt) {
+  return [
+    heading,
+    MENU_BRAND,
+    MENU_TAGLINE,
+    `🎨 IMAGE THEME: ${themeName}`,
     '',
     ...getHeader(prefix),
-    ''
-  ];
+    '',
+    ...getFooter(prefix),
+    '',
+    prompt
+  ].join('\n');
+}
 
-  for (const category of categories) {
-    lines.push('╭─「 ' + category.name + ' 」');
-    for (const command of category.commands) lines.push('┃  ⌬ ─· `' + prefix + command + '`');
-    lines.push('╰┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╯');
-    lines.push('');
+async function sendThemedMenuPicker(socket, jid, ctx, options) {
+  const { prefix = '.', title, pickerTitle, sectionTitle, rows, prompt } = options;
+  const theme = getActiveImageTheme() || { name: 'Redragon' };
+  const imageUrl = getImageUrl('menu', theme.name);
+  const interactiveButtons = [singleSelectButton(pickerTitle, sectionTitle, rows)];
+  const caption = themedCaption(prefix, theme.name, title, prompt);
+  const footer = '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
+
+  if (imageUrl) {
+    try {
+      await socket.sendMessage(jid, {
+        image: { url: imageUrl },
+        caption,
+        title: 'RED XMD MENU',
+        subtitle: `IMAGE THEME: ${theme.name}`,
+        footer,
+        interactiveButtons
+      }, { quoted: ctx.msg });
+      return;
+    } catch (error) {
+      console.warn('Themed menu image failed; sending the same native menu as text:', error.message);
+    }
   }
 
-  lines.push('╭┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╮');
-  lines.push('┃  💡 `' + prefix + 'info <command>`');
-  lines.push('┃  © ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs');
-  lines.push('╰┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╯');
-  lines.push('╰─ׁ━❍─↻𝙍𝙀𝘿 𝙓𝙈𝘿↺─❍━╯');
-  lines.push('');
-  lines.push('🔗 Pair WhatsApp: https://panel.reddragonrsa.com/pair');
-  lines.push('© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs');
+  await socket.sendMessage(jid, {
+    text: caption,
+    footer,
+    interactiveButtons
+  }, { quoted: ctx.msg });
+}
 
-  const menuImage = getImageUrl('menu');
-  const message = {
-    caption: lines.join('\n'),
-    footer: 'RED XMD',
-    contextInfo: ctx.sender ? { mentionedJid: [ctx.sender] } : undefined
-  };
+async function sendCategoryList(socket, jid, ctx, page = 1) {
+  const data = categoryPage(page);
+  const prefix = ctx.prefix || '.';
+  const rows = data.categories.map(category => ({
+    title: `${category.name} (${category.commands.length})`,
+    rowId: prefix + 'menu category ' + encodeURIComponent(category.name)
+  }));
+  if (data.page > 1) rows.push({
+    title: '← PREVIOUS CATEGORIES',
+    description: 'Go to page ' + (data.page - 1),
+    rowId: prefix + 'menu page ' + (data.page - 1)
+  });
+  if (data.page < data.totalPages) rows.push({
+    title: 'NEXT CATEGORIES →',
+    description: 'Go to page ' + (data.page + 1),
+    rowId: prefix + 'menu page ' + (data.page + 1)
+  });
 
-  if (menuImage) {
-    message.image = { url: menuImage };
-  } else {
-    message.text = message.caption;
-    delete message.caption;
-  }
+  const theme = getActiveImageTheme()?.name || 'Redragon';
+  await sendThemedMenuPicker(socket, jid, ctx, {
+    prefix,
+    title: 'RED XMD MENU',
+    pickerTitle: 'Open menu',
+    sectionTitle: '❌ CATEGORIES',
+    rows,
+    prompt: `Choose a menu category • Page ${data.page}/${data.totalPages} • Image theme: ${theme}`
+  });
+}
 
-  await socket.sendMessage(jid, message, { quoted: ctx.msg });
+async function sendCommandList(socket, jid, ctx, categoryName, requestedPage = 1) {
+  const category = getCategories().find(item => item.name.toLowerCase() === categoryName.toLowerCase());
+  if (!category) return sendCategoryList(socket, jid, ctx, 1);
+
+  const prefix = ctx.prefix || '.';
+  const totalPages = Math.max(1, Math.ceil(category.commands.length / COMMAND_PAGE_SIZE));
+  const page = Math.min(pageNumber(requestedPage), totalPages);
+  const start = (page - 1) * COMMAND_PAGE_SIZE;
+  const commands = category.commands.slice(start, start + COMMAND_PAGE_SIZE);
+  const encodedCategory = encodeURIComponent(category.name);
+  const rows = commands.map(command => ({
+    title: prefix + command,
+    description: 'Run command',
+    rowId: prefix + command
+  }));
+  if (page > 1) rows.push({
+    title: '← PREVIOUS COMMANDS',
+    description: 'Go to page ' + (page - 1),
+    rowId: prefix + 'menu category ' + encodedCategory + ' ' + (page - 1)
+  });
+  if (page < totalPages) rows.push({
+    title: 'NEXT COMMANDS →',
+    description: 'Go to page ' + (page + 1),
+    rowId: prefix + 'menu category ' + encodedCategory + ' ' + (page + 1)
+  });
+  rows.push({ title: '← BACK TO CATEGORIES', description: 'Return to categories', rowId: prefix + 'menu' });
+
+  const theme = getActiveImageTheme()?.name || 'Redragon';
+  await sendThemedMenuPicker(socket, jid, ctx, {
+    prefix,
+    title: `${category.name.toUpperCase()} COMMANDS`,
+    pickerTitle: 'Open commands',
+    sectionTitle: `${category.name.toUpperCase()} COMMANDS`,
+    rows,
+    prompt: `Choose a command • Page ${page}/${totalPages} • ${category.commands.length} commands • Image theme: ${theme}`
+  });
 }
 
 module.exports = {
   commands: ['menu', 'help', 'list'],
-  getCategories: getAvailableCategories,
+  getCategories,
   async run(ctx) {
-    return sendMenu(ctx.socket, ctx.from, ctx);
+    const { socket, from, args = [] } = ctx;
+    if (String(args[0] || '').toLowerCase() === 'category') {
+      let categoryName = String(args[1] || '');
+      try {
+        categoryName = decodeURIComponent(categoryName);
+      } catch (_) {
+        // Treat an invalid escape sequence literally; normal category names remain usable.
+      }
+      return sendCommandList(socket, from, ctx, categoryName, args[2]);
+    }
+    const page = String(args[0] || '').toLowerCase() === 'page' ? args[1] : 1;
+    return sendCategoryList(socket, from, ctx, page);
   }
 };

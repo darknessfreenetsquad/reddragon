@@ -1,0 +1,10 @@
+# Disabled: owner chat-ban command
+
+- **Source:** `GataNina-Li/GataBot-MD/plugins/propietario(a)-banchat.js` (`plugins/propietario(a)-banchat.js`)
+- **Purpose:** Set the current chat's legacy `isBanned` flag to `true`, then tell users the bot will be unavailable until the chat is unbanned.
+- **Reason not ported:** The active source implementation writes directly to `global.db.data.chats[m.chat].isBanned` and replies through legacy globals/helpers (`m.reply` and `eg`). REDDRAGON does not expose a compatible group/chat-scoped ban registry or persistence helper. Its user-scoped config helpers would not preserve the source's chat-wide scope, and saving a flag without a target enforcement consumer could make this command report a ban that does not actually disable the bot. No runnable code was staged.
+- **Aliases:** `banchat`, `bangata`, `banchat2` (the source regex is `/^banchat|bangata|banchat2$/i`; its missing grouping also matches prefixes beginning with `banchat` or `bangata`). No collision was found among active target plugin aliases. The source contains a commented-out `unbanchat` handler; it is inactive and was not ported.
+- **Related command family:** `chat-ban-management`, related to the separately inspected banned-chat listing plugin; the target still lacks compatible backing storage.
+- **Dependencies/assumptions:** `global.db.data.chats`, legacy message/reply context, and the `eg` global; no package dependency identified.
+- **Access and impact note:** The source marks this as owner-only, but it does not check `isGroup` despite a comment implying group-only use. Banning a chat affects whether the bot is available there, so any future implementation must require the bot owner or an explicitly authorized admin, apply clear chat-scope rules, persist through a supported chat-scoped store, and be paired with a compatible enforcement/unban path.
+- **Safety:** No remote execution, credential/session access, mass messaging, or destructive data/session wipe was found. Keep this note disabled; do not activate it as a plugin.

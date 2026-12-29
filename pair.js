@@ -11,6 +11,8 @@ const protectionPlugin = require('./plugins/protection');
 const automationPlugin = require('./plugins/auto');
 const afkPlugin = require('./plugins/afk');
 const anonymousPlugin = require('./plugins/anonymous');
+const autoJoinPlugin = require('./plugins/autojoin');
+const viewOncePlugin = require('./plugins/view-once');
 const { fmt, isThemedText } = require('./lib/theme');
 const router = express.Router();
 const pino = require('pino');
@@ -58,7 +60,7 @@ const config = {
   BOT_NAME: BOT_NAME,
   OWNER_NAME,
   OWNER_NUMBER: OWNER_NUMBER,
-  BOT_VERSION: '1.0.0',
+  BOT_VERSION: '2.0.2',
   BOT_FOOTER: FOOTER,
   RCD_IMAGE_PATH: BOT_IMAGE
 };
@@ -498,15 +500,25 @@ function setupCommandHandlers(socket, sessionNumber) {
         socket.__redDragonRecentMessages.delete(socket.__redDragonRecentMessages.keys().next().value);
       }
     }
+    if (chatId && chatId !== 'status@broadcast' && msg.message) {
+      viewOncePlugin.captureViewOnce(socket, msg).catch(error => {
+        console.error('[VV] Auto-capture failed:', error.message);
+      });
+    }
     await protectionPlugin.onMessage(socket, msg).catch(error => console.error('Protection message hook error:', error.message));
     if (msg?.key?.remoteJid && msg.key.remoteJid !== 'status@broadcast' && msg.message) {
       const automationConfig = await loadUserConfigFromSupabase(sessionNumber).catch(error => {
         console.error('[AUTO] Could not load automation settings:', error.message);
         return {};
       });
+      const messageOwner = isOwnerMessage(msg.key, socket, sessionNumber);
       await automationPlugin.onMessage(socket, msg, automationConfig || {}).catch(error => {
         console.error('[AUTO] Message automation failed:', error.message);
       });
+      await autoJoinPlugin.onMessage(socket, msg, automationConfig || {}, {
+        isOwner: messageOwner,
+        prefix: config.PREFIX
+      }).catch(error => console.error('[AUTOJOIN] Message hook failed:', error.message));
     }
     if (!msg?.key?.remoteJid || !msg.message || msg.key.remoteJid === 'status@broadcast') continue;
 
@@ -1066,25 +1078,40 @@ ${FOOTER}`;
           await socket.sendMessage(from, { text: '❌ Request pairing codes in a private chat only.' }, { quoted: msg });
           return;
         }
-        const number = args[0];
-        if (!number) {
+        if (!isOwner) {
+          await socket.sendMessage(from, { text: '❌ Only the bot owner can request a pairing code.' }, { quoted: msg });
+          return;
+        }
+        const input = args.join('');
+        if (!input) {
           await socket.sendMessage(from, { text: '🔐 *Usage:* .pair <number>' }, { quoted: msg });
           return;
         }
 
+        const cleanNumber = input.replace(/\D/g, '');
+        if (!/^\d{10,15}$/.test(cleanNumber)) {
+          await socket.sendMessage(from, { text: '❌ Enter a valid international phone number with country code (10–15 digits, numbers only).' }, { quoted: msg });
+          return;
+        }
+
         try {
-          const cleanNumber = number.replace(/[^0-9]/g, '');
-          if (!isOwner) throw new Error('Permission denied');
           const result = await EmpirePair(cleanNumber, true);
+          if (result?.status === 'already_connected') {
+            await socket.sendMessage(from, { text: '✅ This number is already connected; no new pairing code is needed.' }, { quoted: msg });
+            return;
+          }
           const code = result.code;
-          if (!code) throw new Error('Pairing code unavailable');
+          if (!code) throw new Error('No pairing code was returned by WhatsApp');
 
           await socket.sendMessage(from, {
             text: `🔐 *Pairing Code*\n━━━━━━━━━━━━━━━━━━\n📱 Number: +${cleanNumber}\n🔑 Code: ${code}\n⏱️ Expires in 5 minutes\n━━━━━━━━━━━━━━━━━━\n${FOOTER}`
           }, { quoted: msg });
 
         } catch (err) {
-          await socket.sendMessage(from, { text: '❌ Failed to generate pairing code' }, { quoted: msg });
+          console.error('Pair command failed:', err.message);
+          await socket.sendMessage(from, {
+            text: '❌ Pairing failed. Recheck the country code and number, then try again. If the number is already paired, use its existing session instead of requesting another code.'
+          }, { quoted: msg });
         }
         return;
       }
@@ -1480,7 +1507,7 @@ async function EmpirePair(number, requestCode = false) {
       printQRInTerminal: false,
       logger,
       // Use a common supported Chrome client identity for linked-device pairing.
-      browser: Browsers.macOS('Chrome'),
+      browser: Browsers.android('Chrome'),
       // Advertise the linked device as online after the VPS socket connects.
       markOnlineOnConnect: true,
       connectTimeoutMs: 60000,

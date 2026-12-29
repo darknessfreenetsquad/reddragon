@@ -4,6 +4,12 @@ const { downloadMediaMessage, downloadContentFromMessage, getContentType } = req
 const { redDragon } = require('../lib/response-style');
 
 const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
+const MAX_CAPTURED_BYTES = 50 * 1024 * 1024;
+const MAX_CAPTURED_ITEMS = 50;
+const CAPTURE_TTL_MS = 30 * 60 * 1000;
+const capturedMedia = new Map();
+const pendingCaptures = new Set();
+let capturedBytes = 0;
 const WRAPPERS = ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension', 'documentWithCaptionMessage'];
 const MEDIA_TYPES = ['imageMessage', 'videoMessage', 'audioMessage', 'documentMessage', 'stickerMessage'];
 
@@ -111,6 +117,17 @@ async function downloadSource(socket, source) {
   return { kind: media.kind, payload: media.payload, buffer, isViewOnce: media.isViewOnce };
 }
 
+async function downloadSourceV2(source) {
+  const media = mediaFromSource(source);
+  if (!media) return null;
+  const mediaKind = media.kind.replace(/Message$/i, '').toLowerCase();
+  const stream = await downloadContentFromMessage(media.payload, mediaKind);
+  if (!stream) throw new Error('WhatsApp returned no media stream.');
+  const buffer = await collectStream(stream);
+  if (!buffer.length) throw new Error('WhatsApp returned an empty media file.');
+  return { kind: media.kind, payload: media.payload, buffer, isViewOnce: media.isViewOnce };
+}
+
 function outgoingMedia(kind, payload, buffer) {
   const caption = payload.caption || 'Saved from view-once message';
   if (kind === 'imageMessage') return { image: buffer, mimetype: payload.mimetype || 'image/jpeg', caption };
@@ -120,36 +137,139 @@ function outgoingMedia(kind, payload, buffer) {
   return { document: buffer, mimetype: payload.mimetype || 'application/octet-stream', fileName: payload.fileName || 'view-once-file', caption };
 }
 
-module.exports = {
-  commands: ['vv', 'viewonce', 'vo', 'once', 'rvo'],
-  unwrap,
-  contextFromCommand,
-  getQuotedSource,
-  downloadSource,
-  async run(ctx) {
-    const { socket, from, msg, footer } = ctx;
-    try {
-      const sources = getQuotedSource(msg, socket);
-      if (!sources) {
-        await socket.sendMessage(from, { text: redDragon('VIEW ONCE', ['Reply directly to a view-once photo, video, audio, document or sticker, then use .vv.'], footer) }, { quoted: msg });
-        return;
-      }
+function captureKey(chatId, messageId) {
+  return `${chatId}\u0000${messageId}`;
+}
 
-      let downloaded = null;
-      let lastError = null;
+function removeCaptured(key) {
+  const existing = capturedMedia.get(key);
+  if (!existing) return;
+  capturedBytes -= existing.buffer.length;
+  capturedMedia.delete(key);
+}
+
+function pruneCaptured(now = Date.now()) {
+  for (const [key, entry] of capturedMedia) {
+    if (now - entry.savedAt > CAPTURE_TTL_MS) removeCaptured(key);
+  }
+}
+
+function getCapturedMedia(chatId, messageId) {
+  pruneCaptured();
+  return chatId && messageId ? capturedMedia.get(captureKey(chatId, messageId)) || null : null;
+}
+
+function storeCapturedMedia(chatId, messageId, downloaded) {
+  if (!Buffer.isBuffer(downloaded?.buffer) || !downloaded.buffer.length || downloaded.buffer.length > MAX_MEDIA_BYTES) return false;
+  const key = captureKey(chatId, messageId);
+  pruneCaptured();
+  removeCaptured(key);
+  while (capturedMedia.size >= MAX_CAPTURED_ITEMS || capturedBytes + downloaded.buffer.length > MAX_CAPTURED_BYTES) {
+    const oldestKey = capturedMedia.keys().next().value;
+    if (!oldestKey) break;
+    removeCaptured(oldestKey);
+  }
+  capturedMedia.set(key, { ...downloaded, savedAt: Date.now() });
+  capturedBytes += downloaded.buffer.length;
+  return true;
+}
+
+async function captureViewOnce(socket, rawMsg, downloaders = {}) {
+  const chatId = rawMsg?.key?.remoteJid;
+  const messageId = rawMsg?.key?.id;
+  if (!chatId || !messageId || chatId === 'status@broadcast' || rawMsg.key.fromMe || !rawMsg.message) return false;
+  const key = captureKey(chatId, messageId);
+  pruneCaptured();
+  if (capturedMedia.has(key) || pendingCaptures.has(key)) return false;
+
+  const source = { key: rawMsg.key, message: rawMsg.message };
+  const media = mediaFromSource(source);
+  if (!media?.isViewOnce) return false;
+
+  pendingCaptures.add(key);
+  try {
+    const primary = downloaders.primary || downloadSource;
+    const fallback = downloaders.fallback || downloadSourceV2;
+    let downloaded = null;
+    try {
+      downloaded = await primary(socket, source);
+    } catch (error) {
+      console.warn('[VV] Auto-capture primary download failed; trying vv2 fallback:', error.message);
+    }
+    if (!Buffer.isBuffer(downloaded?.buffer) || !downloaded.buffer.length) {
+      try {
+        downloaded = await fallback(socket, source);
+      } catch (error) {
+        console.warn('[VV] Auto-capture vv2 fallback failed:', error.message);
+        return false;
+      }
+    }
+    return storeCapturedMedia(chatId, messageId, downloaded);
+  } finally {
+    pendingCaptures.delete(key);
+  }
+}
+
+async function processViewOnce(ctx, downloaders = {}) {
+  const { socket, from, msg, footer } = ctx;
+  const primaryDownload = downloaders.primary || downloadSource;
+  const fallbackDownload = downloaders.fallback || downloadSourceV2;
+  const useVv2 = String(ctx.command || '').toLowerCase() === 'vv2';
+  if (!ctx.isOwner) {
+    await socket.sendMessage(from, {
+      text: redDragon('VIEW ONCE', ['Only the bot owner or the paired WhatsApp account can use this command.'], footer)
+    }, { quoted: msg });
+    return;
+  }
+  try {
+    const quoteContext = contextFromCommand(msg?.message);
+    const captured = getCapturedMedia(from, quoteContext?.stanzaId);
+    if (captured) {
+      await socket.sendMessage(from, outgoingMedia(captured.kind, captured.payload, captured.buffer), { quoted: msg });
+      return;
+    }
+
+    const sources = getQuotedSource(msg, socket);
+    if (!sources) {
+      await socket.sendMessage(from, { text: redDragon('VIEW ONCE', ['Reply directly to a view-once photo, video, audio, document or sticker, then use .vv.'], footer) }, { quoted: msg });
+      return;
+    }
+
+    let lastError = null;
+    const trySources = async downloader => {
       for (const source of sources) {
         try {
-          downloaded = await downloadSource(socket, source);
-          if (downloaded) break;
+          const downloaded = await downloader(socket, source);
+          if (downloaded) return downloaded;
         } catch (error) {
           lastError = error;
         }
       }
-      if (!downloaded) throw lastError || new Error('The quoted message does not contain supported media.');
-      await socket.sendMessage(from, outgoingMedia(downloaded.kind, downloaded.payload, downloaded.buffer), { quoted: msg });
-    } catch (error) {
-      console.error('[VV] View-once download failed:', error);
-      await socket.sendMessage(from, { text: redDragon('VIEW ONCE ERROR', [error.message || 'Unable to retrieve this media.'], footer) }, { quoted: msg });
+      return null;
+    };
+
+    let downloaded = await trySources(useVv2 ? fallbackDownload : primaryDownload);
+    if (!downloaded && !useVv2) {
+      console.warn('[VV] Primary download failed; trying the vv2 stream fallback.', lastError?.message || 'Unsupported media');
+      downloaded = await trySources(fallbackDownload);
     }
+    if (!downloaded) throw lastError || new Error('The quoted message does not contain supported media.');
+    await socket.sendMessage(from, outgoingMedia(downloaded.kind, downloaded.payload, downloaded.buffer), { quoted: msg });
+  } catch (error) {
+    console.error('[VV] View-once download failed:', error);
+    await socket.sendMessage(from, { text: redDragon('VIEW ONCE ERROR', [error.message || 'Unable to retrieve this media.'], footer) }, { quoted: msg });
   }
+}
+
+module.exports = {
+  commands: ['vv', 'vv2', 'viewonce', 'vo', 'once', 'rvo'],
+  unwrap,
+  contextFromCommand,
+  getQuotedSource,
+  captureViewOnce,
+  getCapturedMedia,
+  downloadSource,
+  downloadSourceV2,
+  processViewOnce,
+  async run(ctx) { await processViewOnce(ctx); }
 };
