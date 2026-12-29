@@ -6,42 +6,94 @@ const axios = require('axios');
 const movie = require('../plugins/movie');
 
 const originalGet = axios.get;
+const originalLakiyaKey = process.env.LAKIYA_API_KEY;
+const originalLaksiduKey = process.env.LAKSIDU_API_KEY;
 after(() => {
   axios.get = originalGet;
-  delete process.env.TMDB_API_KEY;
+  if (originalLakiyaKey === undefined) delete process.env.LAKIYA_API_KEY;
+  else process.env.LAKIYA_API_KEY = originalLakiyaKey;
+  if (originalLaksiduKey === undefined) delete process.env.LAKSIDU_API_KEY;
+  else process.env.LAKSIDU_API_KEY = originalLaksiduKey;
 });
 
-function context(args = ['Dune']) {
+function context(args = []) {
   return {
     args,
+    command: 'movie',
     from: '12345678901@s.whatsapp.net',
-    msg: { key: { remoteJid: '12345678901@s.whatsapp.net' } },
-    socket: { sent: [], async sendMessage(to, message, options) { this.sent.push({ to, message, options }); } }
+    msg: { key: { remoteJid: '12345678901@s.whatsapp.net', id: 'test-message' } },
+    footer: '© Red Dragon DFS',
+    socket: {
+      sent: [],
+      async sendMessage(to, message, options) { this.sent.push({ to, message, options }); }
+    }
   };
 }
 
-test('movie command gives a clear response when unconfigured', async () => {
-  delete process.env.TMDB_API_KEY;
+test('movie commands require an API key and show search/download usage', async () => {
+  delete process.env.LAKIYA_API_KEY;
+  delete process.env.LAKSIDU_API_KEY;
   const ctx = context();
   await movie.run(ctx);
-  assert.match(ctx.socket.sent[0].message.text, /TMDB_API_KEY/);
+  assert.match(ctx.socket.sent.at(-1).message.text, /Usage: \.movie <movie or show title>/);
+
+  const search = context(['Dune']);
+  await movie.run(search);
+  assert.match(search.socket.sent.at(-1).message.text, /Set LAKIYA_API_KEY/);
 });
 
-test('movie search uses a short API request and returns official title links', async () => {
-  process.env.TMDB_API_KEY = 'test-key';
+test('movie search uses documented Lakiya query parameters and formats distinct results', async () => {
+  process.env.LAKIYA_API_KEY = 'test-key';
+  delete process.env.LAKSIDU_API_KEY;
   let request;
   axios.get = async (url, options) => {
     request = { url, options };
-    return { data: { results: [{ id: 438631, title: 'Dune', release_date: '2021-10-22', vote_average: 8.1, overview: 'A desert adventure.' }] } };
+    return { status: 200, data: { status: true, data: { results: [
+      { id: 'abc', title: 'Dune', year: 2021, type: 'movie', url: 'https://themoviebox.xyz/detail/dune-abc' },
+      { id: 'abc', title: 'Dune', year: 2021, type: 'movie', url: 'https://themoviebox.xyz/detail/dune-abc' },
+      { id: 'xyz', title: 'Dune Part Two', year: 2024, type: 'movie', url: 'https://themoviebox.xyz/detail/dune-xyz' }
+    ] } } };
   };
-  const result = await movie.searchMovies('Dune', process.env.TMDB_API_KEY);
-  assert.equal(request.url, 'https://api.themoviedb.org/3/search/movie');
-  assert.equal(request.options.timeout, 8000);
-  assert.equal(result[0].id, 438631);
-
-  const ctx = context();
+  const ctx = context(['Dune']);
   await movie.run(ctx);
-  await new Promise(resolve => setTimeout(resolve, 25));
-  assert.ok(ctx.socket.sent.some(item => item.message.text?.includes('Searching movies')));
-  assert.ok(ctx.socket.sent.some(item => item.message.text?.includes('themoviedb.org/movie/438631')));
+
+  assert.equal(request.url, 'https://api.laksidu.site/themoviebox/search');
+  assert.deepEqual(request.options.params, { query: 'Dune', page: 1, type: 'all' });
+  assert.deepEqual(request.options.headers, { 'x-api-key': 'test-key' });
+  assert.equal(request.options.timeout, 12000);
+  const text = ctx.socket.sent.at(-1).message.text;
+  assert.match(text, /LAKIYA MOVIE SEARCH/);
+  assert.match(text, /Dune Part Two/);
+  assert.equal((text.match(/Dune\*/g) || []).length, 1, 'duplicate search entries should be omitted');
+  assert.match(text, /\.movie dl <detail-url> <season> <episode> <quality> <id>/);
+});
+
+test('movie download sends exact API parameters and returns media into the chat', async () => {
+  process.env.LAKIYA_API_KEY = 'test-key';
+  let request;
+  axios.get = async (url, options) => {
+    request = { url, options };
+    return { status: 200, data: { status: true, data: { downloadUrl: 'https://cdn.test/dune.mp4' } } };
+  };
+  const ctx = context(['dl', 'https://themoviebox.xyz/detail/dune-abc', '1', '1', '720p', 'abc']);
+  await movie.run(ctx);
+
+  assert.equal(request.url, 'https://api.laksidu.site/themoviebox/dl');
+  assert.deepEqual(request.options.params, {
+    url: 'https://themoviebox.xyz/detail/dune-abc',
+    se: '1',
+    ep: '1',
+    quality: '720p',
+    id: 'abc'
+  });
+  assert.deepEqual(request.options.headers, { 'x-api-key': 'test-key' });
+  const sent = ctx.socket.sent.at(-1).message;
+  assert.equal(sent.video.url, 'https://cdn.test/dune.mp4');
+  assert.match(sent.caption, /MOVIE DOWNLOAD/);
+});
+
+test('movie download reports the exact required parameter format', async () => {
+  const ctx = context(['dl', 'https://themoviebox.xyz/detail/dune-abc']);
+  await movie.run(ctx);
+  assert.match(ctx.socket.sent.at(-1).message.text, /url, se, ep, quality, and id/);
 });

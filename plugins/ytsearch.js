@@ -8,13 +8,14 @@ function clean(value, max = 140) {
 }
 
 module.exports = {
-  commands: ['ytsearch'],
+  commands: ['ytsearch', 'video'],
   async run(ctx) {
     const { socket, from, msg, args, footer } = ctx;
+    const commandName = ctx.command === 'video' ? 'video' : 'ytsearch';
     const query = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
     if (!query) {
       await socket.sendMessage(from, {
-        text: redDragon('YOUTUBE SEARCH', ['Usage: .ytsearch <search words>', 'Example: .ytsearch amapiano 2026'], footer)
+        text: redDragon('YOUTUBE SEARCH', [`Usage: .${commandName} <search words>`, `Example: .${commandName} amapiano 2026`], footer)
       }, { quoted: msg });
       return;
     }

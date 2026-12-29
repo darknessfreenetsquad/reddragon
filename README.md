@@ -70,9 +70,9 @@ Group administrators can use `.add <@user|number>`, `.kick`, `.kickall`, `.mute`
 
 Automatic status viewing is enabled by default. The owner can run `.statusview` to inspect it, `.statusview on` or `.statusview off` to toggle viewing, `.statusview like on|off` to control reactions, and `.statusview emojis ❤️ 💗 🔥 🥰` to set the reaction list. The bot uses `❤️`, `💗`, `🔥`, and `🥰` by default. Anime search results are numbered; reply with `1`, `2`, `3`, and so on to receive the selected anime details.
 
-Movie search is available with `.movie <title>` or `.movies <title>` when `TMDB_API_KEY` is configured. Searches run in a bounded background queue with short timeouts and five-minute caching, so they do not block other commands. Results include official TMDB title pages; the bot does not download large or unauthorized movie files.
+`.movie <title>` or `.movies <title>` searches Lakiya's TheMovieBox API using `LAKIYA_API_KEY`. The bot lists matching title links. To request the documented download route, use `.movie dl <detail-url> <season> <episode> <quality> <id>`; this passes `url`, `se`, `ep`, `quality`, and `id` to `GET /themoviebox/dl` and sends a returned media URL as a WhatsApp video when available.
 
-`.video <movie or show title>` searches TheMovieBox through Laksidu's `GET /themoviebox/search` endpoint; it is separate from `.ytsearch`, which searches YouTube. Configure a personal Laksidu key as `LAKIYA_API_KEY` in the hosting environment. The API requires authentication; `.video` returns catalog results and does not download or stream movie files.
+`.video <search words>` is an alias for `.ytsearch <search words>`; both run the same YouTube search and return the same kind of result. `.video` does not call Lakiya—the Lakiya search and download commands are `.movie` and `.movies`.
 
 
 
@@ -89,4 +89,3 @@ Image themes are stored in [`image-themes.json`](image-themes.json). The owner c
 ## Verification
 
 Run `npm run check` and `npm test`. The tests cover HTML parsing, pairing and reconnect routes, local/Supabase auth persistence, plugins, command smoke paths, and response formatting.
-
