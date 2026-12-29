@@ -72,7 +72,7 @@ Group administrators can use `.add <@user|number>`, `.kick`, `.kickall`, `.mute`
 
 Automatic status viewing is enabled by default. The owner can run `.statusview` to inspect it, `.statusview on` or `.statusview off` to toggle viewing, `.statusview like on|off` to control reactions, and `.statusview emojis ❤️ 💗 🔥 🥰` to set the reaction list. The bot uses `❤️`, `💗`, `🔥`, and `🥰` by default. Anime search results are numbered; reply with `1`, `2`, `3`, and so on to receive the selected anime details.
 
-`.movie <title>` or `.movies <title>` searches Lakiya's TheMovieBox API using `LAKIYA_API_KEY`. The bot lists matching title links. To request the documented download route, use `.movie dl <detail-url> <season> <episode> <quality> <id>`; this passes `url`, `se`, `ep`, `quality`, and `id` to `GET /themoviebox/dl` and sends a returned media URL as a WhatsApp video when available.
+`.movie <title>` or `.movies <title>` searches Lakiya's TheMovieBox API using `LAKIYA_API_KEY`. For a simple download, send `.movies dl <TheMovieBox detail link>`, then reply to the bot's prompt with `1`. That confirms the documented default request (season 1, episode 1, 720p, ID 1); the bot sends the returned video or download link. Advanced use remains available as `.movies dl <detail-url> <season> <episode> <quality> <id>`.
 
 `.video <search words>` is an alias for `.ytsearch <search words>`; both run the same YouTube search and return the same kind of result. `.video` does not call Lakiya—the Lakiya search and download commands are `.movie` and `.movies`.
 

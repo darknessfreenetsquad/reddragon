@@ -571,6 +571,21 @@ function setupCommandHandlers(socket, sessionNumber) {
 
     if (!command) {
       const numericReply = body.trim().match(/^([1-9]|10)$/);
+      const moviePlugin = commandPlugins.get('movies');
+      if (numericReply && typeof moviePlugin?.handleMovieReply === 'function') {
+        const handled = await moviePlugin.handleMovieReply({
+          socket,
+          from,
+          msg,
+          senderNumber,
+          footer: FOOTER,
+          number: numericReply[1]
+        }).catch(error => {
+          console.error('Movie reply selection failed:', error.message);
+          return false;
+        });
+        if (handled) continue;
+      }
       const animePlugin = commandPlugins.get('anime');
       if (numericReply && typeof animePlugin?.handleAnimeReply === 'function') {
         const handled = await animePlugin.handleAnimeReply({
