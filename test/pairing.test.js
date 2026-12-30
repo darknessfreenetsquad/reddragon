@@ -129,6 +129,7 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   const socket = sockets[0];
   assert.deepEqual(socket.options.version, liveWaVersion);
   assert.equal(liveVersionFetches, 1, 'the validated live version is cached for the process');
+  assert.deepEqual(socket.options.browser, baileys.Browsers.ubuntu('Chrome'), 'pairing must advertise the canonical Ubuntu Chrome identity');
   socket.ev.emit('messages.upsert', {
     messages: [{ key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.menu' } }]
   });

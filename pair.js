@@ -1602,8 +1602,8 @@ async function EmpirePair(number, requestCode = false) {
       auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
       printQRInTerminal: false,
       logger,
-      // Use a common supported Chrome client identity for linked-device pairing.
-      browser: Browsers.android('Chrome'),
+      // This bot runs on Ubuntu; advertise the canonical desktop Chrome pairing identity.
+      browser: Browsers.ubuntu('Chrome'),
       // Advertise the linked device as online after the VPS socket connects.
       markOnlineOnConnect: true,
       connectTimeoutMs: 60000,
