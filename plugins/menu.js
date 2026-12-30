@@ -92,16 +92,17 @@ async function sendTextMenu(socket, jid, ctx) {
   const caption = buildTextMenu(prefix, theme.name);
   const imageUrl = getImageUrl('menu', theme.name);
 
+  // WhatsApp image captions are short, so keep the artwork caption compact
+  // and send the complete command catalogue as one plain-text message.
   if (imageUrl) {
     try {
       await socket.sendMessage(jid, {
         image: { url: imageUrl },
-        caption,
+        caption: `${MENU_BRAND}\\n🎨 ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${smallCaps(theme.name)}`,
         title: 'RED XMD MENU',
         subtitle: `ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${smallCaps(theme.name)}`,
         footer: '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs'
       }, { quoted: ctx.msg });
-      return;
     } catch (error) {
       console.warn('Themed menu image failed; sending the menu as text:', error.message);
     }
