@@ -1,7 +1,7 @@
 'use strict';
 
 const { loadPlugins } = require('../plugin-loader');
-const { getHeader, getFooter } = require('../lib/theme');
+const { getHeader } = require('../lib/theme');
 const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 
 const CATEGORIES = [
@@ -73,7 +73,7 @@ function buildTextMenu(prefix = '.', themeName = 'Redragon') {
     ''
   ].join('\n');
 
-  const infoHint = loadPlugins().has('info') ? `┃  💡 ${prefix}info <command>` : `┃  💡 ${prefix}help <command>`;
+  const infoHint = loadPlugins().has('info') ? `┃  💡 ${prefix}info <command>` : `┃  💡 ${prefix}menu / ${prefix}help`;
   const footer = [
     '╭─「 ✦ ᴄᴏᴍᴍᴀɴᴅ ɢᴜɪᴅᴇ ✦ 」',
     infoHint,
