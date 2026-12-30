@@ -32,8 +32,8 @@ const HIDDEN = new Set(['menu', 'musicaudio', 'musicdoc', 'to-url', 'todoc', 'to
 // WhatsApp list messages allow at most 10 rows total, including navigation rows.
 const CATEGORY_PAGE_SIZE = 8;
 const COMMAND_PAGE_SIZE = 7;
-const MENU_BRAND = 'RED DRAGON DFS';
-const MENU_TAGLINE = 'MAKE THINGS COOL';
+const MENU_BRAND = 'ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
+const MENU_TAGLINE = 'ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ';
 
 function getAvailable() {
   const names = new Set(loadPlugins().keys());
@@ -80,14 +80,14 @@ function themedCaption(prefix, themeName, heading, prompt) {
     heading,
     MENU_BRAND,
     MENU_TAGLINE,
-    `🎨 IMAGE THEME: ${themeName}`,
+    `🎨 ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${themeName}`,
     '',
     ...getHeader(prefix),
     '',
     ...getFooter(prefix),
     '',
     prompt
-  ].join('\n');
+  ].join('\\n');
 }
 
 async function sendThemedMenuPicker(socket, jid, ctx, options) {
@@ -104,7 +104,7 @@ async function sendThemedMenuPicker(socket, jid, ctx, options) {
         image: { url: imageUrl },
         caption,
         title: 'RED XMD MENU',
-        subtitle: `IMAGE THEME: ${theme.name}`,
+        subtitle: `ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${theme.name}`,
         footer,
         interactiveButtons
       }, { quoted: ctx.msg });
