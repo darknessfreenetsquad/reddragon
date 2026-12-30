@@ -26,17 +26,6 @@ function context({ args = [], isOwner = true, initial = {}, prefix = '.' } = {})
   };
 }
 
-function picker(ctx) {
-  return ctx.socket.sent.find(message => Array.isArray(message.interactiveButtons) &&
-    message.interactiveButtons.some(button => button.name === 'single_select'));
-}
-
-function menuList(message) {
-  const button = message.interactiveButtons.find(item => item.name === 'single_select');
-  assert.ok(button, 'message must contain a native single-select menu button');
-  return JSON.parse(button.buttonParamsJson);
-}
-
 test('button plugin is loaded and is owner-only', async () => {
   assert.ok(loadPlugins().has('button'));
   const denied = context({ args: ['off'], isOwner: false });
@@ -60,74 +49,39 @@ test('button toggle persists the global setting and mirrors the legacy menu key'
   assert.equal((await on.getUserConfig()).MENU_BUTTONS_ENABLED, true);
 });
 
-test('menu opens the native Open menu sheet on the active themed image with normal RED XMD header', async () => {
+test('menu sends one long text menu with no category picker or interactive buttons', async () => {
   const ctx = context();
   await menu.run(ctx);
-  const categoryMenu = picker(ctx);
-  assert.ok(categoryMenu, 'menu must send a native single-select picker');
-  assert.equal(categoryMenu.title, 'RED XMD MENU');
-  assert.equal(categoryMenu.image.url, getActiveImageTheme().menu);
-  assert.match(categoryMenu.caption, /RED XMD MENU/);
-  assert.match(categoryMenu.caption, /RED DRAGON DFS/);
-  assert.match(categoryMenu.caption, /MAKE THINGS COOL/);
-  assert.match(categoryMenu.caption, new RegExp('IMAGE THEME: ' + getActiveImageTheme().name));
-  assert.match(categoryMenu.caption, /plugins loaded/);
-  assert.match(categoryMenu.caption, /Prefix:/);
-
-  const pickerData = menuList(categoryMenu);
-  assert.equal(pickerData.title, 'Open menu');
-  const section = pickerData.sections[0];
-  assert.equal(section.title, '❌ CATEGORIES');
-  assert.ok(section.rows.length > 1 && section.rows.length <= 10);
-  assert.ok(section.rows.some(row => /^DOWNLOADER \(\d+\)$/.test(row.title)));
-  assert.ok(section.rows.every(row => row.rowId.startsWith('.menu ')));
-  assert.ok(section.rows.some(row => row.title === 'NEXT CATEGORIES →'));
-  assert.equal(ctx.socket.sent.length, 1, 'menu and native picker should be one themed message');
+  assert.equal(ctx.socket.sent.length, 1);
+  const message = ctx.socket.sent[0];
+  assert.ok(message.image, 'menu should retain its active themed image');
+  assert.equal(message.image.url, getActiveImageTheme().menu);
+  assert.equal(message.title, 'RED XMD MENU');
+  assert.equal(message.interactiveButtons, undefined);
+  assert.match(message.caption, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs/);
+  assert.match(message.caption, /ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ:/);
+  assert.match(message.caption, /plugins loaded/);
+  assert.match(message.caption, /Prefix:/);
+  assert.match(message.caption, /ᴅᴏᴡɴʟᴏᴀᴅᴇʀs/);
+  assert.match(message.caption, /Pair WhatsApp: https:\/\/panel\.reddragonrsa\.com\/pair/);
+  assert.match(message.caption, /\\n|\n/);
 });
 
-test('selecting a category sends the themed native command list for that category', async () => {
-  const ctx = context({ args: ['category', 'DOWNLOADER'] });
+test('menu groups only commands that are actually loaded and keeps every command reachable', () => {
+  const categories = menu.getCategories();
+  const loaded = loadPlugins();
+  const listed = categories.flatMap(category => category.commands);
+  assert.equal(new Set(listed).size, listed.length, 'commands must not be duplicated');
+  assert.ok(listed.every(command => loaded.has(command)));
+  assert.ok(listed.includes('menu') === false);
+  const text = menu.buildTextMenu('!', getActiveImageTheme().name);
+  assert.match(text, /!download|!video/);
+  assert.match(text, /!help/);
+});
+
+test('menu honours the configured command prefix in its single text message', async () => {
+  const ctx = context({ prefix: '!' });
   await menu.run(ctx);
-  const commandMenu = picker(ctx);
-  assert.ok(commandMenu);
-  assert.equal(commandMenu.image.url, getActiveImageTheme().menu);
-  assert.match(commandMenu.caption, /DOWNLOADER COMMANDS/);
-  const pickerData = menuList(commandMenu);
-  assert.equal(pickerData.title, 'Open commands');
-  const section = pickerData.sections[0];
-  assert.equal(section.title, 'DOWNLOADER COMMANDS');
-  assert.ok(section.rows.length <= 10);
-  assert.ok(section.rows.some(row => row.rowId === '.download'));
-  assert.ok(section.rows.some(row => row.rowId === '.video'));
-  assert.equal(section.rows.at(-1).rowId, '.menu');
-  assert.ok(section.rows.some(row => row.title === 'NEXT COMMANDS →'));
-});
-
-test('every category command is reachable over native list pages without exceeding the row limit', async () => {
-  const downloader = menu.getCategories().find(category => category.name === 'DOWNLOADER');
-  assert.ok(downloader);
-  const selected = [];
-
-  for (let page = 1; page <= Math.ceil(downloader.commands.length / 7); page += 1) {
-    const ctx = context({ args: ['category', 'DOWNLOADER', String(page)] });
-    await menu.run(ctx);
-    const commandMenu = picker(ctx);
-    assert.ok(commandMenu);
-    const rows = menuList(commandMenu).sections[0].rows;
-    assert.ok(rows.length <= 10);
-    selected.push(...rows.filter(row => row.description === 'Run command').map(row => row.rowId.slice(1)));
-    if (page < Math.ceil(downloader.commands.length / 7)) {
-      assert.ok(rows.some(row => row.title === 'NEXT COMMANDS →'));
-    }
-  }
-
-  assert.deepEqual(selected, downloader.commands);
-});
-
-test('category pagination uses the configured command prefix', async () => {
-  const ctx = context({ args: ['page', '2'], prefix: '!' });
-  await menu.run(ctx);
-  const categoryMenu = picker(ctx);
-  assert.ok(categoryMenu);
-  assert.ok(menuList(categoryMenu).sections[0].rows.every(row => row.rowId.startsWith('!menu ')));
+  assert.match(ctx.socket.sent[0].caption, /!download|!video/);
+  assert.match(ctx.socket.sent[0].caption, /Prefix: `!`/);
 });
