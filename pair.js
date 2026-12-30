@@ -1128,7 +1128,7 @@ ${FOOTER}`;
         } catch (err) {
           console.error('Pair command failed:', err.message);
           await socket.sendMessage(from, {
-            text: '❌ Pairing failed. Recheck the country code and number, then try again. If the number is already paired, use its existing session instead of requesting another code.'
+            text: `❌ Pairing failed. Confirm the WhatsApp Business account on your phone is exactly +${cleanNumber} (including country code), then run .pair +${cleanNumber} to request a fresh code.`
           }, { quoted: msg });
         }
         return;
@@ -1521,6 +1521,37 @@ function waitForPairingReady(socket, timeoutMs = 30000) {
     socket.ev.on('connection.update', onUpdate);
   });
 }
+
+async function refreshPairingCode(number, entry) {
+  const authStore = authStores.get(entry.socket);
+  if (!authStore) throw new Error('Pairing session is unavailable');
+  entry.code = null;
+  let lastError;
+  for (let i = 0; i < config.MAX_RETRIES; i++) {
+    try {
+      const code = await entry.socket.requestPairingCode(number, null);
+      if (!code) throw new Error('No pairing code returned');
+      await authStore.flush();
+      if (activeSockets.get(number) === entry.socket) return { status: 'already_connected' };
+      if (connectingSockets.get(number) !== entry) throw new Error('Pairing session expired; request a new code');
+      entry.code = code;
+      clearTimeout(entry.timer);
+      entry.timer = setTimeout(() => {
+        if (connectingSockets.get(number) === entry) {
+          connectingSockets.delete(number);
+          entry.socket.end?.(new Error('Pairing attempt expired'));
+        }
+      }, config.OTP_EXPIRY);
+      entry.timer.unref?.();
+      return { code };
+    } catch (err) {
+      lastError = err;
+      if (i + 1 < config.MAX_RETRIES) await delay(2000);
+    }
+  }
+  throw lastError || new Error('Unable to refresh pairing code');
+}
+
 async function EmpirePair(number, requestCode = false) {
   if (typeof number !== 'string' || !/^\d{10,15}$/.test(number)) throw new Error('Invalid phone number');
   if (closingSessions.has(number)) await closingSessions.get(number);
@@ -1530,7 +1561,13 @@ async function EmpirePair(number, requestCode = false) {
   if (activeSockets.has(number)) return { status: 'already_connected' };
   if (inFlight.has(number)) return inFlight.get(number);
   const existing = connectingSockets.get(number);
-  if (existing) return existing.code ? { code: existing.code } : { status: 'connecting' };
+  if (existing) {
+    if (!requestCode) return existing.code ? { code: existing.code } : { status: 'connecting' };
+    const refresh = Promise.resolve().then(() => refreshPairingCode(number, existing));
+    inFlight.set(number, refresh);
+    try { return await refresh; }
+    finally { if (inFlight.get(number) === refresh) inFlight.delete(number); }
+  }
 
   if (connectingSockets.size + inFlight.size >= 10) throw new Error('Too many pending sessions');
   const operation = (async () => {
@@ -1745,6 +1782,8 @@ async function startSavedSessions() {
 
 // ========== ROUTES ==========
 const requestCounts = new Map();
+const recentPairingRequests = new Map();
+const PAIRING_REQUEST_COALESCE_MS = 300;
 
 router.post('/', async (req, res) => {
   if (process.env.RED_DASHBOARD_ONLY === '1') {
@@ -1761,7 +1800,21 @@ router.post('/', async (req, res) => {
   }
   const number = input.replace(/\D/g, '');
   if (!/^\d{10,15}$/.test(number)) return res.status(400).json({ error: 'Invalid phone number' });
-  try { return res.json(await EmpirePair(number, true)); }
+  if (activeSockets.has(number)) return res.json({ status: 'already_connected' });
+  const requestKey = `${req.ip}:${number}`;
+  const recentRequest = recentPairingRequests.get(requestKey);
+  let pairingRequest;
+  if (recentRequest && recentRequest.expires > now) {
+    pairingRequest = recentRequest.promise;
+  } else {
+    pairingRequest = EmpirePair(number, true);
+    const requestEntry = { promise: pairingRequest, expires: now + PAIRING_REQUEST_COALESCE_MS };
+    recentPairingRequests.set(requestKey, requestEntry);
+    setTimeout(() => {
+      if (recentPairingRequests.get(requestKey) === requestEntry) recentPairingRequests.delete(requestKey);
+    }, PAIRING_REQUEST_COALESCE_MS).unref?.();
+  }
+  try { return res.json(await pairingRequest); }
   catch (err) {
     console.error('Pairing request failed:', err.message);
     return res.status(502).json({ error: 'Unable to generate a pairing code. Please try again.' });

@@ -34,6 +34,7 @@ const client = {
 const sockets = [];
 const liveWaVersion = [2, 3000, 1054670094];
 let liveVersionFetches = 0;
+let pairingCodeRequests = 0;
 const fakeBaileys = {
   ...baileys,
   fetchLatestWaWebVersion: async () => {
@@ -53,7 +54,8 @@ const fakeBaileys = {
         assert.equal(customCode, null, 'must not use the fork’s fixed default pairing code');
         assert.ok(this.ev.listenerCount('creds.update') > 0);
         assert.ok(this.ev.listenerCount('connection.update') > 0);
-        return 'ABC12345';
+        pairingCodeRequests += 1;
+        return pairingCodeRequests === 1 ? 'ABC12345' : 'DEF67890';
       },
       async sendMessage(jid, message) { this.sent.push({ jid, message }); },
       end() {}, async logout() {}
@@ -106,6 +108,12 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   assert.equal((await first.json()).code, 'ABC12345');
   assert.equal((await second.json()).code, 'ABC12345');
   assert.equal(sockets.length, 1, 'duplicate pairing requests must share one socket');
+  assert.equal(pairingCodeRequests, 1, 'simultaneous requests must generate only one code');
+  await new Promise(resolve => setTimeout(resolve, 350));
+  const retry = await postCode();
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).code, 'DEF67890', 'a later request must generate a fresh code');
+  assert.equal(sockets.length, 1, 'refreshing a pending code should reuse the pending socket');
   assert.equal((await (await request('/api/status')).json()).activeSessions, 0);
 
   const socket = sockets[0];
