@@ -70,7 +70,7 @@ test('autojoin resolves and follows a channel invite', async () => {
     user: { id: '27800000000:1@s.whatsapp.net' },
     async newsletterMetadata(type, link) {
       assert.equal(type, 'invite');
-      assert.match(link, /whatsapp\.com\/channel\/0029VABC123/);
+      assert.equal(link, '0029VABC123');
       return { id: '120363000000000001@newsletter', name: 'News' };
     },
     async newsletterFollow(jid) { followed.push(jid); },

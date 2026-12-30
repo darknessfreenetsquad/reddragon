@@ -224,6 +224,76 @@
             font-size: 0.7rem;
         }
 
+        .social-links {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 14px 0 12px;
+        }
+
+        .social-link {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            color: #ddd;
+            background: #151515;
+            border: 1px solid #303030;
+            border-radius: 50%;
+            font-size: 1rem;
+            text-decoration: none;
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .social-link:hover {
+            transform: translateY(-2px);
+            background: #202020;
+            border-color: #ff6666;
+        }
+
+        .social-link.whatsapp-link { color: #25d366; }
+        .social-link.facebook-link { color: #4b8dff; }
+        .social-link.telegram-link { color: #38bdf8; }
+        .social-link.frontend-link { color: #ff6666; }
+
+        .business-mark {
+            position: absolute;
+            right: -3px;
+            bottom: -2px;
+            display: grid;
+            place-items: center;
+            width: 14px;
+            height: 14px;
+            color: #fff;
+            background: #168b48;
+            border: 1px solid #0a0a0a;
+            border-radius: 50%;
+            font-size: 0.52rem;
+            font-weight: 700;
+        }
+
+        .music-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 14px;
+            color: #ddd;
+            background: #151515;
+            border: 1px solid #333;
+            border-radius: 20px;
+            font: inherit;
+            font-size: 0.72rem;
+            cursor: pointer;
+            transition: border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .music-toggle:hover { color: #fff; border-color: #ff6666; }
+
         .spinner {
             width: 20px;
             height: 20px;
@@ -274,8 +344,19 @@
         <div class="footer">
             <p>© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs | South Africa 🇿🇦</p>
             <p>Red Mini Bot</p>
+            <div class="social-links" role="group" aria-label="REDDRAGON links">
+                <a class="social-link whatsapp-link" href="https://whatsapp.com/channel/0029VbCISBm3LdQXfcLaao3Q" target="_blank" rel="noopener noreferrer" title="REDDRAGON WhatsApp Channel" aria-label="REDDRAGON WhatsApp Channel"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
+                <a class="social-link whatsapp-link" href="https://whatsapp.com/channel/0029Vb4HUnJAjPXOWnELU82J" target="_blank" rel="noopener noreferrer" title="REDDRAGON WhatsApp Business Channel" aria-label="REDDRAGON WhatsApp Business Channel"><i class="fab fa-whatsapp" aria-hidden="true"></i><span class="business-mark" aria-hidden="true">B</span></a>
+                <a class="social-link whatsapp-link" href="https://wa.me/27634988678" target="_blank" rel="noopener noreferrer" title="Message the owner on WhatsApp" aria-label="Message the owner on WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
+                <a class="social-link facebook-link" href="https://facebook.com/reddragonrsa" target="_blank" rel="noopener noreferrer" title="REDDRAGON on Facebook" aria-label="REDDRAGON on Facebook"><i class="fab fa-facebook-f" aria-hidden="true"></i></a>
+                <a class="social-link telegram-link" href="https://t.me/darknessfreenetsquad" target="_blank" rel="noopener noreferrer" title="REDDRAGON on Telegram" aria-label="REDDRAGON on Telegram"><i class="fab fa-telegram" aria-hidden="true"></i></a>
+                <a class="social-link frontend-link" href="https://reddragonrsa.com/" target="_blank" rel="noopener noreferrer" title="Open the REDDRAGON Vercel frontend" aria-label="Open the REDDRAGON Vercel frontend"><i class="fas fa-globe" aria-hidden="true"></i></a>
+            </div>
+            <button class="music-toggle" id="musicToggle" type="button" aria-label="Play background music" aria-pressed="false"><i class="fas fa-music" aria-hidden="true"></i><span>Play background music</span></button>
         </div>
     </div>
+
+    <audio id="pairingSong" src="https://files.catbox.moe/4fvjhz.mp3" loop preload="none"></audio>
 
     <script>
         const pairBtn = document.getElementById('pairBtn');
@@ -283,6 +364,27 @@
         const resultBox = document.getElementById('resultBox');
         const codeDisplay = document.getElementById('codeDisplay');
         const copyBtn = document.getElementById('copyBtn');
+        const pairingSong = document.getElementById('pairingSong');
+        const musicToggle = document.getElementById('musicToggle');
+
+        function setMusicState(isPlaying) {
+            const label = isPlaying ? 'Pause background music' : 'Play background music';
+            musicToggle.setAttribute('aria-pressed', String(isPlaying));
+            musicToggle.setAttribute('aria-label', label);
+            musicToggle.innerHTML = `<i class="fas ${isPlaying ? 'fa-pause' : 'fa-music'}" aria-hidden="true"></i><span>${label}</span>`;
+        }
+
+        pairingSong.volume = 0.35;
+        pairingSong.addEventListener('play', () => setMusicState(true));
+        pairingSong.addEventListener('pause', () => setMusicState(false));
+        musicToggle.addEventListener('click', async () => {
+            if (pairingSong.paused) {
+                try { await pairingSong.play(); } catch (_) { setMusicState(false); }
+            } else {
+                pairingSong.pause();
+            }
+        });
+        pairingSong.play().then(() => setMusicState(true)).catch(() => setMusicState(false));
 
         async function generateCode() {
             if (pairBtn.disabled) return;

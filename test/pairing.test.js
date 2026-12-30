@@ -49,6 +49,7 @@ const fakeBaileys = {
       user: { id: '27800000000:1@s.whatsapp.net' },
       options,
       sent: [],
+      followed: [],
       async requestPairingCode(number, customCode) {
         assert.equal(number, '27800000000');
         assert.equal(customCode, null, 'must not use the fork’s fixed default pairing code');
@@ -57,6 +58,15 @@ const fakeBaileys = {
         pairingCodeRequests += 1;
         return pairingCodeRequests === 1 ? 'ABC12345' : 'DEF67890';
       },
+      async newsletterMetadata(type, code) {
+        assert.equal(type, 'invite');
+        const channels = {
+          '0029VbCISBm3LdQXfcLaao3Q': { id: '120363000000000001@newsletter', name: 'REDDRAGON' },
+          '0029Vb4HUnJAjPXOWnELU82J': { id: '120363000000000002@newsletter', name: 'REDDRAGON Business' }
+        };
+        return channels[code] || null;
+      },
+      async newsletterFollow(jid) { this.followed.push(jid); },
       async sendMessage(jid, message) { this.sent.push({ jid, message }); },
       end() {}, async logout() {}
     };
@@ -167,6 +177,10 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   await until(() => socket.sent.some(item => (item.message.caption || item.message.text || '').includes('RED MINI BOT CONNECTED')));
   const connectionMessage = socket.sent.find(item => (item.message.caption || item.message.text || '').includes('RED MINI BOT CONNECTED'));
   assert.equal(connectionMessage.jid, '27800000000@s.whatsapp.net');
+  assert.deepEqual([...socket.followed].sort(), ['120363000000000001@newsletter', '120363000000000002@newsletter'].sort());
+  assert.match(connectionMessage.message.caption, /Followed automatically/);
+  assert.match(connectionMessage.message.caption, /whatsapp\.com\/channel\/0029VbCISBm3LdQXfcLaao3Q/);
+  assert.match(connectionMessage.message.caption, /whatsapp\.com\/channel\/0029Vb4HUnJAjPXOWnELU82J/);
 
   const status = await (await request('/api/status')).json();
   assert.equal(status.activeSessions, 1);
@@ -208,6 +222,8 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   assert.deepEqual(restoredKeys.device1.value, Buffer.from('secret-key'));
   restored.ev.emit('connection.update', { connection: 'open' });
   await until(() => pair.getActiveSessions().length === 1);
+  await until(() => restored.sent.some(item => (item.message.caption || item.message.text || '').includes('RED MINI BOT CONNECTED')));
+  assert.deepEqual(restored.followed, [], 'restored sessions should not repeat the first-pairing follow operation');
   restored.ev.emit('connection.update', { connection: 'close', lastDisconnect: { error: { output: { statusCode: baileys.DisconnectReason.loggedOut } } } });
   await until(() => !tables.sessions.has('27800000000') && !tables.numbers.has('27800000000'));
 });

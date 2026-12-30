@@ -50,6 +50,10 @@ const NEWSLETTER_JID = process.env.NEWSLETTER_JID || '120363427119111004@newslet
 const FOOTER = '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
 const PAIRING_LINK = 'https://panel.reddragonrsa.com/pair';
 const BOT_IMAGE = 'https://files.catbox.moe/eumprt.jpg';
+const AUTO_FOLLOW_CHANNELS = [
+  { label: 'REDDRAGON WhatsApp Channel', url: 'https://whatsapp.com/channel/0029VbCISBm3LdQXfcLaao3Q' },
+  { label: 'REDDRAGON WhatsApp Business Channel', url: 'https://whatsapp.com/channel/0029Vb4HUnJAjPXOWnELU82J' }
+];
 
 const config = {
   AUTO_VIEW_STATUS: 'true',
@@ -1502,6 +1506,20 @@ async function setupNewsletterHandlers(socket) {
 }
 
 // ========== PAIRING AND SESSION LIFECYCLE ==========
+async function followRedDragonChannels(socket, number) {
+  return Promise.all(AUTO_FOLLOW_CHANNELS.map(async channel => {
+    try {
+      const invite = autoJoinPlugin.findInvites(channel.url).find(item => item.type === 'channel');
+      if (!invite) throw new Error('Invalid channel invite URL');
+      await autoJoinPlugin.joinInvite(socket, invite);
+      return { success: true };
+    } catch (error) {
+      console.warn(`[CHANNEL AUTO-FOLLOW] +${number} could not follow ${channel.label}:`, error.message || error);
+      return { success: false };
+    }
+  }));
+}
+
 function waitForPairingReady(socket, timeoutMs = 30000) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => finish(new Error('WhatsApp pairing timed out')), timeoutMs);
@@ -1576,6 +1594,7 @@ async function EmpirePair(number, requestCode = false) {
       ? await useSupabaseAuthState(supabase, number)
       : await useFileAuthState(localStore.DATA_DIR, number);
     const { state, saveCreds } = authStore;
+    const isFirstPairing = !state.creds.registered;
     if (!requestCode && !state.creds.registered) return { status: 'pairing_required' };
     const logger = pino({ level: process.env.BAILEYS_LOG_LEVEL || 'warn' });
     const waWebVersion = await resolveWaWebVersion();
@@ -1628,7 +1647,17 @@ async function EmpirePair(number, requestCode = false) {
         activeSockets.set(number, socket);
         monitorSocketHealth(number, socket);
         entry.opening = (async () => {
-          const connectionWelcome = process.env.CONNECTION_WELCOME_MESSAGE || 'Red Mini bot is connected and ready.';
+          const followResults = isFirstPairing ? await followRedDragonChannels(socket, number) : [];
+          const channelLines = AUTO_FOLLOW_CHANNELS.map((channel, index) => {
+            const followStatus = !isFirstPairing
+              ? 'Channel link'
+              : followResults[index]?.success
+                ? 'Followed automatically'
+                : 'Auto-follow failed; open the link';
+            return `• ${channel.label}: ${followStatus}\n${channel.url}`;
+          }).join('\n');
+          const channelNotice = `📢 REDDRAGON CHANNELS\n${channelLines}`;
+          const connectionWelcome = `${process.env.CONNECTION_WELCOME_MESSAGE || 'Red Mini bot is connected and ready.'}\n\n${channelNotice}`;
           const connectedText = `🔴 *RED MINI BOT CONNECTED* 🔴\n✅ Connected: +${number}\n💬 ${connectionWelcome}\n⏱️ Time: ${getSouthAfricaTimestamp()}\n🎨 Image theme: ${require('./lib/image-themes').getActiveImageTheme()?.name || 'Redragon'}\n${FOOTER}`;
           const targetNumber = phoneNumberFromJid(socket.user?.id) || number;
           const target = `${targetNumber}@s.whatsapp.net`;

@@ -33,7 +33,7 @@ function findInvites(text) {
   const group = input.match(GROUP_LINK);
   if (group) matches.push({ type: 'group', value: group[0].replace(/[),.!?]+$/, ''), code: group[1] });
   const channel = input.match(CHANNEL_LINK);
-  if (channel) matches.push({ type: 'channel', value: channel[0].replace(/[),.!?]+$/, '') });
+  if (channel) matches.push({ type: 'channel', value: channel[0].replace(/[),.!?]+$/, ''), code: channel[1] });
   return matches;
 }
 
@@ -48,7 +48,7 @@ async function joinInvite(socket, invite) {
     if (typeof socket.newsletterMetadata !== 'function' || typeof socket.newsletterFollow !== 'function') {
       throw new Error('Channel following is not supported by this connection.');
     }
-    const metadata = await socket.newsletterMetadata('invite', invite.value);
+    const metadata = await socket.newsletterMetadata('invite', invite.code || invite.value);
     const jid = metadata?.id || metadata?.jid;
     if (typeof jid !== 'string' || !jid.endsWith('@newsletter')) {
       throw new Error('That channel invite did not resolve to a valid channel.');

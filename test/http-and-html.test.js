@@ -49,6 +49,20 @@ test('frontend pages, redirect and status API are served', async () => {
   assert.ok(data.uptime >= 0);
 });
 
+test('pairing page includes soundtrack and REDDRAGON contact/social links', async () => {
+  const html = await (await request('/pair')).text();
+  for (const value of [
+    'https://files.catbox.moe/4fvjhz.mp3',
+    'https://whatsapp.com/channel/0029VbCISBm3LdQXfcLaao3Q',
+    'https://whatsapp.com/channel/0029Vb4HUnJAjPXOWnELU82J',
+    'https://wa.me/27634988678',
+    'https://facebook.com/reddragonrsa',
+    'https://t.me/darknessfreenetsquad',
+    'https://reddragonrsa.com/',
+    'musicToggle'
+  ]) assert.ok(html.includes(value), `pairing page should include ${value}`);
+});
+
 test('dashboard exposes themes, commands, and text viewer controls', async () => {
   const html = await (await request('/status')).text();
   assert.match(html, /View Themes/);
