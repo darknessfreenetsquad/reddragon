@@ -1,39 +1,37 @@
 'use strict';
 
 const { loadPlugins } = require('../plugin-loader');
-const { getHeader, getFooter } = require('../lib/theme');
+const { getHeader, getFooter, smallCaps } = require('../lib/theme');
 const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 
 const CATEGORIES = [
-  { name: 'AI', commands: ['ai', 'ask', 'chatgpt', 'gemini', 'gpt', 'imagine'] },
-  { name: 'AUDIO-EDIT', commands: ['bass', 'deep', 'nightcore', 'reverse', 'slow', 'smooth', 'vaporwave'] },
-  { name: 'CHANNEL', commands: ['channelid', 'newsletter', 'followchannel', 'unfollowchannel', 'react'] },
-  { name: 'CODING', commands: ['github', 'npm', 'paste', 'repo', 'termux'] },
-  { name: 'COMMUNITY', commands: ['groupinfo', 'tagall', 'tagme', 'poll', 'welcome'] },
-  { name: 'CONVERTER', commands: ['sticker', 'toimage', 'toaudio', 'tovideo', 'tourl', 'to-doc', 'to-music', 'to-sticker', 'converter', 'converctor'] },
-  { name: 'DEV', commands: ['alive', 'ping', 'stats', 'update', 'jid'] },
-  { name: 'DOWNLOADER', commands: ['download', 'movie', 'movies', 'video', 'apk', 'apkinfo', 'apkdownload', 'clip', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw'] },
-  { name: 'DECRYPTION', commands: ['hat', 'dark'] },
-  { name: 'EDUCATION', commands: ['bible', 'quran'] },
-  { name: 'FUN', commands: ['joke', 'meme', 'roast', 'flirt', 'truth', 'dare', 'trivia', 'riddle', 'rps'] },
-  { name: 'GROUP', commands: ['add', 'kick', 'kickall', 'promote', 'demote', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
-  { name: 'IMAGE', commands: ['img', 'fullpp', 'fullppgroup', 'groupfullpp', 'resize', 'imgresize', 'waifu'] },
-  { name: 'STALKER', commands: ['stalktiktok', 'stalkinstagram', 'stalkgithub'] },
-  { name: 'STATUS', commands: ['status', 'statusview'] },
-  { name: 'STICKER', commands: ['sticker', 's', 'take', 'steal'] },
-  { name: 'SYSTEM', commands: ['mode', 'auto', 'autojoin', 'setting', 'button', 'imagetheme', 'setimage', 'owner', 'sudo'] },
-  { name: 'TOOLS', commands: ['weather', 'translate', 'define', 'wiki', 'currency', 'calc', 'calculator', 'time', 'worldtime', 'short', 'pair', 'country'] },
-  { name: 'UPLOADER', commands: ['upload', 'tourl', 'to-url', 'paste'] },
-  { name: 'UTILITY', commands: ['vv', 'vv2', 'viewonce', 'vo', 'once', 'rvo', 'profile', 'help'] },
-  { name: 'WA-BUSINESS', commands: ['business', 'catalog', 'product', 'cart'] }
+  { name: 'AI', label: 'Artificial Intelligence', commands: ['ai', 'ask', 'chatgpt', 'gemini', 'gpt', 'imagine'] },
+  { name: 'AUDIO-EDIT', label: 'Music & Audio', commands: ['bass', 'deep', 'nightcore', 'reverse', 'slow', 'smooth', 'vaporwave'] },
+  { name: 'CHANNEL', label: 'Channels', commands: ['channelid', 'newsletter', 'followchannel', 'unfollowchannel', 'react'] },
+  { name: 'CODING', label: 'Website & Network', commands: ['github', 'npm', 'paste', 'repo', 'termux'] },
+  { name: 'COMMUNITY', label: 'Community', commands: ['groupinfo', 'tagall', 'tagme', 'poll', 'welcome'] },
+  { name: 'CONVERTER', label: 'QR & Converter Studio', commands: ['sticker', 'toimage', 'toaudio', 'tovideo', 'tourl', 'to-doc', 'to-music', 'to-sticker', 'converter', 'converctor'] },
+  { name: 'DEV', label: 'Bot Info', commands: ['alive', 'ping', 'stats', 'update', 'jid'] },
+  { name: 'DOWNLOADER', label: 'Downloaders', commands: ['download', 'movie', 'movies', 'video', 'apk', 'apkinfo', 'apkdownload', 'clip', 'ytdl', 'ytvideo', 'ytaudio', 'ytsearch', 'ytv1', 'ytv2', 'fb', 'facebook', 'instagram', 'ig', 'tiktok', 'tt', 'twitter', 'tw'] },
+  { name: 'DECRYPTION', label: 'Security & Decryption', commands: ['hat', 'dark'] },
+  { name: 'EDUCATION', label: 'Study & Education', commands: ['bible', 'quran'] },
+  { name: 'FUN', label: 'Fun & Games', commands: ['joke', 'meme', 'roast', 'flirt', 'truth', 'dare', 'trivia', 'riddle', 'rps'] },
+  { name: 'GROUP', label: 'Group Management', commands: ['add', 'kick', 'kickall', 'promote', 'demote', 'groupstatus', 'mute', 'open', 'adddescription', 'addstgroup', 'addstchannel'] },
+  { name: 'IMAGE', label: 'Cards & Images', commands: ['img', 'fullpp', 'fullppgroup', 'groupfullpp', 'resize', 'imgresize', 'waifu'] },
+  { name: 'STALKER', label: 'Social Media', commands: ['stalktiktok', 'stalkinstagram', 'stalkgithub'] },
+  { name: 'STATUS', label: 'Status Tools', commands: ['status', 'statusview'] },
+  { name: 'STICKER', label: 'Stickers', commands: ['sticker', 's', 'take', 'steal'] },
+  { name: 'SYSTEM', label: 'Owner & Settings', commands: ['mode', 'auto', 'autojoin', 'setting', 'button', 'imagetheme', 'setimage', 'owner', 'sudo'] },
+  { name: 'TOOLS', label: 'Utilities', commands: ['weather', 'translate', 'define', 'wiki', 'currency', 'calc', 'calculator', 'time', 'worldtime', 'short', 'pair', 'country'] },
+  { name: 'UPLOADER', label: 'Uploaders', commands: ['upload', 'tourl', 'to-url', 'paste'] },
+  { name: 'UTILITY', label: 'Other Tools', commands: ['vv', 'vv2', 'viewonce', 'vo', 'once', 'rvo', 'profile', 'help'] },
+  { name: 'WA-BUSINESS', label: 'WhatsApp Business', commands: ['business', 'catalog', 'product', 'cart'] }
 ];
 
 const HIDDEN = new Set(['menu', 'musicaudio', 'musicdoc', 'to-url', 'todoc', 'tomusic', 'tosticker', 'ttstalk', 'igstalk', 'githubstalk', 'imageblur']);
-// WhatsApp list messages allow at most 10 rows total, including navigation rows.
-const CATEGORY_PAGE_SIZE = 8;
-const COMMAND_PAGE_SIZE = 7;
 const MENU_BRAND = 'ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
 const MENU_TAGLINE = 'ᴍᴀᴋᴇ ᴛʜɪɴɢs ᴄᴏᴏʟ';
+const PAIR_URL = 'https://panel.reddragonrsa.com/pair';
 
 function getAvailable() {
   const names = new Set(loadPlugins().keys());
@@ -46,57 +44,48 @@ function getCategories() {
   const seen = new Set();
   const categories = CATEGORIES.map(category => ({
     name: category.name,
+    label: category.label,
     commands: category.commands.filter(command => available.has(command) && !seen.has(command) && seen.add(command))
   })).filter(category => category.commands.length);
   const rest = [...available].filter(command => !seen.has(command)).sort();
-  if (rest.length) categories.push({ name: 'OTHER', commands: rest });
+  if (rest.length) categories.push({ name: 'OTHER', label: 'Other Commands', commands: rest });
   return categories;
 }
 
-function pageNumber(value) {
-  const page = Number(value);
-  return Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
-}
+function buildTextMenu(prefix = '.', themeName = 'Redragon') {
+  const sections = getCategories().map(category => [
+    `╭─「 ✦ ${smallCaps(category.label)} ✦ 」`,
+    ...category.commands.map(command => `┃  ◈ ${prefix}${command}`),
+    '╰' + '┄'.repeat(20)
+  ].join('\n'));
 
-function categoryPage(page = 1) {
-  const all = getCategories();
-  const totalPages = Math.max(1, Math.ceil(all.length / CATEGORY_PAGE_SIZE));
-  const current = Math.min(pageNumber(page), totalPages);
-  return { categories: all.slice((current - 1) * CATEGORY_PAGE_SIZE, current * CATEGORY_PAGE_SIZE), page: current, totalPages };
-}
-
-function singleSelectButton(title, sectionTitle, rows) {
-  return {
-    name: 'single_select',
-    buttonParamsJson: JSON.stringify({
-      title,
-      sections: [{ title: sectionTitle, rows }]
-    })
-  };
-}
-
-function themedCaption(prefix, themeName, heading, prompt) {
-  return [
-    heading,
+  const header = [
     MENU_BRAND,
     MENU_TAGLINE,
-    `🎨 ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${themeName}`,
+    `🎨 ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${smallCaps(themeName)}`,
     '',
     ...getHeader(prefix),
-    '',
-    ...getFooter(prefix),
-    '',
-    prompt
-  ].join('\\n');
+    ''
+  ].join('\n');
+
+  const infoHint = loadPlugins().has('info') ? `┃  💡 ${prefix}info <command>` : `┃  💡 ${prefix}help <command>`;
+  const footer = [
+    '╭─「 ✦ ᴄᴏᴍᴍᴀɴᴅ ɢᴜɪᴅᴇ ✦ 」',
+    infoHint,
+    `┃  🌐 Pair WhatsApp: ${PAIR_URL}`,
+    `┃  ${MENU_BRAND}`,
+    '╰' + '┄'.repeat(20),
+    ...getFooter(prefix)
+  ].join('\n');
+
+  return [header, sections.join('\n\n'), footer].filter(Boolean).join('\n');
 }
 
-async function sendThemedMenuPicker(socket, jid, ctx, options) {
-  const { prefix = '.', title, pickerTitle, sectionTitle, rows, prompt } = options;
+async function sendTextMenu(socket, jid, ctx) {
+  const prefix = ctx.prefix || '.';
   const theme = getActiveImageTheme() || { name: 'Redragon' };
+  const caption = buildTextMenu(prefix, theme.name);
   const imageUrl = getImageUrl('menu', theme.name);
-  const interactiveButtons = [singleSelectButton(pickerTitle, sectionTitle, rows)];
-  const caption = themedCaption(prefix, theme.name, title, prompt);
-  const footer = '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs';
 
   if (imageUrl) {
     try {
@@ -104,105 +93,23 @@ async function sendThemedMenuPicker(socket, jid, ctx, options) {
         image: { url: imageUrl },
         caption,
         title: 'RED XMD MENU',
-        subtitle: `ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${theme.name}`,
-        footer,
-        interactiveButtons
+        subtitle: `ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${smallCaps(theme.name)}`,
+        footer: '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs'
       }, { quoted: ctx.msg });
       return;
     } catch (error) {
-      console.warn('Themed menu image failed; sending the same native menu as text:', error.message);
+      console.warn('Themed menu image failed; sending the menu as text:', error.message);
     }
   }
 
-  await socket.sendMessage(jid, {
-    text: caption,
-    footer,
-    interactiveButtons
-  }, { quoted: ctx.msg });
-}
-
-async function sendCategoryList(socket, jid, ctx, page = 1) {
-  const data = categoryPage(page);
-  const prefix = ctx.prefix || '.';
-  const rows = data.categories.map(category => ({
-    title: `${category.name} (${category.commands.length})`,
-    rowId: prefix + 'menu category ' + encodeURIComponent(category.name)
-  }));
-  if (data.page > 1) rows.push({
-    title: '← PREVIOUS CATEGORIES',
-    description: 'Go to page ' + (data.page - 1),
-    rowId: prefix + 'menu page ' + (data.page - 1)
-  });
-  if (data.page < data.totalPages) rows.push({
-    title: 'NEXT CATEGORIES →',
-    description: 'Go to page ' + (data.page + 1),
-    rowId: prefix + 'menu page ' + (data.page + 1)
-  });
-
-  const theme = getActiveImageTheme()?.name || 'Redragon';
-  await sendThemedMenuPicker(socket, jid, ctx, {
-    prefix,
-    title: 'RED XMD MENU',
-    pickerTitle: 'Open menu',
-    sectionTitle: '❌ CATEGORIES',
-    rows,
-    prompt: `Choose a menu category • Page ${data.page}/${data.totalPages} • Image theme: ${theme}`
-  });
-}
-
-async function sendCommandList(socket, jid, ctx, categoryName, requestedPage = 1) {
-  const category = getCategories().find(item => item.name.toLowerCase() === categoryName.toLowerCase());
-  if (!category) return sendCategoryList(socket, jid, ctx, 1);
-
-  const prefix = ctx.prefix || '.';
-  const totalPages = Math.max(1, Math.ceil(category.commands.length / COMMAND_PAGE_SIZE));
-  const page = Math.min(pageNumber(requestedPage), totalPages);
-  const start = (page - 1) * COMMAND_PAGE_SIZE;
-  const commands = category.commands.slice(start, start + COMMAND_PAGE_SIZE);
-  const encodedCategory = encodeURIComponent(category.name);
-  const rows = commands.map(command => ({
-    title: prefix + command,
-    description: 'Run command',
-    rowId: prefix + command
-  }));
-  if (page > 1) rows.push({
-    title: '← PREVIOUS COMMANDS',
-    description: 'Go to page ' + (page - 1),
-    rowId: prefix + 'menu category ' + encodedCategory + ' ' + (page - 1)
-  });
-  if (page < totalPages) rows.push({
-    title: 'NEXT COMMANDS →',
-    description: 'Go to page ' + (page + 1),
-    rowId: prefix + 'menu category ' + encodedCategory + ' ' + (page + 1)
-  });
-  rows.push({ title: '← BACK TO CATEGORIES', description: 'Return to categories', rowId: prefix + 'menu' });
-
-  const theme = getActiveImageTheme()?.name || 'Redragon';
-  await sendThemedMenuPicker(socket, jid, ctx, {
-    prefix,
-    title: `${category.name.toUpperCase()} COMMANDS`,
-    pickerTitle: 'Open commands',
-    sectionTitle: `${category.name.toUpperCase()} COMMANDS`,
-    rows,
-    prompt: `Choose a command • Page ${page}/${totalPages} • ${category.commands.length} commands • Image theme: ${theme}`
-  });
+  await socket.sendMessage(jid, { text: caption }, { quoted: ctx.msg });
 }
 
 module.exports = {
   commands: ['menu', 'help', 'list'],
   getCategories,
+  buildTextMenu,
   async run(ctx) {
-    const { socket, from, args = [] } = ctx;
-    if (String(args[0] || '').toLowerCase() === 'category') {
-      let categoryName = String(args[1] || '');
-      try {
-        categoryName = decodeURIComponent(categoryName);
-      } catch (_) {
-        // Treat an invalid escape sequence literally; normal category names remain usable.
-      }
-      return sendCommandList(socket, from, ctx, categoryName, args[2]);
-    }
-    const page = String(args[0] || '').toLowerCase() === 'page' ? args[1] : 1;
-    return sendCategoryList(socket, from, ctx, page);
+    return sendTextMenu(ctx.socket, ctx.from, ctx);
   }
 };
