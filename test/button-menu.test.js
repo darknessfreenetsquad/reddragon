@@ -49,22 +49,24 @@ test('button toggle persists the global setting and mirrors the legacy menu key'
   assert.equal((await on.getUserConfig()).MENU_BUTTONS_ENABLED, true);
 });
 
-test('menu sends one long text menu with no category picker or interactive buttons', async () => {
+test('menu sends themed artwork and one complete text catalogue without picker buttons', async () => {
   const ctx = context();
   await menu.run(ctx);
-  assert.equal(ctx.socket.sent.length, 1);
-  const message = ctx.socket.sent[0];
-  assert.ok(message.image, 'menu should retain its active themed image');
-  assert.equal(message.image.url, getActiveImageTheme().menu);
-  assert.equal(message.title, 'RED XMD MENU');
+  assert.equal(ctx.socket.sent.length, 2);
+  const artwork = ctx.socket.sent[0];
+  const message = ctx.socket.sent[1];
+  assert.ok(artwork.image, 'menu should retain its active themed image');
+  assert.equal(artwork.image.url, getActiveImageTheme().menu);
+  assert.equal(artwork.title, 'RED XMD MENU');
+  assert.equal(artwork.interactiveButtons, undefined);
+  assert.ok(message.text, 'the complete command catalogue must be plain text');
   assert.equal(message.interactiveButtons, undefined);
-  assert.match(message.caption, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs/);
-  assert.match(message.caption, /ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ:/);
-  assert.match(message.caption, /plugins loaded/);
-  assert.match(message.caption, /Prefix:/);
-  assert.match(message.caption, /ᴅᴏᴡɴʟᴏᴀᴅᴇʀs/);
-  assert.match(message.caption, /Pair WhatsApp: https:\/\/panel\.reddragonrsa\.com\/pair/);
-  assert.match(message.caption, /\\n|\n/);
+  assert.match(message.text, /ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs/);
+  assert.match(message.text, /ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ:/);
+  assert.match(message.text, /plugins loaded/);
+  assert.match(message.text, /Prefix:/);
+  assert.match(message.text, /ᴅᴏᴡɴʟᴏᴀᴅᴇʀs/);
+  assert.match(message.text, /Pair WhatsApp: https:\/\/panel\.reddragonrsa\.com\/pair/);
 });
 
 test('menu groups only commands that are actually loaded and keeps every command reachable', () => {
@@ -82,6 +84,6 @@ test('menu groups only commands that are actually loaded and keeps every command
 test('menu honours the configured command prefix in its single text message', async () => {
   const ctx = context({ prefix: '!' });
   await menu.run(ctx);
-  assert.match(ctx.socket.sent[0].caption, /!download|!video/);
-  assert.match(ctx.socket.sent[0].caption, /Prefix: `!`/);
+  assert.match(ctx.socket.sent.at(-1).text, /!download|!video/);
+  assert.match(ctx.socket.sent.at(-1).text, /Prefix: `!`/);
 });
