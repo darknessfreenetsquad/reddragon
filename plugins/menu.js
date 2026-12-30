@@ -98,7 +98,7 @@ async function sendTextMenu(socket, jid, ctx) {
     try {
       await socket.sendMessage(jid, {
         image: { url: imageUrl },
-        caption: `${MENU_BRAND}\\n🎨 ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${smallCaps(theme.name)}`,
+        caption: `${MENU_BRAND}\n🎨 ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${smallCaps(theme.name)}`,
         title: 'RED XMD MENU',
         subtitle: `ɪᴍᴀɢᴇ ᴛʜᴇᴍᴇ: ${smallCaps(theme.name)}`,
         footer: '© ʀᴇᴅ ᴅʀᴀɢᴏɴ ᴅғs'
