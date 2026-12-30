@@ -59,7 +59,9 @@ test('pairing page includes soundtrack and REDDRAGON contact/social links', asyn
     'https://facebook.com/reddragonrsa',
     'https://t.me/darknessfreenetsquad',
     'https://reddragonrsa.com/',
-    'musicToggle'
+    'musicToggle',
+    'codeExpiryMessage',
+    'startPairingCountdown'
   ]) assert.ok(html.includes(value), `pairing page should include ${value}`);
 });
 

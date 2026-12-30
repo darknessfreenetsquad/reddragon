@@ -115,8 +115,12 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   const [first, second] = await Promise.all([postCode(), postCode()]);
   assert.equal(first.status, 200);
   assert.equal(second.status, 200);
-  assert.equal((await first.json()).code, 'ABC12345');
-  assert.equal((await second.json()).code, 'ABC12345');
+  const firstResponse = await first.json();
+  const secondResponse = await second.json();
+  assert.equal(firstResponse.code, 'ABC12345');
+  assert.equal(secondResponse.code, 'ABC12345');
+  assert.ok(firstResponse.expiresInMs > 0 && firstResponse.expiresInMs <= 300000);
+  assert.ok(secondResponse.expiresInMs > 0 && secondResponse.expiresInMs <= 300000);
   assert.equal(sockets.length, 1, 'duplicate pairing requests must share one socket');
   assert.equal(pairingCodeRequests, 1, 'simultaneous requests must generate only one code');
   await new Promise(resolve => setTimeout(resolve, 350));
@@ -130,6 +134,7 @@ test('pairing registers handlers, persists credentials and keys, tracks active s
   assert.deepEqual(socket.options.version, liveWaVersion);
   assert.equal(liveVersionFetches, 1, 'the validated live version is cached for the process');
   assert.deepEqual(socket.options.browser, baileys.Browsers.ubuntu('Chrome'), 'pairing must advertise the canonical Ubuntu Chrome identity');
+  assert.equal(socket.options.qrTimeout, 600000, 'QR refs must outlive the 5-minute pairing-code window');
   socket.ev.emit('messages.upsert', {
     messages: [{ key: { remoteJid: '27800000000@s.whatsapp.net', fromMe: true }, message: { conversation: '.menu' } }]
   });

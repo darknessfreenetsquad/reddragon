@@ -1540,6 +1540,23 @@ function waitForPairingReady(socket, timeoutMs = 30000) {
   });
 }
 
+function armPairingExpiry(number, entry) {
+  clearTimeout(entry.timer);
+  entry.expiresAt = Date.now() + config.OTP_EXPIRY;
+  entry.timer = setTimeout(() => {
+    if (connectingSockets.get(number) === entry) {
+      connectingSockets.delete(number);
+      entry.code = null;
+      entry.socket.end?.(new Error('Pairing attempt expired'));
+    }
+  }, config.OTP_EXPIRY);
+  entry.timer.unref?.();
+}
+
+function pairingExpiryMs(entry) {
+  return Math.max(0, (entry.expiresAt || Date.now()) - Date.now());
+}
+
 async function refreshPairingCode(number, entry) {
   const authStore = authStores.get(entry.socket);
   if (!authStore) throw new Error('Pairing session is unavailable');
@@ -1553,15 +1570,8 @@ async function refreshPairingCode(number, entry) {
       if (activeSockets.get(number) === entry.socket) return { status: 'already_connected' };
       if (connectingSockets.get(number) !== entry) throw new Error('Pairing session expired; request a new code');
       entry.code = code;
-      clearTimeout(entry.timer);
-      entry.timer = setTimeout(() => {
-        if (connectingSockets.get(number) === entry) {
-          connectingSockets.delete(number);
-          entry.socket.end?.(new Error('Pairing attempt expired'));
-        }
-      }, config.OTP_EXPIRY);
-      entry.timer.unref?.();
-      return { code };
+      armPairingExpiry(number, entry);
+      return { code, expiresInMs: pairingExpiryMs(entry) };
     } catch (err) {
       lastError = err;
       if (i + 1 < config.MAX_RETRIES) await delay(2000);
@@ -1608,6 +1618,8 @@ async function EmpirePair(number, requestCode = false) {
       markOnlineOnConnect: true,
       connectTimeoutMs: 60000,
       defaultQueryTimeoutMs: 60000,
+      // Keep WhatsApp's QR refs available throughout the shorter code-validity window.
+      qrTimeout: config.OTP_EXPIRY * 2,
       keepAliveIntervalMs: Number(process.env.WA_KEEPALIVE_MS) || 25000
     };
     if (waWebVersion) socketOptions.version = waWebVersion;
@@ -1723,7 +1735,10 @@ async function EmpirePair(number, requestCode = false) {
           entry.code = await socket.requestPairingCode(number, null);
           if (!entry.code) throw new Error('No pairing code returned');
           await authStore.flush();
-          return { code: entry.code };
+          if (activeSockets.get(number) === socket) return { status: 'already_connected' };
+          if (connectingSockets.get(number) !== entry) throw new Error('Pairing session expired; request a new code');
+          armPairingExpiry(number, entry);
+          return { code: entry.code, expiresInMs: pairingExpiryMs(entry) };
         } catch (err) {
           lastError = err;
           if (i + 1 < config.MAX_RETRIES) await delay(2000);

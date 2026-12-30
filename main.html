@@ -334,6 +334,7 @@
                 <i class="fas fa-key"></i> Your Pairing Code
                 <div class="code-display" id="codeDisplay">------</div>
                 <button class="copy-btn" id="copyBtn"><i class="far fa-copy"></i> Copy Code</button>
+                <div class="info-text" id="codeExpiryMessage" role="status" aria-live="polite">Complete pairing before this code expires.</div>
                 <div class="info-text">
                     <i class="fab fa-whatsapp"></i> Open WhatsApp → Settings → Linked Devices → Link with phone number
                 </div>
@@ -364,8 +365,10 @@
         const resultBox = document.getElementById('resultBox');
         const codeDisplay = document.getElementById('codeDisplay');
         const copyBtn = document.getElementById('copyBtn');
+        const codeExpiryMessage = document.getElementById('codeExpiryMessage');
         const pairingSong = document.getElementById('pairingSong');
         const musicToggle = document.getElementById('musicToggle');
+        let codeExpiryTimer = null;
 
         function setMusicState(isPlaying) {
             const label = isPlaying ? 'Pause background music' : 'Play background music';
@@ -386,6 +389,29 @@
         });
         pairingSong.play().then(() => setMusicState(true)).catch(() => setMusicState(false));
 
+        function startPairingCountdown(expiresInMs) {
+            if (codeExpiryTimer) clearInterval(codeExpiryTimer);
+            copyBtn.disabled = false;
+            const expiryAt = Date.now() + Math.max(0, Number(expiresInMs) || 300000);
+            const updateCountdown = () => {
+                const remainingMs = expiryAt - Date.now();
+                if (remainingMs <= 0) {
+                    clearInterval(codeExpiryTimer);
+                    codeExpiryTimer = null;
+                    codeDisplay.textContent = 'EXPIRED';
+                    copyBtn.disabled = true;
+                    codeExpiryMessage.textContent = 'This code expired. Generate a fresh code before linking.';
+                    return;
+                }
+                const remainingSeconds = Math.ceil(remainingMs / 1000);
+                const minutes = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+                const seconds = String(remainingSeconds % 60).padStart(2, '0');
+                codeExpiryMessage.textContent = `Code expires in ${minutes}:${seconds}. Complete linking before it reaches zero.`;
+            };
+            updateCountdown();
+            codeExpiryTimer = setInterval(updateCountdown, 1000);
+        }
+
         async function generateCode() {
             if (pairBtn.disabled) return;
             let number = phoneInput.value.trim();
@@ -398,6 +424,10 @@
             if (number.length < 10 || number.length > 15) {
                 alert('Please enter a valid number with country code');
                 return;
+            }
+            if (codeExpiryTimer) {
+                clearInterval(codeExpiryTimer);
+                codeExpiryTimer = null;
             }
             pairBtn.disabled = true;
             pairBtn.innerHTML = '<div class="spinner"></div> Requesting code...';
@@ -421,6 +451,7 @@
                 } else if (data.code) {
                     codeDisplay.textContent = data.code;
                     resultBox.classList.add('show');
+                    startPairingCountdown(data.expiresInMs);
                 } else if (data.status === 'already_connected') {
                     alert('This number is already connected.');
                 } else if (data.status === 'connecting') {
@@ -443,7 +474,7 @@
 
         copyBtn.addEventListener('click', async () => {
             const code = codeDisplay.textContent.trim();
-            if (!code || code === '------') {
+            if (!code || code === '------' || code === 'EXPIRED') {
                 alert('Generate a pairing code first.');
                 return;
             }
