@@ -91,7 +91,7 @@ module.exports = {
     try {
       const buffer = await downloadMedia(media);
       const mime = media.content.mimetype || 'application/octet-stream';
-      const filename = (media.content.fileName || 'reddragon-upload') + extensionFor(mime, media.content.fileName, media.type);
+      const filename = media.content.fileName || ('reddragon-upload' + extensionFor(mime, '', media.type));
       const form = new FormData();
       form.append('reqtype', 'fileupload');
       form.append('userhash', '');
