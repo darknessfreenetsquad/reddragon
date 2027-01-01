@@ -163,6 +163,7 @@ async function transformZip(input, mode) {
   });
   const stats = { processed: 0, unchanged: 0, entries: 0, expanded: 0 };
   const seen = new Set();
+  const outputPaths = new Set();
   const processing = new Promise((resolve, reject) => {
     let settled = false;
     const fail = e => { if (!settled) { settled = true; try { zip.close(); } catch {} reject(e); } };
@@ -177,7 +178,12 @@ async function transformZip(input, mode) {
         if (seen.has(name)) throw new Error('ZIP contains duplicate paths.');
         seen.add(name);
         if (((entry.externalFileAttributes >>> 16) & 0xF000) === 0xA000) throw new Error('ZIP symlinks are not supported.');
-        if (name.endsWith('/')) { outZip.addEmptyDirectory(name); return next(); }
+        if (name.endsWith('/')) {
+          if (outputPaths.has(name)) throw new Error('ZIP output path collision: ' + name);
+          outputPaths.add(name);
+          outZip.addEmptyDirectory(name);
+          return next();
+        }
         const declared = Number(entry.uncompressedSize || 0);
         stats.expanded += declared;
         if (stats.expanded > MAX_EXPANDED) throw new Error('ZIP expands beyond 25 MB.');
@@ -198,7 +204,8 @@ async function transformZip(input, mode) {
         } else {
           stats.unchanged++;
         }
-        if (seen.has(target) && target !== name) throw new Error('ZIP output path collision: ' + target);
+        if (outputPaths.has(target)) throw new Error('ZIP output path collision: ' + target);
+        outputPaths.add(target);
         outZip.addBuffer(result, target);
         next();
       } catch (e) { fail(e); }
