@@ -26,7 +26,9 @@
     "sharp": "^0.35.5",
     "link-preview-js": "^3.2.0",
     "yt-search": "^2.12.1",
-    "vexil-obf": "https://gitpkg.now.sh/7ucg/VEXIL/packages/vexil-obf?main"
+    "vexil-obf": "https://gitpkg.now.sh/7ucg/VEXIL/packages/vexil-obf?main",
+    "yauzl": "^3.2.0",
+    "yazl": "^3.3.1"
   },
   "engines": {
     "node": ">=22"
