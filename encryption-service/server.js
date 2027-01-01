@@ -22,6 +22,16 @@ const MAX_JS = 150 * 1024;
 const MAX_ENTRIES = 300;
 const MAGIC = Buffer.from('RDRGNC01');
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_UPLOAD, files: 1 } });
+let activeJobs = 0;
+function jobGate(req, res, next) {
+  if (activeJobs >= 1) return res.status(429).json({ ok: false, error: 'PANEL_BUSY_TRY_AGAIN' });
+  activeJobs += 1;
+  let released = false;
+  const release = () => { if (!released) { released = true; activeJobs = Math.max(0, activeJobs - 1); } };
+  res.once('finish', release);
+  res.once('close', release);
+  next();
+}
 
 if (!TOKEN || TOKEN.length < 32) {
   console.error('[REDDRAGON-CRYPT] Set REDDRAGON_ENCRYPTION_TOKEN to a random secret of at least 32 characters.');
@@ -228,7 +238,7 @@ async function fetchGithubZip(url) {
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'reddragon-encryption', version: 1 }));
 app.get('/v1/status', auth, (_req, res) => res.json({ ok: true, algorithms: ['AES-256-GCM', 'RSA-OAEP-SHA256'], keyReady: true }));
 
-app.post('/v1/encrypt', auth, (req, res, next) => {
+app.post('/v1/encrypt', auth, jobGate, (req, res, next) => {
   if (req.is('application/json')) return next();
   upload.single('file')(req, res, next);
 }, async (req, res) => {
@@ -252,7 +262,7 @@ app.post('/v1/encrypt', auth, (req, res, next) => {
   } catch (e) { res.status(400).json({ ok: false, error: String(e.message || e).slice(0, 240) }); }
 });
 
-app.post('/v1/decrypt', auth, upload.single('file'), async (req, res) => {
+app.post('/v1/decrypt', auth, jobGate, upload.single('file'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ ok: false, error: 'FILE_REQUIRED' });
     const input = req.file.buffer;
