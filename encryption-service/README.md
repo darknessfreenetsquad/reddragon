@@ -30,7 +30,7 @@ Set on the bot application:
 
 The service encrypts JavaScript file bytes reversibly with AES-256-GCM. Each file uses a random data key wrapped by the service's RSA-OAEP-SHA256 public key. ZIPs retain non-JavaScript entries and directory paths; JavaScript files are stored as `.rdenc` entries and restored by decryption.
 
-This is file encryption, not JavaScript obfuscation. Encrypted JavaScript must be decrypted before execution. The service does not compile/obfuscate Python, Java, PHP, Lua, C or C++.
+CI includes single-file and ZIP encrypt/decrypt round-trip smoke tests.\n\nThis is file encryption, not JavaScript obfuscation. Encrypted JavaScript must be decrypted before execution. The service does not compile/obfuscate Python, Java, PHP, Lua, C or C++.
 
 ## Limits and safety
 
