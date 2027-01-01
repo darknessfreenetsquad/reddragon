@@ -201,7 +201,7 @@ module.exports = {
         ]);
         result = await callService('encrypt', { githubUrl });
       } else {
-        const source = info.payload.replace(/^\x60\x60\x60(?:javascript|js)?\s*\r?\n/i, '').replace(/\r?\n\x60\x60\x60\s*$/, '').trim();
+        const source = (info.payload || quotedSource).replace(/^\x60\x60\x60(?:javascript|js)?\s*\r?\n/i, '').replace(/\r?\n\x60\x60\x60\s*$/, '').trim();
         if (!source) return reply(['❌ No JavaScript source was supplied.']);
         if (Buffer.byteLength(source, 'utf8') > 150 * 1024) return reply(['❌ Pasted JavaScript exceeds 150 KB.']);
         await reply(['🔐 Encryption job accepted.', '⚙️ Sending JavaScript to the panel service.']);
