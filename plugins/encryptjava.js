@@ -73,12 +73,18 @@ async function downloadDocument(document) {
   return streamToBuffer(stream, MAX_SOURCE_BYTES);
 }
 
+function cleanSource(value) {
+  return String(value || '').trim()
+    .replace(/^```(?:javascript|js)?\s*\r?\n/i, '')
+    .replace(/\r?\n```\s*$/, '')
+    .trim();
+}
+
 function extractPastedSource(message) {
   const text = getText(message);
   if (!text) return '';
-  const firstBreak = text.search(/[\r\n]/);
-  if (firstBreak < 0) return '';
-  return text.slice(firstBreak).replace(/^\r?\n/, '').trim();
+  const command = text.match(/^\s*\.encryptjava\b(?:\s+max\b)?\s*/i);
+  return cleanSource(command ? text.slice(command[0].length) : '');
 }
 
 function safeFileName(name) {
@@ -106,7 +112,6 @@ module.exports = {
     try {
       const context = getContext(msg?.message);
       const quoted = context.quotedMessage ? unwrap(context.quotedMessage) : null;
-      const current = unwrap(msg?.message);
       let source = '';
       let outputName = 'pasted-code.encrypted.js';
 
