@@ -4,7 +4,8 @@ const {
   prepareWAMessageMedia,
   generateWAMessageFromContent,
   proto,
-  downloadMediaMessage
+  downloadMediaMessage,
+  normalizeMessageContent
 } = require('@whiskeysockets/baileys');
 const { redDragon } = require('../lib/response-style');
 
@@ -19,121 +20,150 @@ const COLORS = {
   orange: 0xFFFFA500
 };
 
-function normalizeJid(jid) {
-  return String(jid || '').split(':')[0];
-}
+const MEDIA_TYPES = ['imageMessage', 'videoMessage', 'audioMessage'];
 
 function unwrapMessage(message) {
-  let current = message;
-  for (let i = 0; i < 6 && current; i++) {
-    const key = Object.keys(current).find(name =>
-      ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension', 'documentWithCaptionMessage'].includes(name)
-    );
-    if (!key) break;
-    current = current[key]?.message;
+  let current = normalizeMessageContent(message) || message || {};
+  for (let i = 0; i < 8 && current; i += 1) {
+    const nested = current.ephemeralMessage?.message ||
+      current.viewOnceMessage?.message ||
+      current.viewOnceMessageV2?.message ||
+      current.viewOnceMessageV2Extension?.message ||
+      current.documentWithCaptionMessage?.message ||
+      current.editedMessage?.message;
+    if (!nested) break;
+    current = normalizeMessageContent(nested) || nested;
   }
   return current || {};
+}
+
+function getQuotedMedia(msg) {
+  const current = unwrapMessage(msg?.message);
+  const context = current.extendedTextMessage?.contextInfo ||
+    current.imageMessage?.contextInfo ||
+    current.videoMessage?.contextInfo ||
+    current.audioMessage?.contextInfo;
+  if (!context?.quotedMessage) return null;
+
+  const quoted = unwrapMessage(context.quotedMessage);
+  const mediaType = MEDIA_TYPES.find(type => quoted[type]);
+  if (!mediaType || !context.stanzaId) return null;
+
+  return {
+    context,
+    quoted,
+    mediaType,
+    wrapper: {
+      key: {
+        remoteJid: msg.key?.remoteJid || msg.key?.participant || '',
+        id: context.stanzaId,
+        ...(context.participant ? { participant: context.participant } : {})
+      },
+      message: context.quotedMessage
+    }
+  };
+}
+
+function parseText(value) {
+  const parts = String(value || '').split(',').map(part => part.trim());
+  return {
+    text: parts[0] || '',
+    color: COLORS[String(parts[1] || 'green').toLowerCase()] || COLORS.green
+  };
 }
 
 module.exports = {
   commands: ['groupstatus', 'gstatus'],
   async run(ctx) {
     const { socket, from, msg, args = [], footer, isOwner } = ctx;
-    if (!isOwner) {
-      await socket.sendMessage(from, {
-        text: redDragon('GROUP STATUS', ['Owner-only command.'], footer)
-      }, { quoted: msg });
-      return;
+    const sendReply = lines => socket.sendMessage(from, {
+      text: redDragon('GROUP STATUS', lines, footer)
+    }, { quoted: msg });
+
+    if (!isOwner) return sendReply(['Owner-only command.']);
+
+    const inGroup = String(from || '').endsWith('@g.us');
+    const rawArgs = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
+    const quotedMedia = getQuotedMedia(msg);
+    let groupId = inGroup ? from : '';
+    let statusText = rawArgs;
+    let color = COLORS.green;
+
+    if (!inGroup) {
+      if (quotedMedia) {
+        const match = rawArgs.match(/^(\S+@g\.us)(?:\s+([\s\S]*))?$/);
+        if (!match) {
+          return sendReply([
+            'Reply to an image, video or audio, then use:',
+            '.gstatus <group-jid> [caption]'
+          ]);
+        }
+        groupId = match[1];
+        statusText = match[2] || '';
+      } else {
+        const match = rawArgs.match(/^(\d+-\d+@g\.us)\s*,\s*([\s\S]+)$/);
+        if (!match) {
+          return sendReply([
+            'Usage inside a group: .groupstatus Your status text',
+            'Reply to media inside a group: .groupstatus [optional caption]',
+            'From DM: .gstatus groupjid,text',
+            'For media from DM: reply to media with .gstatus groupjid [caption]'
+          ]);
+        }
+        groupId = match[1];
+        const parsed = parseText(match[2]);
+        statusText = parsed.text;
+        color = parsed.color;
+      }
+    }
+
+    if (!/^\d+-\d+@g\.us$/.test(groupId)) {
+      return sendReply(['Could not determine the target group. Use a valid group JID ending in @g.us.']);
     }
 
     try {
-      const quoted = ctx.quoted || msg?.quoted || null;
-      const inGroup = String(from || '').endsWith('@g.us');
-      let groupId = inGroup ? from : '';
-      let messageText = '';
-      let color = COLORS.green;
-
-      if (!inGroup) {
-        const raw = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
-        const commaParts = raw.split(',').map(part => part.trim());
-        if (quoted) {
-          groupId = args[0] || '';
-        } else {
-          if (commaParts.length < 2) {
-            await socket.sendMessage(from, {
-              text: redDragon('GROUP STATUS', [
-                'Usage in DM: .gstatus groupjid,text,color',
-                'Example: .gstatus 12345-678@g.us,Hello group!,blue',
-                'Or quote image/video/audio and use: .gstatus groupjid'
-              ], footer)
-            }, { quoted: msg });
-            return;
-          }
-          groupId = commaParts[0];
-          messageText = commaParts[1];
-          const colorName = String(commaParts[2] || 'green').toLowerCase();
-          if (COLORS[colorName]) color = COLORS[colorName];
-        }
-      } else {
-        messageText = (Array.isArray(args) ? args.join(' ') : String(args || '')).trim();
-      }
-
-      if (!/^[0-9]+-[0-9]+@g\.us$/.test(groupId)) {
-        await socket.sendMessage(from, {
-          text: redDragon('GROUP STATUS', ['Please provide a valid group JID ending in @g.us.'], footer)
-        }, { quoted: msg });
-        return;
-      }
-
       let innerMessage;
-      if (quoted) {
-        const source = unwrapMessage(quoted.message || quoted.msg || {});
-        const mediaKind = ['imageMessage', 'videoMessage', 'audioMessage'].find(kind => source[kind]);
-        if (!mediaKind) {
-          await socket.sendMessage(from, {
-            text: redDragon('GROUP STATUS', ['Quote an image, video, or audio message.'], footer)
-          }, { quoted: msg });
-          return;
-        }
+
+      if (quotedMedia) {
+        const { quoted, mediaType, wrapper } = quotedMedia;
+        wrapper.key.remoteJid = groupId === from ? from : (msg.key?.remoteJid || from);
         const buffer = await downloadMediaMessage(
-          { key: quoted.key || msg?.quoted?.key, message: quoted.message || quoted.msg },
+          wrapper,
           'buffer',
           {},
-          { logger: console, reuploadRequest: socket.updateMediaMessage }
+          {
+            logger: { level: 'silent', child() { return this; }, trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {} },
+            reuploadRequest: failed => socket.updateMediaMessage(failed?.message ? failed : wrapper)
+          }
         );
-        if (!buffer?.length) throw new Error('Quoted media download returned an empty file.');
 
-        let mediaPayload;
-        if (mediaKind === 'imageMessage') {
-          mediaPayload = await prepareWAMessageMedia({
-            image: buffer,
-            caption: source.imageMessage.caption || ''
-          }, { upload: socket.waUploadToServer });
-          innerMessage = { imageMessage: mediaPayload.imageMessage };
-        } else if (mediaKind === 'videoMessage') {
-          mediaPayload = await prepareWAMessageMedia({
-            video: buffer,
-            caption: source.videoMessage.caption || ''
-          }, { upload: socket.waUploadToServer });
-          innerMessage = { videoMessage: mediaPayload.videoMessage };
+        if (!Buffer.isBuffer(buffer) || !buffer.length) throw new Error('WhatsApp returned an empty media file.');
+
+        const source = quoted[mediaType];
+        const caption = [source.caption, statusText].filter(Boolean).join('\n').slice(0, 4000);
+        let prepared;
+
+        if (mediaType === 'imageMessage') {
+          prepared = await prepareWAMessageMedia({ image: buffer, caption }, { upload: socket.waUploadToServer });
+          innerMessage = { imageMessage: prepared.imageMessage };
+        } else if (mediaType === 'videoMessage') {
+          prepared = await prepareWAMessageMedia({ video: buffer, caption }, { upload: socket.waUploadToServer });
+          innerMessage = { videoMessage: prepared.videoMessage };
         } else {
-          mediaPayload = await prepareWAMessageMedia({
+          prepared = await prepareWAMessageMedia({
             audio: buffer,
-            mimetype: source.audioMessage.mimetype || 'audio/mp4',
-            ptt: Boolean(source.audioMessage.ptt)
+            mimetype: source.mimetype || 'audio/mp4',
+            ptt: Boolean(source.ptt)
           }, { upload: socket.waUploadToServer });
-          innerMessage = { audioMessage: mediaPayload.audioMessage };
+          innerMessage = { audioMessage: prepared.audioMessage };
         }
       } else {
-        if (!messageText) {
-          await socket.sendMessage(from, {
-            text: redDragon('GROUP STATUS', ['Provide status text or quote image/video/audio media.'], footer)
-          }, { quoted: msg });
-          return;
+        if (!statusText) {
+          return sendReply(['Add status text or reply to an image, video or audio message.']);
         }
         innerMessage = {
           extendedTextMessage: {
-            text: messageText,
+            text: statusText.slice(0, 4000),
             backgroundArgb: color,
             font: 1
           }
@@ -145,18 +175,19 @@ module.exports = {
         proto.Message.fromObject({ groupStatusMessageV2: { message: innerMessage } }),
         { userJid: socket.user?.id }
       );
+
       await socket.relayMessage(groupId, generated.message, { messageId: generated.key.id });
 
       if (!inGroup) {
-        await socket.sendMessage(from, {
-          text: redDragon('GROUP STATUS', ['Group status sent successfully.'], footer)
-        }, { quoted: msg });
+        await sendReply([
+          'Group status submission sent.',
+          'Target: ' + groupId,
+          'WhatsApp controls status expiry. Native status updates normally expire after 24 hours.'
+        ]);
       }
     } catch (error) {
-      console.error('[GROUP STATUS] Failed:', error);
-      await socket.sendMessage(from, {
-        text: redDragon('GROUP STATUS', ['Could not send group status: ' + (error.message || 'unknown error')], footer)
-      }, { quoted: msg }).catch(() => {});
+      console.error('[REDDRAGON GROUP STATUS]', error);
+      await sendReply(['Could not send group status: ' + String(error?.message || error).slice(0, 220)]);
     }
   }
 };
