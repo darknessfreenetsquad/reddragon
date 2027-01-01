@@ -151,6 +151,7 @@ module.exports = {
       const context = getContext(msg?.message);
       const quoted = context.quotedMessage ? unwrap(context.quotedMessage) : null;
       const document = findDocument(msg?.message) || findDocument(quoted);
+      const quotedSource = quoted ? getText(quoted) : '';
       const githubUrl = !isDecrypt ? info.payload.match(/https?:\/\/github\.com\/[^\s]+/i)?.[0]?.replace(/[),.]+$/, '') : null;
       let result;
 
@@ -162,7 +163,7 @@ module.exports = {
         ]);
       }
 
-      if (!isDecrypt && !document && !githubUrl && !info.payload) {
+      if (!isDecrypt && !document && !githubUrl && !info.payload && !quotedSource) {
         return reply([
           '📌 *HOW TO ENCRYPT*',
           '• Send/reply to a .js, .cjs or .mjs document.',
