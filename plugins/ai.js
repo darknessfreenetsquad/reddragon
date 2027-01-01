@@ -2,6 +2,8 @@
 
 const { redDragon } = require('../lib/response-style');
 const { requestPakidev } = require('../lib/pakidev-api');
+const localStore = require('../local-store');
+const { isUnsafeAIOutput, SAFETY_REPLY } = require('../lib/ai-safety');
 
 const MAX_QUESTION_LENGTH = 4000;
 const MAX_ANSWER_LENGTH = 3500;
@@ -165,8 +167,10 @@ Use group IDs, sender information, admin roles, reply chains, and mentions only 
         }, { quoted: msg });
         return;
       }
+      const safetyEnabled = await localStore.getSetting('aiSafetyEnabled', true);
+      const safeAnswer = safetyEnabled && isUnsafeAIOutput(answer) ? SAFETY_REPLY : answer;
       const signature = footer || '> XLICON MD';
-      const trimmedAnswer = answer.trim().slice(0, MAX_ANSWER_LENGTH);
+      const trimmedAnswer = safeAnswer.trim().slice(0, MAX_ANSWER_LENGTH);
       await socket.sendMessage(from, {
         text: `\u200B${trimmedAnswer}${answer.trim().length > MAX_ANSWER_LENGTH ? '…' : ''}\n\n${signature}`
       }, { quoted: msg });
