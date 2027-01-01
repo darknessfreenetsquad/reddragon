@@ -104,7 +104,7 @@ module.exports = {
     lastRun.set(who, now);
 
     try {
-      const context = getContext(msg);
+      const context = getContext(msg?.message);
       const quoted = context.quotedMessage ? unwrap(context.quotedMessage) : null;
       const current = unwrap(msg?.message);
       let source = '';
@@ -123,7 +123,7 @@ module.exports = {
         outputName = safeFileName(document.fileName);
       } else {
         source = extractPastedSource(msg?.message);
-        if (!source && quoted) source = getText(quoted).trim();
+        if (!source && quoted) source = cleanSource(getText(quoted));
         if (!source) {
           return reply([
             'Paste JavaScript below the command:',
