@@ -1,6 +1,6 @@
 {
   "name": "reddragon-encryption-service",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Panel-hosted RedDragon reversible file encryption service",
   "main": "server.js",
