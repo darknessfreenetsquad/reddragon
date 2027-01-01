@@ -75,44 +75,98 @@ function mediaFromSource(source) {
 }
 
 async function downloadSource(socket, source) {
-  let media = mediaFromSource(source);
+  let activeSource = source;
+  let media = mediaFromSource(activeSource);
   if (!media) return null;
 
-  // View-once envelopes may carry a mediaKey but deliberately omit url/directPath.
-  // Ask WhatsApp to refresh the original message before calling the downloader,
-  // because some Baileys builds reject the missing path before invoking reuploadRequest.
-  if (!media.payload.url && !media.payload.directPath && media.payload.mediaKey && typeof socket.updateMediaMessage === 'function') {
+  const mediaKind = media.kind.replace(/Message$/i, '').toLowerCase();
+  const reuploadRequest = failed => {
+    if (typeof socket.updateMediaMessage !== 'function') {
+      return Promise.reject(new Error('Media re-upload is unavailable.'));
+    }
+    // Baileys needs the complete original WAMessage, including its key and
+    // wrapper envelope, not only the unwrapped media payload.
+    return socket.updateMediaMessage(failed?.message ? failed : activeSource);
+  };
+
+  const refreshOriginal = async () => {
+    if (typeof socket.updateMediaMessage !== 'function') return false;
+    const refreshed = await socket.updateMediaMessage(activeSource);
+    if (refreshed?.message) {
+      activeSource = { key: refreshed.key || activeSource.key, message: refreshed.message };
+      media = mediaFromSource(activeSource) || media;
+      return true;
+    }
+    // Some Baileys forks mutate the supplied WAMessage in place.
+    const mutated = mediaFromSource(activeSource);
+    if (mutated) {
+      media = mutated;
+      return true;
+    }
+    return false;
+  };
+
+  let lastError = null;
+  let buffer = null;
+
+  // View-once messages can arrive without url/directPath. Refresh the complete
+  // WAMessage first so Baileys can recover the media route while its key exists.
+  if (media.isViewOnce && !media.payload.url && !media.payload.directPath) {
     try {
-      const refreshed = await socket.updateMediaMessage({ key: source.key, message: source.message });
-      if (refreshed?.message) {
-        source = { key: refreshed.key || source.key, message: refreshed.message };
-        media = mediaFromSource(source) || media;
-      }
+      await refreshOriginal();
     } catch (error) {
-      console.warn('[VV] Explicit media refresh failed; trying Baileys download recovery:', error.message);
+      lastError = error;
+      console.warn('[VV] Initial media refresh failed; continuing with the original message:', error.message);
     }
   }
 
-  const mediaKind = media.kind.replace(/Message$/i, '').toLowerCase();
-  let buffer = null;
+  const downloadWholeMessage = async () => downloadMediaMessage(
+    activeSource,
+    'buffer',
+    {},
+    { reuploadRequest }
+  );
+
   try {
-    buffer = await downloadMediaMessage(
-      { key: source.key, message: media.content },
-      'buffer',
-      {},
-      { reuploadRequest: failed => socket.updateMediaMessage ? socket.updateMediaMessage(failed) : Promise.reject(new Error('Media re-upload is unavailable.')) }
-    );
+    buffer = await downloadWholeMessage();
   } catch (error) {
-    console.warn('[VV] Stored-message download attempt failed:', error.message);
+    lastError = error;
+    console.warn('[VV] Primary media download failed:', error.message);
+  }
+
+  // Retry once after an explicit refresh. This also handles expired direct
+  // paths, not just view-once payloads that arrived without a path.
+  if ((!Buffer.isBuffer(buffer) || !buffer.length) && typeof socket.updateMediaMessage === 'function') {
+    try {
+      await refreshOriginal();
+      buffer = await downloadWholeMessage();
+    } catch (error) {
+      lastError = error;
+      console.warn('[VV] Refreshed media download failed:', error.message);
+    }
   }
 
   if (!Buffer.isBuffer(buffer) || !buffer.length) {
-    if (!media.payload.mediaKey || !(media.payload.directPath || media.payload.url)) {
-      throw new Error('WhatsApp could not refresh the original media. The original message may no longer be available on the linked device.');
+    try {
+      const stream = await downloadContentFromMessage(
+        media.payload,
+        mediaKind,
+        {},
+        { reuploadRequest }
+      );
+      buffer = await collectStream(stream);
+    } catch (error) {
+      lastError = error;
+      console.warn('[VV] Direct media stream failed:', error.message);
     }
-    buffer = await collectStream(await downloadContentFromMessage(media.payload, mediaKind));
   }
-  if (!Buffer.isBuffer(buffer) || !buffer.length) throw new Error('WhatsApp returned an empty media file.');
+
+  if (!Buffer.isBuffer(buffer) || !buffer.length) {
+    if (!media.payload.mediaKey) {
+      throw new Error('WhatsApp did not provide a usable media key. The view-once message may have expired or already been consumed on the linked device.');
+    }
+    throw new Error(`Unable to retrieve the original media from WhatsApp: ${lastError?.message || 'media download failed'}`);
+  }
   if (buffer.length > MAX_MEDIA_BYTES) throw new Error('Media exceeds the 20 MB limit.');
   return { kind: media.kind, payload: media.payload, buffer, isViewOnce: media.isViewOnce };
 }
