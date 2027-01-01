@@ -9,7 +9,7 @@ const COOLDOWN_MS = 45000;
 const lastBuildByUser = new Map();
 
 function cleanText(value, max = 80) {
-  return String(value ?? '').replace(/[\\r\\n]+/g, ' ').trim().slice(0, max);
+  return String(value ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, max);
 }
 
 function parseWebsite(value) {
@@ -34,7 +34,7 @@ function parseWebsite(value) {
     host.endsWith('.local') ||
     host === '0.0.0.0' ||
     host === '::1' ||
-    /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/.test(host)
+    /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(host)
   ) {
     throw new Error('Private or local network addresses cannot be converted.');
   }
@@ -44,13 +44,13 @@ function parseWebsite(value) {
 }
 
 function appNameFromUrl(url) {
-  const label = url.hostname.replace(/^www\\./i, '').split('.')[0];
+  const label = url.hostname.replace(/^www\./i, '').split('.')[0];
   const name = label.replace(/[-_]+/g, ' ').replace(/[^a-z0-9 ]/gi, '').trim();
   return name ? name.charAt(0).toUpperCase() + name.slice(1) : 'Website App';
 }
 
 function packageFromUrl(url) {
-  const parts = url.hostname.toLowerCase().replace(/^www\\./, '').split('.')
+  const parts = url.hostname.toLowerCase().replace(/^www\./, '').split('.')
     .map(part => part.replace(/[^a-z0-9]/g, ''))
     .filter(Boolean);
   let app = parts[0] || 'website';
@@ -93,7 +93,7 @@ module.exports = {
       return;
     }
 
-    const firstSpace = input.search(/\\s/);
+    const firstSpace = input.search(/\s/);
     const rawUrl = firstSpace === -1 ? input : input.slice(0, firstSpace);
     const requestedName = firstSpace === -1 ? '' : input.slice(firstSpace).trim();
 
