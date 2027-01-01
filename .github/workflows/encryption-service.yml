@@ -28,3 +28,6 @@ jobs:
       - name: Check service syntax
         working-directory: encryption-service
         run: npm run check
+      - name: Run encryption round-trip tests
+        working-directory: encryption-service
+        run: npm test
