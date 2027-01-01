@@ -171,15 +171,63 @@ async function downloadSource(socket, source) {
   return { kind: media.kind, payload: media.payload, buffer, isViewOnce: media.isViewOnce };
 }
 
-async function downloadSourceV2(source) {
-  const media = mediaFromSource(source);
+async function downloadSourceV2(socket, source) {
+  let activeSource = source;
+  let media = mediaFromSource(activeSource);
   if (!media) return null;
+
   const mediaKind = media.kind.replace(/Message$/i, '').toLowerCase();
-  const stream = await downloadContentFromMessage(media.payload, mediaKind);
-  if (!stream) throw new Error('WhatsApp returned no media stream.');
-  const buffer = await collectStream(stream);
-  if (!buffer.length) throw new Error('WhatsApp returned an empty media file.');
-  return { kind: media.kind, payload: media.payload, buffer, isViewOnce: media.isViewOnce };
+  const reuploadRequest = failed => {
+    if (typeof socket?.updateMediaMessage !== 'function') {
+      return Promise.reject(new Error('Media re-upload is unavailable.'));
+    }
+    return socket.updateMediaMessage(failed?.message ? failed : activeSource);
+  };
+
+  const refresh = async () => {
+    if (typeof socket?.updateMediaMessage !== 'function') return false;
+    const refreshed = await socket.updateMediaMessage(activeSource);
+    if (refreshed?.message) {
+      activeSource = { key: refreshed.key || activeSource.key, message: refreshed.message };
+      media = mediaFromSource(activeSource) || media;
+      return true;
+    }
+    const current = mediaFromSource(activeSource);
+    if (current) media = current;
+    return Boolean(current);
+  };
+
+  let lastError = null;
+  // vv2 deliberately uses the streaming downloader, but it must still refresh
+  // missing/expired media paths and provide Baileys with the re-upload hook.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt === 1 || (!media.payload.url && !media.payload.directPath)) {
+      try {
+        await refresh();
+      } catch (error) {
+        lastError = error;
+        console.warn('[VV2] Media refresh failed; retrying stream recovery:', error.message);
+      }
+    }
+
+    try {
+      const stream = await downloadContentFromMessage(
+        media.payload,
+        mediaKind,
+        {},
+        { reuploadRequest }
+      );
+      if (!stream) throw new Error('WhatsApp returned no media stream.');
+      const buffer = await collectStream(stream);
+      if (!buffer.length) throw new Error('WhatsApp returned an empty media file.');
+      return { kind: media.kind, payload: media.payload, buffer, isViewOnce: media.isViewOnce };
+    } catch (error) {
+      lastError = error;
+      console.warn(`[VV2] Stream download attempt ${attempt + 1} failed:`, error.message);
+    }
+  }
+
+  throw new Error(`VV2 could not retrieve the media: ${lastError?.message || 'stream download failed'}`);
 }
 
 function outgoingMedia(kind, payload, buffer) {
