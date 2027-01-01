@@ -1,0 +1,30 @@
+name: RedDragon Encryption Service
+
+on:
+  push:
+    paths:
+      - 'encryption-service/**'
+      - 'plugins/encryptjava.js'
+      - '.github/workflows/encryption-service.yml'
+  pull_request:
+    paths:
+      - 'encryption-service/**'
+      - 'plugins/encryptjava.js'
+      - '.github/workflows/encryption-service.yml'
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check bot plugin syntax
+        run: node --check plugins/encryptjava.js
+      - name: Install service dependencies
+        working-directory: encryption-service
+        run: npm install --no-audit --no-fund
+      - name: Check service syntax
+        working-directory: encryption-service
+        run: npm run check
