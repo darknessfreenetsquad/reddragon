@@ -94,7 +94,11 @@ module.exports = {
       await sendThemeChoices(ctx, page, redDragon('IMAGE THEME UPDATED', [`Active: ${active.name}`, 'Choose another theme below.'], footer));
     } else {
       await socket.sendMessage(from, {
-        text: redDragon('IMAGE THEME UPDATED', [`Active: ${active.name}`], footer)
+        text: redDragon('IMAGE THEME UPDATED', [
+          `Active: ${active.name}`,
+          'This selection is global for RedDragon artwork sent in private chats, groups, and supported channel posts.',
+          'It changes the bot images, not each participant’s personal WhatsApp wallpaper or chat appearance.'
+        ], footer)
       }, { quoted: msg });
     }
   }
