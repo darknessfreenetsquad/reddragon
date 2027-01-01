@@ -7,7 +7,7 @@ const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data
 const STORE_FILE = path.join(DATA_DIR, 'store.json');
 let pending = Promise.resolve();
 
-const emptyStore = () => ({ numbers: [], configs: {}, admins: [], newsletters: [] });
+const emptyStore = () => ({ numbers: [], configs: {}, admins: [], newsletters: [], settings: {} });
 
 async function readStore() {
   try {
@@ -18,7 +18,8 @@ async function readStore() {
       numbers: Array.isArray(value.numbers) ? value.numbers : [],
       configs: value.configs && typeof value.configs === 'object' ? value.configs : {},
       admins: Array.isArray(value.admins) ? value.admins : [],
-      newsletters: Array.isArray(value.newsletters) ? value.newsletters : []
+      newsletters: Array.isArray(value.newsletters) ? value.newsletters : [],
+      settings: value.settings && typeof value.settings === 'object' && !Array.isArray(value.settings) ? value.settings : {}
     };
   } catch (error) {
     if (error.code === 'ENOENT') return emptyStore();
@@ -52,6 +53,13 @@ async function snapshot() {
 module.exports = {
   DATA_DIR,
   async listNumbers() { return (await snapshot()).numbers.slice(); },
+  async getSetting(key, fallback = null) {
+    const store = await snapshot();
+    return Object.prototype.hasOwnProperty.call(store.settings, key) ? store.settings[key] : fallback;
+  },
+  setSetting(key, value) {
+    return updateStore(store => { store.settings[key] = value; });
+  },
   addNumber(number) {
     return updateStore(store => {
       if (!store.numbers.includes(number)) store.numbers.push(number);
