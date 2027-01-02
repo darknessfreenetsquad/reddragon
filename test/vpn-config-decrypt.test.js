@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
-const { decryptHat, decryptDark, formatConfigLines } = require('../lib/vpn-config-decrypt');
+const { decryptHat, decryptDark, formatConfigLines, extractSni } = require('../lib/vpn-config-decrypt');
 
 const HAT_IMPORT_KEY = '8515D40BD04D8C97';
 const DARK_KEY_256 = Buffer.from('$B&E)H@McQfThWmZq4t7w!z%C*F-JaNd');
@@ -76,6 +76,25 @@ test('decryptHat parses the HA Tunnel encrypted JSON and retains password values
   assert.equal(decoded.name, 'test-profile');
   assert.equal(decoded.Password, 'hat-secret');
   assert.equal(decoded.port, 443);
+});
+
+test('extractSni displays Custom SNI from decrypted HA Tunnel fields', () => {
+  const decoded = decryptHat(Buffer.from(hatFile({
+    name: 'sni-profile',
+    customSni: 'edge.example.net',
+    port: 443
+  }), 'utf8'));
+  assert.equal(extractSni(decoded), 'edge.example.net');
+  assert.ok(formatConfigLines(decoded).includes('CUSTOM SNI: edge.example.net'));
+});
+
+test('extractSni supports base64-encoded SNI values and nested fields', () => {
+  const decoded = { tunnel: { custom_sni: Buffer.from('tls.example.org').toString('base64') } };
+  assert.equal(extractSni(decoded), 'tls.example.org');
+});
+
+test('formatConfigLines reports when no SNI field exists', () => {
+  assert.ok(formatConfigLines({ name: 'plain-profile' }).includes('CUSTOM SNI: Not found in decrypted fields'));
 });
 
 test('decryptDark decodes nested Dark Tunnel fields and retains all Password keys', () => {
