@@ -2,7 +2,7 @@
 
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const { redDragon, cleanFileName } = require('../lib/response-style');
-const { decryptHat, decryptDark, formatConfigLines, MAX_INPUT_BYTES } = require('../lib/vpn-config-decrypt');
+const { decryptHat, decryptDark, decryptTLS, formatConfigLines, MAX_INPUT_BYTES } = require('../lib/vpn-config-decrypt');
 
 const MAX_TEXT_REPLY_CHARS = 45000;
 
@@ -69,10 +69,10 @@ function privateRecipient(ctx) {
 }
 
 function outputBody(decoded, command, senderNumber, footer) {
-  const title = command === 'hat' ? 'HA TUNNEL CONFIG DECRYPTED' : 'DARK TUNNEL CONFIG DECRYPTED';
+  const title = command === 'hat' ? 'HA TUNNEL CONFIG DECRYPTED' : command === 'dark' ? 'DARK TUNNEL CONFIG DECRYPTED' : 'TLS TUNNEL CONFIG DECRYPTED';
   const lines = [
     `USER: ${senderNumber || 'unknown'}`,
-    `FORMAT: ${command === 'hat' ? 'HA Tunnel Plus (.hat)' : 'Dark Tunnel (.dark)'}`,
+    `FORMAT: ${command === 'hat' ? 'HA Tunnel Plus (.hat)' : command === 'dark' ? 'Dark Tunnel (.dark)' : 'TLS Tunnel (.tls)'}`,
     '',
     ...formatConfigLines(decoded)
   ];
@@ -106,7 +106,7 @@ async function deliverDecoded(ctx, body, command) {
 }
 
 module.exports = {
-  commands: ['hat', 'dark'],
+  commands: ['hat', 'dark', 'tls'],
   async run(ctx) {
     const { socket, from, msg, command, senderNumber, footer } = ctx;
     if (!ctx.isOwner) {
@@ -115,7 +115,7 @@ module.exports = {
       }, { quoted: msg });
       return;
     }
-    const format = command === 'hat' ? 'HA Tunnel Plus .hat' : 'Dark Tunnel .dark';
+    const format = command === 'hat' ? 'HA Tunnel Plus .hat' : command === 'dark' ? 'Dark Tunnel .dark' : 'TLS Tunnel .tls';
     const quoted = quotedMessageOf(msg);
     const documentMessage = documentFromQuoted(quoted);
 
@@ -127,7 +127,7 @@ module.exports = {
     }
 
     const fileName = String(documentMessage.fileName || '').trim();
-    const expectedExtension = command === 'hat' ? '.hat' : '.dark';
+    const expectedExtension = '.' + command;
     const fileExtension = fileName.match(/\.[^.\\/]+$/)?.[0]?.toLowerCase();
     if (fileExtension && fileExtension !== expectedExtension) {
       await socket.sendMessage(from, {
@@ -138,7 +138,7 @@ module.exports = {
 
     try {
       const buffer = await downloadDocument(documentMessage);
-      const decoded = command === 'hat' ? decryptHat(buffer) : decryptDark(buffer);
+      const decoded = command === 'hat' ? decryptHat(buffer) : command === 'dark' ? decryptDark(buffer) : decryptTLS(buffer);
       const body = outputBody(decoded, command, senderNumber, footer);
       await deliverDecoded(ctx, body, command);
     } catch (error) {
