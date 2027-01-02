@@ -21,7 +21,7 @@ const CATEGORIES = [
   { name: 'STALKER', label: 'Social Media', commands: ['stalktiktok', 'stalkinstagram', 'stalkgithub'] },
   { name: 'STATUS', label: 'Status Tools', commands: ['status', 'statusview'] },
   { name: 'STICKER', label: 'Stickers', commands: ['sticker', 's', 'take', 'steal'] },
-  { name: 'SYSTEM', label: 'Owner & Settings', commands: ['mode', 'auto', 'autojoin', 'setting', 'button', 'imagetheme', 'setimage', 'owner', 'sudo'] },
+  { name: 'SYSTEM', label: 'Owner & Settings', commands: ['mode', 'auto', 'autojoin', 'setting', 'button', 'imagetheme', 'setimage', 'image-theme', 'owner', 'sudo'] },
   { name: 'TOOLS', label: 'Utilities', commands: ['weather', 'translate', 'define', 'wiki', 'currency', 'calc', 'calculator', 'time', 'worldtime', 'short', 'pair', 'country'] },
   { name: 'UPLOADER', label: 'Uploaders', commands: ['upload', 'tourl', 'to-url', 'paste'] },
   { name: 'UTILITY', label: 'Other Tools', commands: ['vv', 'vv2', 'viewonce', 'vo', 'once', 'rvo', 'profile', 'help'] },
