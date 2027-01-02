@@ -3,12 +3,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
-const { decryptHat, decryptDark, formatConfigLines, extractSni } = require('../lib/vpn-config-decrypt');
+const { decryptHat, decryptDark, decryptTLS, formatConfigLines, extractSni, extractConnectionMethods } = require('../lib/vpn-config-decrypt');
 
 const HAT_IMPORT_KEY = '8515D40BD04D8C97';
 const DARK_KEY_256 = Buffer.from('$B&E)H@McQfThWmZq4t7w!z%C*F-JaNd');
 const DARK_KEY_192 = Buffer.from('F)J@NcRfUjXn2r4u7x!A%D*G');
 const DARK_IV = Buffer.from('232e39185523184a5723586242200e05', 'hex');
+const TLS_FIXTURE = 'kZAuj0qpR40HB9rqYikTNboOboLX2f7O7blLu+1XYhPoBLOV1iQdNdmarvFUH2f7gv9W3CCiF8Uo2lcv3kUIvtt3tusLMKsvgztn33wHgbSVHQCfHE3/3dr6EcpW572/ymcTh4QPV8OYKmC8MnFIVGmosyvrH9eiNOEZVdWY5cOeg3Wbcwumm5H8UT7cjF/FYKpMdOw9RPCW/H1uhDybINIMWqY3cAqseUgR2RZ8JuL08DHUFqIqVfJKq0gfrUii/Soica53N4w9XfRBlRlX4FfhUBAg1d44a3R2FBH7y1mKsRk5KQENja1srwYhctDRlmEEnBXhwrOGN4o8d0UeWmRdTq5XJUJOiYznTxeJ4XMtewVdldkR3Aoo7ZssVvqNfuaPkyO/yTYxpj3vpQgB4JVuKKEP/+5FS9fH9Ooqc222hykeHPE5uEd5wKf5pyckCmw2A5OxAZuLv8fgSQT70dZMhr4WwypJ9LKLLWHLsoK15x/ZrcGNNn9U3rEkbHq5wJ0WRs3zhfO4mFVR7ABnbERr6FOdqRdl0p+:::::';
 
 function aesEcbEncrypt(input, key) {
   const cipher = crypto.createCipheriv('aes-128-ecb', key, null);
@@ -112,3 +113,23 @@ test('decryptors reject invalid inputs without emitting plaintext', () => {
   assert.throws(() => decryptHat(Buffer.from('not a config file')), /base64|block length|padding/i);
   assert.throws(() => decryptDark(Buffer.from('not a config file')), /base64|envelope/i);
 });
+
+
+test('decryptTLS authenticates and decodes a TLS Tunnel profile', () => {
+  const decoded = decryptTLS(Buffer.from(TLS_FIXTURE, 'utf8'));
+  assert.equal(decoded.tag, 506);
+  assert.equal(decoded.fields.sshUser, 'demo');
+  assert.equal(decoded.fields.sshHost, 'ssh.example.test');
+  assert.equal(decoded.fields.proxyHost, 'proxy.example.test');
+  assert.equal(decoded.fields.proxyPort, '8080');
+  assert.equal(decoded.fields.payload, 'GET / HTTP/1.1[crlf]Host: [host]');
+  assert.equal(decoded.fields.message, 'round trip sample');
+  assert.ok(formatConfigLines(decoded).includes('CUSTOM SNI: Not found in decrypted fields'));
+});
+
+test('connection metadata identifies VLESS and other protocols in decrypted HA/Dark fields', () => {
+  const decoded = { config: { protocol: 'vless', address: 'vless://uuid@example.net:443?security=tls' } };
+  assert.deepEqual(extractConnectionMethods(decoded), ['VLESS']);
+  assert.ok(formatConfigLines(decoded).includes('CONNECTION METHOD: VLESS'));
+});
+
