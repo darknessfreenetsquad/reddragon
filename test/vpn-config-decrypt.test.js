@@ -94,6 +94,10 @@ test('extractSni supports base64-encoded SNI values and nested fields', () => {
   assert.equal(extractSni(decoded), 'tls.example.org');
 });
 
+test('extractSni ignores boolean SNI enablement flags', () => {
+  assert.equal(extractSni({ useSni: true, sniHost: '', customSni: false }), null);
+});
+
 test('formatConfigLines reports when no SNI field exists', () => {
   assert.ok(formatConfigLines({ name: 'plain-profile' }).includes('CUSTOM SNI: Not found in decrypted fields'));
 });
