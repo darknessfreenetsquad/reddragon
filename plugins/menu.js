@@ -1,7 +1,7 @@
 'use strict';
 
 const { loadPlugins } = require('../plugin-loader');
-const { getHeader } = require('../lib/theme');
+const { getHeader, getFooter } = require('../lib/theme');
 const { getImageUrl, getActiveImageTheme } = require('../lib/image-themes');
 
 const CATEGORIES = [
